@@ -1,0 +1,37 @@
+{
+  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "metadata": {
+    "title": "GeoTIFF Data Example",
+    "description": "Example demonstrating GeoTIFF raster data loading and table inspection"
+  },
+  "workspace": {
+    "name": "raster_example",
+    "coordinateFormat": "EPSG:4326"
+  },
+  "data": [
+    {
+      "type": "geotiff",
+      "name": "temperature",
+      "url": "https://example.com/data/land_surface_temperature.tif",
+      "band": 1,
+      "maxPixels": 1000000
+    }
+  ],
+  "views": [
+    {
+      "type": "table",
+      "name": "temperature_table",
+      "source": "temperature",
+      "columns": [
+        {"field": "x"},
+        {"field": "y"},
+        {"field": "value"}
+      ],
+      "sort": {
+        "column": "value",
+        "direction": "desc"
+      }
+    }
+  ]
+}

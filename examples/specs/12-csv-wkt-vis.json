@@ -1,0 +1,43 @@
+{
+  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "metadata": {
+    "title": "CSV WKT - NYC Neighborhoods",
+    "description": "Declarative spec version of the gallery csv-wkt-vis example. Loads polygon geometry from a CSV WKT column and renders it on a map.",
+    "created": "2026-06-12"
+  },
+  "workspace": {
+    "name": "csv_wkt_demo",
+    "coordinateFormat": "EPSG:4326"
+  },
+  "data": [
+    {
+      "type": "csv",
+      "name": "neighborhoods",
+      "url": "/gallery/public/data/nyc_neigs.csv",
+      "geometry": {
+        "type": "wkt",
+        "column": "the_geom",
+        "coordinateFormat": "EPSG:4326"
+      }
+    }
+  ],
+  "views": [
+    {
+      "type": "map",
+      "name": "neighborhoods_map",
+      "layers": [
+        {
+          "source": "neighborhoods",
+          "id": "neighborhoods_layer",
+          "type": "polygons",
+          "style": {
+            "color": "#7cb342",
+            "opacity": 0.75,
+            "strokeColor": "#33691e"
+          }
+        }
+      ]
+    }
+  ]
+}

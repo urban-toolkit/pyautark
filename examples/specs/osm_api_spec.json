@@ -1,0 +1,40 @@
+{
+  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "data": [
+    {
+      "type": "osm",
+      "name": "osm",
+      "geocodeArea": "New York",
+      "area": "Financial District",
+      "layers": ["surface", "parks", "water", "roads", "buildings"]
+    }
+  ],
+  "views": [
+    {
+      "type": "map",
+      "layers": [
+        {
+          "source": "osm_surface",
+          "id": "surface_layer",
+          "type": "surface"
+        },
+        {
+          "source": "osm_water",
+          "id": "parks_layer",
+          "type": "water"
+        },
+        {
+          "source": "osm_parks",
+          "id": "water_layer",
+          "type": "parks"
+        },
+        {
+          "source": "osm_roads",
+          "id": "roads_layer",
+          "type": "roads"
+        }
+      ]
+    }
+  ]
+}

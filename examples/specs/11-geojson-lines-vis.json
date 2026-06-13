@@ -1,0 +1,38 @@
+{
+  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "metadata": {
+    "title": "GeoJSON Lines - Manhattan Roads",
+    "description": "Declarative spec version of the gallery geojson-lines-vis example. Loads roads from GeoJSON and renders them as polylines on a map.",
+    "created": "2026-06-12"
+  },
+  "workspace": {
+    "name": "geojson_lines_demo"
+  },
+  "data": [
+    {
+      "type": "geojson",
+      "name": "roads",
+      "url": "/gallery/public/data/mnt_roads.geojson",
+      "layerType": "polylines"
+    }
+  ],
+  "views": [
+    {
+      "type": "map",
+      "name": "roads_map",
+      "layers": [
+        {
+          "source": "roads",
+          "id": "roads_layer",
+          "type": "polylines",
+          "style": {
+            "color": "#4a4a4a",
+            "width": 2,
+            "opacity": 0.85
+          }
+        }
+      ]
+    }
+  ]
+}

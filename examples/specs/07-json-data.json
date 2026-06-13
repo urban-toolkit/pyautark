@@ -1,0 +1,63 @@
+{
+  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "metadata": {
+    "title": "JSON Data Source Example",
+    "description": "Example demonstrating JSON data loading with points visualization"
+  },
+  "workspace": {
+    "name": "json_example",
+    "coordinateFormat": "EPSG:4326"
+  },
+  "data": [
+    {
+      "type": "json",
+      "name": "events",
+      "geometry": {
+        "type": "latlng",
+        "latitude": "lat",
+        "longitude": "lon",
+        "coordinateFormat": "EPSG:4326"
+      },
+      "values": [
+        {"id": 1, "name": "Event A", "lat": 40.7128, "lon": -74.0060, "attendance": 150},
+        {"id": 2, "name": "Event B", "lat": 40.7580, "lon": -73.9855, "attendance": 200},
+        {"id": 3, "name": "Event C", "lat": 40.7489, "lon": -73.9680, "attendance": 175},
+        {"id": 4, "name": "Event D", "lat": 40.7614, "lon": -73.9776, "attendance": 225},
+        {"id": 5, "name": "Event E", "lat": 40.7282, "lon": -73.9942, "attendance": 190}
+      ]
+    }
+  ],
+  "views": [
+    {
+      "type": "scatterplot",
+      "name": "scatter",
+      "source": "events",
+      "x": {
+        "field": "id"
+      },
+      "y": {
+        "field": "attendance"
+      },
+      "color": {
+        "field": "name"
+      }
+    },
+    {
+      "type": "table",
+      "name": "table",
+      "source": "events",
+      "columns": [
+        {"field": "id"},
+        {"field": "name"},
+        {"field": "lat"},
+        {"field": "lon"},
+        {"field": "attendance"}
+      ]
+    }
+  ],
+  "layout": {
+    "type": "grid",
+    "columns": 1
+  }
+}

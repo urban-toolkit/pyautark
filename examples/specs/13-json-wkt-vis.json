@@ -1,0 +1,43 @@
+{
+  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
+  "version": "0.1",
+  "metadata": {
+    "title": "JSON WKT - Manhattan Roads",
+    "description": "Declarative spec version of the gallery json-wkt-vis example. Loads WKT geometry from JSON records and renders line features on a map.",
+    "created": "2026-06-12"
+  },
+  "workspace": {
+    "name": "json_wkt_demo",
+    "coordinateFormat": "EPSG:4326"
+  },
+  "data": [
+    {
+      "type": "json",
+      "name": "roads",
+      "url": "/gallery/public/data/nyc_neigs.json",
+      "geometry": {
+        "type": "wkt",
+        "column": "the_geom",
+        "coordinateFormat": "EPSG:4326"
+      }
+    }
+  ],
+  "views": [
+    {
+      "type": "map",
+      "name": "roads_map",
+      "layers": [
+        {
+          "source": "roads",
+          "id": "roads_layer",
+          "type": "polylines",
+          "style": {
+            "color": "#5c6bc0",
+            "width": 2,
+            "opacity": 0.85
+          }
+        }
+      ]
+    }
+  ]
+}
