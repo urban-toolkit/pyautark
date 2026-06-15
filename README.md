@@ -23,7 +23,6 @@ Autark provides a client-side platform for implementing urban visual analytics s
 - `autk-runtime/` — TypeScript runtime and bundled widget assets
 - `schema/` — Autark specification schema
 - `examples/` — example specs and sample data
-- `gallery/` — browser app used for runtime development
 
 ## Upstream Autark modules
 
