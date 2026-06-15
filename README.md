@@ -136,39 +136,6 @@ npm install @urban-toolkit/autk-map
 
 The supported root commands are defined in `./Makefile`.
 
-### Build the runtime
-
-```bash
-make build
-```
-
-This runs:
-
-```bash
-cd autk-runtime && npm run build
-```
-
-### Start development mode
-
-```bash
-make dev APP=gallery OPEN=/
-```
-
-This installs root npm dependencies, starts the runtime watcher, and starts the selected app dev server in parallel.
-
-Examples:
-
-```bash
-make dev APP=gallery OPEN=/
-make dev APP=gallery OPEN=/src/index.html
-```
-
-### Run Python tests
-
-```bash
-make test-python
-```
-
 ### Run Jupyter examples
 
 ```bash
