@@ -52,6 +52,7 @@ export class AutarkRuntime {
   private linkManager: LinkManager;
   private layoutManager: LayoutManager;
   private viewContainers = new Map<number, HTMLElement>();
+  private computedCollections = new Map<string, any>();
 
   private constructor(
     private spec: AutarkSpec,
@@ -241,7 +242,13 @@ export class AutarkRuntime {
 
     for (const transform of transforms) {
       this.reportProgress(`Executing transform...`);
-      await this.transformExecutor.executeTransform(this.db, transform);
+      await this.transformExecutor.executeTransform({
+        db: this.db,
+        getLayer: (source) => this.resolveLayer(source),
+        setCollection: (name, collection) => {
+          this.computedCollections.set(name, collection);
+        },
+      }, transform);
     }
   }
 
@@ -275,27 +282,27 @@ export class AutarkRuntime {
       this.reportProgress(`Rendering ${view.type} view...`);
 
       if (view.type === 'map') {
-        const map = await this.viewRenderer.renderMap(this.db!, view, container);
+        const map = await this.viewRenderer.renderMap(this.db!, view, container, (source) => this.resolveLayer(source));
         if (view.name) {
           this.maps.set(view.name, map);
         }
         // Store by index as well for link management
         this.maps.set(`_view_${i}`, map);
       } else if (view.type === 'histogram') {
-        const plot = await this.viewRenderer.renderHistogram(this.db!, view, container);
+        const plot = await this.viewRenderer.renderHistogram(this.db!, view, container, (source) => this.resolveLayer(source));
         if (view.name) {
           this.plots.set(view.name, plot);
         }
         // Store by index as well for link management
         this.plots.set(`_view_${i}`, plot);
       } else if (view.type === 'scatterplot') {
-        const plot = await this.viewRenderer.renderScatterplot(this.db!, view, container);
+        const plot = await this.viewRenderer.renderScatterplot(this.db!, view, container, (source) => this.resolveLayer(source));
         if (view.name) {
           this.plots.set(view.name, plot);
         }
         this.plots.set(`_view_${i}`, plot);
       } else if (view.type === 'table') {
-        const plot = await this.viewRenderer.renderTable(this.db!, view, container);
+        const plot = await this.viewRenderer.renderTable(this.db!, view, container, (source) => this.resolveLayer(source));
         if (view.name) {
           this.plots.set(view.name, plot);
         }
@@ -309,6 +316,17 @@ export class AutarkRuntime {
    */
   private connectLinks(links: Link[]): void {
     this.linkManager.connectLinks(links, this.spec, this.maps, this.plots);
+  }
+
+  private async resolveLayer(source: string): Promise<any> {
+    const computed = this.computedCollections.get(source);
+    if (computed) {
+      return computed;
+    }
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+    return this.db.getLayer(source);
   }
 
   /**
@@ -351,6 +369,8 @@ export class AutarkRuntime {
     // Clean up layout
     this.layoutManager.destroy();
     this.viewContainers.clear();
+
+    this.computedCollections.clear();
 
     // Close database
     if (this.db) {

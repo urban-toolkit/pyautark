@@ -40,6 +40,10 @@ spec.validate()
 
 # Display in Jupyter without any local server (requires autark[widget])
 spec.widget()
+
+# Open the same bundled runtime in a native window from a Python script
+# (requires: pip install -e ".[desktop]")
+spec.window(height="760px")
 ```
 
 ## Features
@@ -50,6 +54,7 @@ spec.widget()
 - **Compute transforms** - GPGPU and render-compute spec builders
 - **Interactive visualizations** - Maps, histograms, scatterplots, tables, linked selections
 - **Jupyter integration** - HTML display and bundled anywidget rendering
+- **Script window display** - Open the bundled runtime in a native window via pywebview
 - **Selections back in Python** - observe `widget.selections` for brushes
 - **pandas/GeoPandas input** - `GeoJSON.from_dataframe()` / `from_geopandas()`
 - **Standalone HTML export** - No Python runtime required
@@ -75,9 +80,9 @@ Two options:
 
 1. **Widget (recommended)** - `spec.widget()` renders with the runtime bundled
    inside the Python package. No local server needed; works in Jupyter,
-   JupyterLab, VS Code, and Colab. DuckDB WebAssembly assets are fetched from
-   the jsDelivr CDN on first use, so network access is required. Data sources
-   must use absolute URLs or inline `values`.
+   JupyterLab, VS Code, and Colab. DuckDB sidecar assets are packaged next to
+   the widget bundle and used when the host exposes sibling files. Data
+   sources must use absolute URLs or inline `values`.
 
    Plot selections sync back to the kernel:
 
@@ -130,7 +135,7 @@ Core features implemented:
 - Views: Map, Histogram, Scatterplot, Table
 - Transforms: Spatial join, Heatmap, GPGPU compute, Render compute
 - Interactions: Highlight linking
-- Export: JSON, HTML, Jupyter widget
+- Export: JSON, HTML, Jupyter widget, native window
 
 See [PYTHON_API.md](../PYTHON_API.md) for usage and current limitations.
 

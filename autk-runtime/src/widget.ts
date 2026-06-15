@@ -2,10 +2,10 @@
  * anywidget entry point for the Autark runtime.
  *
  * Built as a self-contained ESM bundle (see vite.widget.config.js) that ships
- * inside the Python package (`python/autark/static/autark-widget.js`). Loaded
- * by anywidget in Jupyter/JupyterLab/VS Code/Colab without any local server:
- * DuckDB assets are fetched from the jsDelivr CDN (see autk-db) and the spec
- * schema is bundled inline (see validator.ts).
+ * inside the Python package (`python/autark/static/autark-widget.js`). DuckDB
+ * sidecar assets are emitted next to the bundle so hosts that can expose
+ * sibling files may resolve them via `import.meta.url`; otherwise autk-db
+ * falls back to its CDN strategy.
  *
  * Selections made in plots (histogram brushes) are synced back to the kernel
  * through the `selections` trait: `{ [selectionName]: number[] }`.

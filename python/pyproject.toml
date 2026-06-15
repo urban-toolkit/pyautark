@@ -35,12 +35,19 @@ Issues = "https://github.com/urban-toolkit/autark/issues"
 [project.optional-dependencies]
 validation = ["jsonschema>=4.0"]
 widget = ["anywidget>=0.9"]
+desktop = ["pywebview>=5.0"]
 test = ["jsonschema>=4.0"]
-dev = ["jsonschema>=4.0", "anywidget>=0.9", "mypy>=1.8", "nbformat>=5.0", "nbclient>=0.7"]
+dev = ["jsonschema>=4.0", "anywidget>=0.9", "pywebview>=5.0", "mypy>=1.8", "nbformat>=5.0", "nbclient>=0.7"]
 
 [tool.hatch.build]
 only-packages = true
-artifacts = ["autark/static/autark-widget.js"]
+artifacts = [
+  "autark/static/autark-widget.js",
+  "autark/static/duckdb-mvp.wasm",
+  "autark/static/duckdb-browser-mvp.worker.js",
+  "autark/static/duckdb-eh.wasm",
+  "autark/static/duckdb-browser-eh.worker.js",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["autark"]

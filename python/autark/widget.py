@@ -1,10 +1,11 @@
 """anywidget-based Jupyter display for Autark specs.
 
 Unlike :func:`autark.display.to_html` (which loads the runtime from a local
-dev server), the widget ships a fully bundled runtime inside the Python
-package, so it works in Jupyter, JupyterLab, VS Code, and Colab without any
-local server. DuckDB WebAssembly assets are fetched from the jsDelivr CDN on
-first use (network access required).
+dev server), the widget ships a bundled runtime inside the Python package, so
+it works in Jupyter, JupyterLab, VS Code, and Colab without any local server.
+DuckDB sidecar assets are packaged next to the widget bundle and may be
+resolved by hosts that expose sibling files; otherwise autk-db falls back to
+its CDN strategy.
 
 Note: because there is no local data server in this mode, data sources must
 use absolute URLs or inline ``values``; root-relative URLs (``/examples/...``)

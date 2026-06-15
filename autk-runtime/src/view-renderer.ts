@@ -9,11 +9,13 @@ import { ColorMap, ColorMapDomainStrategy, ColorMapInterpolator } from '@urban-t
 import type { ColorHEX, ColorRGB } from '@urban-toolkit/autk-core';
 import type { MapView, HistogramView, ScatterplotView, TableView, EncodingChannel, Selection } from './types.js';
 
+type LayerResolver = (source: string) => Promise<any>;
+
 export class ViewRenderer {
   /**
    * Render a map view.
    */
-  async renderMap(db: AutkDb, view: MapView, container: HTMLElement): Promise<AutkMap> {
+  async renderMap(_db: AutkDb, view: MapView, container: HTMLElement, getLayer: LayerResolver): Promise<AutkMap> {
     // Create canvas element
     const canvas = document.createElement('canvas');
     canvas.style.width = '100%';
@@ -26,7 +28,7 @@ export class ViewRenderer {
     // Load and render layers, collecting their data for camera centering
     const collections: any[] = [];
     for (const layerSpec of view.layers) {
-      const collection = await this.renderMapLayer(db, map, layerSpec);
+      const collection = await this.renderMapLayer(getLayer, map, layerSpec);
       collections.push(collection);
     }
 
@@ -226,12 +228,11 @@ export class ViewRenderer {
    * Returns the collection for camera positioning.
    */
   private async renderMapLayer(
-    db: AutkDb,
+    getLayer: LayerResolver,
     map: AutkMap,
     layerSpec: MapView['layers'][0]
   ): Promise<any> {
-    // getLayer() returns FeatureCollection directly
-    const collection = await db.getLayer(layerSpec.source);
+    const collection = await getLayer(layerSpec.source);
 
     if (!collection) {
       throw new Error(`Failed to load layer data: ${layerSpec.source}`);
@@ -530,12 +531,12 @@ export class ViewRenderer {
    * Render a histogram view.
    */
   async renderHistogram(
-    db: AutkDb,
+    _db: AutkDb,
     view: HistogramView,
-    container: HTMLElement
+    container: HTMLElement,
+    getLayer: LayerResolver
   ): Promise<AutkPlot> {
-    // getLayer() returns FeatureCollection directly
-    const collection = await db.getLayer(view.source);
+    const collection = await getLayer(view.source);
 
     if (!collection) {
       throw new Error(`Failed to load data for histogram: ${view.source}`);
@@ -576,11 +577,12 @@ export class ViewRenderer {
    * Render a scatterplot view.
    */
   async renderScatterplot(
-    db: AutkDb,
+    _db: AutkDb,
     view: ScatterplotView,
-    container: HTMLElement
+    container: HTMLElement,
+    getLayer: LayerResolver
   ): Promise<AutkPlot> {
-    const collection = await db.getLayer(view.source);
+    const collection = await getLayer(view.source);
 
     if (!collection) {
       throw new Error(`Failed to load data for scatterplot: ${view.source}`);
@@ -614,11 +616,12 @@ export class ViewRenderer {
    * Render a table view.
    */
   async renderTable(
-    db: AutkDb,
+    _db: AutkDb,
     view: TableView,
-    container: HTMLElement
+    container: HTMLElement,
+    getLayer: LayerResolver
   ): Promise<AutkPlot> {
-    const collection = await db.getLayer(view.source);
+    const collection = await getLayer(view.source);
 
     if (!collection) {
       throw new Error(`Failed to load data for table: ${view.source}`);

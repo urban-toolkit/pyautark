@@ -1,17 +1,36 @@
+import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import glsl from 'vite-plugin-glsl';
 
+function duckdbAssets() {
+  const assets = [
+    'duckdb-mvp.wasm',
+    'duckdb-browser-mvp.worker.js',
+    'duckdb-eh.wasm',
+    'duckdb-browser-eh.worker.js',
+  ];
+
+  return {
+    name: 'duckdb-assets',
+    generateBundle() {
+      for (const fileName of assets) {
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: readFileSync(resolve(__dirname, '../node_modules/@duckdb/duckdb-wasm/dist', fileName)),
+        });
+      }
+    },
+  };
+}
+
 /**
  * Builds the anywidget ESM bundle shipped inside the Python package.
  *
- * Differences from the main runtime build (vite.config.js):
- * - Single self-contained file (dynamic imports inlined) because anywidget
- *   loads the module from a blob:/data: URL where relative chunk imports and
- *   asset URLs cannot resolve.
- * - No DuckDB worker/wasm assets are emitted: autk-db falls back to the
- *   jsDelivr CDN bundles when the module origin is not http(s).
- * - Output goes to python/autark/static/ so it is packaged with the wheel.
+ * The bundle is still a single ESM entry file, but DuckDB sidecar assets are
+ * emitted next to it in python/autark/static/ for hosts that can resolve
+ * sibling files relative to import.meta.url.
  */
 export default defineConfig({
   resolve: {
@@ -19,7 +38,7 @@ export default defineConfig({
       '@autark-schema': resolve(__dirname, '../schema/autark-spec-v0.1.json'),
     },
   },
-  plugins: [glsl()],
+  plugins: [glsl(), duckdbAssets()],
   build: {
     lib: {
       entry: resolve(__dirname, 'src/widget.ts'),

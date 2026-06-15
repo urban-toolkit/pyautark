@@ -1,7 +1,7 @@
 """Python builders for Autark declarative specifications."""
 
 from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, latlng, wkt
-from .display import to_embedded_html, to_html
+from .display import open_window, to_embedded_html, to_html
 from .encodings import Encoding, Field, Scale, Value, field, value
 from .widget import create_widget
 from .links import Link
@@ -68,6 +68,7 @@ __all__ = [
     "minimum",
     "min",
     "multi",
+    "open_window",
     "point",
     "sum",
     "to_embedded_html",

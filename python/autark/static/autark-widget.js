@@ -28337,10 +28337,10 @@ class rG {
   async executeTransform(e, r) {
     switch (r.type) {
       case "spatialJoin":
-        await this.executeSpatialJoin(e, r);
+        await this.executeSpatialJoin(e.db, r);
         break;
       case "heatmap":
-        await this.executeHeatmap(e, r);
+        await this.executeHeatmap(e.db, r);
         break;
       case "gpgpuCompute":
         await this.executeGpgpuCompute(e, r);
@@ -28399,8 +28399,8 @@ class rG {
   /**
    * Execute GPGPU compute transform.
    *
-   * Runs feature-level WGSL compute and materializes the returned collection as
-   * a new GeoJSON table.
+   * Runs feature-level WGSL compute and stores the returned collection in
+   * memory for downstream views/transforms.
    */
   async executeGpgpuCompute(e, r) {
     this.validateWgslBody(r.wgslBody);
@@ -28419,18 +28419,13 @@ class rG {
       resultField: r.resultField,
       outputColumns: r.outputColumns
     });
-    await e.loadGeojson({
-      geojsonObject: n,
-      outputTableName: r.output,
-      layerType: r.layerType,
-      coordinateFormat: r.coordinateFormat
-    });
+    e.setCollection(r.output, n);
   }
   /**
    * Execute render compute transform.
    *
-   * Runs render sampling and materializes the viewpoint result collection as a
-   * new GeoJSON table.
+   * Runs render sampling and stores the result collection in memory for
+   * downstream views/transforms.
    */
   async executeRenderCompute(e, r) {
     const i = await Promise.all(r.layers.map(async (s) => {
@@ -28457,12 +28452,7 @@ class rG {
       camera: r.camera,
       tileSize: r.tileSize
     });
-    await e.loadGeojson({
-      geojsonObject: a,
-      outputTableName: r.output,
-      layerType: r.layerType,
-      coordinateFormat: r.coordinateFormat
-    });
+    e.setCollection(r.output, a);
   }
   /**
    * Validate the WGSL function body accepted by declarative specs.
@@ -37890,23 +37880,23 @@ class NV {
   /**
    * Render a map view.
    */
-  async renderMap(e, r, i) {
-    const n = document.createElement("canvas");
-    n.style.width = "100%", n.style.height = "100%", i.appendChild(n);
-    const a = new kK(n);
-    await a.init();
-    const s = [];
-    for (const A of r.layers) {
-      const o = await this.renderMapLayer(e, a, A);
-      s.push(o);
+  async renderMap(e, r, i, n) {
+    const a = document.createElement("canvas");
+    a.style.width = "100%", a.style.height = "100%", i.appendChild(a);
+    const s = new kK(a);
+    await s.init();
+    const A = [];
+    for (const o of r.layers) {
+      const l = await this.renderMapLayer(n, s, o);
+      A.push(l);
     }
     console.log("About to apply camera settings...");
     try {
-      r.camera ? (console.log("Applying camera settings from spec"), this.applyCameraSettings(a, r.camera, s)) : (console.log("Auto-centering camera on data"), this.autoCenterCamera(a, s)), console.log("Camera settings applied successfully");
-    } catch (A) {
-      throw console.error("Error applying camera settings:", A), A;
+      r.camera ? (console.log("Applying camera settings from spec"), this.applyCameraSettings(s, r.camera, A)) : (console.log("Auto-centering camera on data"), this.autoCenterCamera(s, A)), console.log("Camera settings applied successfully");
+    } catch (o) {
+      throw console.error("Error applying camera settings:", o), o;
     }
-    return console.log("About to call map.draw()..."), console.log("Calling map.draw() to render", s.length, "collections"), console.log("Layer manager has", a.layerManager.layers.length, "layers"), a.draw(), console.log("map.draw() completed"), a;
+    return console.log("About to call map.draw()..."), console.log("Calling map.draw() to render", A.length, "collections"), console.log("Layer manager has", s.layerManager.layers.length, "layers"), s.draw(), console.log("map.draw() completed"), s;
   }
   /**
    * Auto-center camera on loaded data.
@@ -37989,7 +37979,7 @@ class NV {
    */
   async renderMapLayer(e, r, i) {
     var A, o, l, c, u;
-    const n = await e.getLayer(i.source);
+    const n = await e(i.source);
     if (!n)
       throw new Error(`Failed to load layer data: ${i.source}`);
     const a = i.id || i.source, s = i.type || this.inferLayerType(n);
@@ -38139,15 +38129,15 @@ class NV {
   /**
    * Render a histogram view.
    */
-  async renderHistogram(e, r, i) {
-    const n = await e.getLayer(r.source);
-    if (!n)
+  async renderHistogram(e, r, i, n) {
+    const a = await n(r.source);
+    if (!a)
       throw new Error(`Failed to load data for histogram: ${r.source}`);
-    const a = r.x.field, s = new ju(i, {
+    const s = r.x.field, A = new ju(i, {
       type: "barchart",
-      collection: n,
+      collection: a,
       attributes: {
-        axis: [a, "@transform"]
+        axis: [s, "@transform"]
       },
       transform: {
         preset: "binning-1d",
@@ -38157,62 +38147,62 @@ class NV {
       },
       events: [ve.BRUSH_X],
       labels: {
-        axis: [a, "count"],
-        ...r.name && { title: r.name }
-      }
-    });
-    return r.selection && (s._selectionConfig = r.selection), s;
-  }
-  /**
-   * Render a scatterplot view.
-   */
-  async renderScatterplot(e, r, i) {
-    const n = await e.getLayer(r.source);
-    if (!n)
-      throw new Error(`Failed to load data for scatterplot: ${r.source}`);
-    const a = r.x.field, s = r.y.field, A = new ju(i, {
-      type: "scatterplot",
-      collection: n,
-      attributes: {
-        axis: [a, s],
-        ...r.color && { color: r.color.field }
-      },
-      events: this.eventsForSelection(r.selection, [ve.CLICK]),
-      labels: {
-        axis: [a, s],
+        axis: [s, "count"],
         ...r.name && { title: r.name }
       }
     });
     return r.selection && (A._selectionConfig = r.selection), A;
   }
   /**
-   * Render a table view.
+   * Render a scatterplot view.
    */
-  async renderTable(e, r, i) {
-    var A, o;
-    const n = await e.getLayer(r.source);
-    if (!n)
-      throw new Error(`Failed to load data for table: ${r.source}`);
-    const a = r.columns.map((l) => l.field), s = new ju(i, {
-      type: "table",
-      collection: n,
+  async renderScatterplot(e, r, i, n) {
+    const a = await n(r.source);
+    if (!a)
+      throw new Error(`Failed to load data for scatterplot: ${r.source}`);
+    const s = r.x.field, A = r.y.field, o = new ju(i, {
+      type: "scatterplot",
+      collection: a,
       attributes: {
-        axis: a
+        axis: [s, A],
+        ...r.color && { color: r.color.field }
       },
       events: this.eventsForSelection(r.selection, [ve.CLICK]),
       labels: {
-        axis: a,
+        axis: [s, A],
+        ...r.name && { title: r.name }
+      }
+    });
+    return r.selection && (o._selectionConfig = r.selection), o;
+  }
+  /**
+   * Render a table view.
+   */
+  async renderTable(e, r, i, n) {
+    var o, l;
+    const a = await n(r.source);
+    if (!a)
+      throw new Error(`Failed to load data for table: ${r.source}`);
+    const s = r.columns.map((c) => c.field), A = new ju(i, {
+      type: "table",
+      collection: a,
+      attributes: {
+        axis: s
+      },
+      events: this.eventsForSelection(r.selection, [ve.CLICK]),
+      labels: {
+        axis: s,
         ...r.name && { title: r.name }
       },
       transform: {
         preset: "sort",
         options: {
-          column: ((A = r.sort) == null ? void 0 : A.column) ?? a[0],
-          direction: ((o = r.sort) == null ? void 0 : o.direction) ?? "asc"
+          column: ((o = r.sort) == null ? void 0 : o.column) ?? s[0],
+          direction: ((l = r.sort) == null ? void 0 : l.direction) ?? "asc"
         }
       }
     });
-    return r.selection && (s._selectionConfig = r.selection), s;
+    return r.selection && (A._selectionConfig = r.selection), A;
   }
   /**
    * Select plot events according to the requested selection type.
@@ -38376,7 +38366,7 @@ class kV {
 }
 class dI {
   constructor(e, r) {
-    this.spec = e, this.options = r, this.maps = /* @__PURE__ */ new Map(), this.plots = /* @__PURE__ */ new Map(), this.viewContainers = /* @__PURE__ */ new Map(), this.dataLoader = new xU(), this.transformExecutor = new rG(), this.viewRenderer = new NV(), this.linkManager = new RV(), this.layoutManager = new kV();
+    this.spec = e, this.options = r, this.maps = /* @__PURE__ */ new Map(), this.plots = /* @__PURE__ */ new Map(), this.viewContainers = /* @__PURE__ */ new Map(), this.computedCollections = /* @__PURE__ */ new Map(), this.dataLoader = new xU(), this.transformExecutor = new rG(), this.viewRenderer = new NV(), this.linkManager = new RV(), this.layoutManager = new kV();
   }
   /**
    * Create and execute a runtime from a specification.
@@ -38473,7 +38463,13 @@ class dI {
   async executeTransforms(e) {
     if (!this.db) throw new Error("Database not initialized");
     for (const r of e)
-      this.reportProgress("Executing transform..."), await this.transformExecutor.executeTransform(this.db, r);
+      this.reportProgress("Executing transform..."), await this.transformExecutor.executeTransform({
+        db: this.db,
+        getLayer: (i) => this.resolveLayer(i),
+        setCollection: (i, n) => {
+          this.computedCollections.set(i, n);
+        }
+      }, r);
   }
   /**
    * Create DOM layout structure.
@@ -38496,16 +38492,16 @@ class dI {
       if (!n)
         throw new Error(`No container found for view ${r}`);
       if (this.reportProgress(`Rendering ${i.type} view...`), i.type === "map") {
-        const a = await this.viewRenderer.renderMap(this.db, i, n);
+        const a = await this.viewRenderer.renderMap(this.db, i, n, (s) => this.resolveLayer(s));
         i.name && this.maps.set(i.name, a), this.maps.set(`_view_${r}`, a);
       } else if (i.type === "histogram") {
-        const a = await this.viewRenderer.renderHistogram(this.db, i, n);
+        const a = await this.viewRenderer.renderHistogram(this.db, i, n, (s) => this.resolveLayer(s));
         i.name && this.plots.set(i.name, a), this.plots.set(`_view_${r}`, a);
       } else if (i.type === "scatterplot") {
-        const a = await this.viewRenderer.renderScatterplot(this.db, i, n);
+        const a = await this.viewRenderer.renderScatterplot(this.db, i, n, (s) => this.resolveLayer(s));
         i.name && this.plots.set(i.name, a), this.plots.set(`_view_${r}`, a);
       } else if (i.type === "table") {
-        const a = await this.viewRenderer.renderTable(this.db, i, n);
+        const a = await this.viewRenderer.renderTable(this.db, i, n, (s) => this.resolveLayer(s));
         i.name && this.plots.set(i.name, a), this.plots.set(`_view_${r}`, a);
       }
     }
@@ -38515,6 +38511,14 @@ class dI {
    */
   connectLinks(e) {
     this.linkManager.connectLinks(e, this.spec, this.maps, this.plots);
+  }
+  async resolveLayer(e) {
+    const r = this.computedCollections.get(e);
+    if (r)
+      return r;
+    if (!this.db)
+      throw new Error("Database not initialized");
+    return this.db.getLayer(e);
   }
   /**
    * Report progress if callback is configured.
@@ -38534,7 +38538,7 @@ class dI {
   async destroy() {
     for (const e of this.maps.values())
       e.destroy();
-    this.maps.clear(), this.plots.clear(), this.linkManager.destroy(), this.layoutManager.destroy(), this.viewContainers.clear(), this.db && (this.db = void 0);
+    this.maps.clear(), this.plots.clear(), this.linkManager.destroy(), this.layoutManager.destroy(), this.viewContainers.clear(), this.computedCollections.clear(), this.db && (this.db = void 0);
   }
   /**
    * Get the database instance.

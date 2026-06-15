@@ -6,25 +6,31 @@ import type { AutkDb } from '@urban-toolkit/autk-db';
 import { AutkComputeEngine } from '@urban-toolkit/autk-compute';
 import type { Transform } from './types.js';
 
+interface TransformContext {
+  db: AutkDb;
+  getLayer(source: string): Promise<any>;
+  setCollection(name: string, collection: any): void;
+}
+
 export class TransformExecutor {
   private compute = new AutkComputeEngine();
 
   /**
    * Execute a single transform.
    */
-  async executeTransform(db: AutkDb, transform: Transform): Promise<void> {
+  async executeTransform(context: TransformContext, transform: Transform): Promise<void> {
     switch (transform.type) {
       case 'spatialJoin':
-        await this.executeSpatialJoin(db, transform);
+        await this.executeSpatialJoin(context.db, transform);
         break;
       case 'heatmap':
-        await this.executeHeatmap(db, transform);
+        await this.executeHeatmap(context.db, transform);
         break;
       case 'gpgpuCompute':
-        await this.executeGpgpuCompute(db, transform);
+        await this.executeGpgpuCompute(context, transform);
         break;
       case 'renderCompute':
-        await this.executeRenderCompute(db, transform);
+        await this.executeRenderCompute(context, transform);
         break;
       default:
         throw new Error(`Unknown transform type: ${(transform as Transform).type}`);
@@ -40,31 +46,23 @@ export class TransformExecutor {
     db: AutkDb,
     transform: Extract<Transform, { type: 'spatialJoin' }>
   ): Promise<void> {
-    // Build aggregation config
-    // Map 'op' field to 'aggregateFn' as expected by SpatialQueryParams
     const groupBy = transform.groupBy?.map((agg) => ({
       column: agg.column,
       aggregateFn: agg.op,
       normalize: agg.normalize,
     }));
 
-    // Build near config if present
     const nearConfig = transform.near ? {
       distance: transform.near.distance,
       useCentroid: transform.near.useCentroid ?? true,
     } : undefined;
 
-    // Execute spatial join
-    // Note: This mutates the root table in place
     await db.spatialQuery({
       tableRootName: transform.root,
       tableJoinName: transform.join,
       near: nearConfig,
       groupBy,
     });
-
-    // After this, the root table (e.g., "neighborhoods") has new properties:
-    // properties.sjoin.count.tree_count, etc.
   }
 
   /**
@@ -95,16 +93,16 @@ export class TransformExecutor {
   /**
    * Execute GPGPU compute transform.
    *
-   * Runs feature-level WGSL compute and materializes the returned collection as
-   * a new GeoJSON table.
+   * Runs feature-level WGSL compute and stores the returned collection in
+   * memory for downstream views/transforms.
    */
   private async executeGpgpuCompute(
-    db: AutkDb,
+    context: TransformContext,
     transform: Extract<Transform, { type: 'gpgpuCompute' }>
   ): Promise<void> {
     this.validateWgslBody(transform.wgslBody);
 
-    const collection = await db.getLayer(transform.source);
+    const collection = await context.getLayer(transform.source);
     if (!collection) {
       throw new Error(`GPGPU compute source not found: ${transform.source}`);
     }
@@ -122,26 +120,21 @@ export class TransformExecutor {
       outputColumns: transform.outputColumns,
     });
 
-    await db.loadGeojson({
-      geojsonObject: result,
-      outputTableName: transform.output,
-      layerType: transform.layerType,
-      coordinateFormat: transform.coordinateFormat,
-    });
+    context.setCollection(transform.output, result);
   }
 
   /**
    * Execute render compute transform.
    *
-   * Runs render sampling and materializes the viewpoint result collection as a
-   * new GeoJSON table.
+   * Runs render sampling and stores the result collection in memory for
+   * downstream views/transforms.
    */
   private async executeRenderCompute(
-    db: AutkDb,
+    context: TransformContext,
     transform: Extract<Transform, { type: 'renderCompute' }>
   ): Promise<void> {
     const layers = await Promise.all(transform.layers.map(async (layer) => {
-      const collection = await db.getLayer(layer.source);
+      const collection = await context.getLayer(layer.source);
       if (!collection) {
         throw new Error(`Render compute layer source not found: ${layer.source}`);
       }
@@ -153,7 +146,7 @@ export class TransformExecutor {
       };
     }));
 
-    const viewpointCollection = await db.getLayer(transform.viewpoints.source);
+    const viewpointCollection = await context.getLayer(transform.viewpoints.source);
     if (!viewpointCollection) {
       throw new Error(`Render compute viewpoints source not found: ${transform.viewpoints.source}`);
     }
@@ -170,12 +163,7 @@ export class TransformExecutor {
       tileSize: transform.tileSize,
     });
 
-    await db.loadGeojson({
-      geojsonObject: result,
-      outputTableName: transform.output,
-      layerType: transform.layerType,
-      coordinateFormat: transform.coordinateFormat,
-    });
+    context.setCollection(transform.output, result);
   }
 
   /**

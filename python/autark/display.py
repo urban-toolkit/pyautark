@@ -2,11 +2,25 @@ from __future__ import annotations
 
 import html
 import json
+import os
+import shutil
+import tempfile
+import threading
 import uuid
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 DEFAULT_RUNTIME_URL = "http://localhost:8000/autk-runtime/dist/autk-runtime.js"
+_WINDOW_SERVERS: list[ThreadingHTTPServer] = []
+_WIDGET_SIDECAR_ASSETS = [
+    "duckdb-mvp.wasm",
+    "duckdb-browser-mvp.worker.js",
+    "duckdb-eh.wasm",
+    "duckdb-browser-eh.worker.js",
+]
 
 
 def _script_safe_json(value: Any, **kwargs: Any) -> str:
@@ -52,9 +66,9 @@ def to_embedded_html(
 
     The widget runtime bundle is inlined into the page and loaded through a
     blob: URL, so the file works standalone (file://, email attachment, web
-    host) with no local server. DuckDB WebAssembly assets are fetched from the
-    jsDelivr CDN on first load, so network access is required. Data sources
-    must use absolute URLs or inline ``values``.
+    host) with no local server. DuckDB sidecar assets are resolved relative to
+    the module URL when the host exposes them; otherwise autk-db falls back to
+    its CDN strategy. Data sources must use absolute URLs or inline ``values``.
 
     @param spec: An AutarkSpec (or plain dict spec).
     @param height: CSS height of the visualization container.
@@ -142,3 +156,188 @@ def to_html(
   <summary>Autark spec</summary>
   <pre>{escaped_spec}</pre>
 </details>"""
+
+
+def _to_window_html(
+    spec: Any,
+    *,
+    module_url: str,
+    height: str = "640px",
+    title: str | None = None,
+) -> str:
+    spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
+    metadata = spec_dict.get("metadata") if isinstance(spec_dict, dict) else None
+    metadata_title = metadata.get("title") if isinstance(metadata, dict) else None
+    page_title = html.escape(title or metadata_title or "Autark visualization")
+    container_id = f"autark-{uuid.uuid4().hex}"
+
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{page_title}</title>
+<style>
+  body {{ margin: 0; font-family: sans-serif; }}
+  #{container_id} {{ width: 100%; height: {height}; }}
+</style>
+</head>
+<body>
+<div id="{container_id}"></div>
+<script type="module">
+  const container = document.getElementById("{container_id}");
+  try {{
+    const mod = await import({json.dumps(module_url)});
+    const values = new Map([
+      ["spec", {_script_safe_json(spec_dict)}],
+      ["height", {_script_safe_json(height)}],
+    ]);
+    const model = {{
+      get: (name) => values.get(name),
+      on: () => undefined,
+      off: () => undefined,
+    }};
+    await mod.default.render({{ model, el: container }});
+  }} catch (error) {{
+    const pre = document.createElement("pre");
+    pre.style.whiteSpace = "pre-wrap";
+    pre.style.color = "#b00020";
+    pre.textContent = error && error.stack ? error.stack : String(error);
+    container.replaceChildren(pre);
+  }}
+</script>
+</body>
+</html>
+"""
+
+
+class _WindowRequestHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path: str) -> str:
+        prefix = "/__autark_file__"
+        if path == prefix or path.startswith(prefix + "/"):
+            file_path = unquote(path[len(prefix):])
+            if os.name == "nt" and file_path.startswith("/") and len(file_path) > 2 and file_path[2] == ":":
+                file_path = file_path[1:]
+            return file_path
+        return super().translate_path(path)
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+
+def _window_origin(directory: Path) -> tuple[str, ThreadingHTTPServer]:
+    handler = partial(_WindowRequestHandler, directory=str(directory))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    _WINDOW_SERVERS.append(server)
+    host, port = server.server_address[:2]
+    return f"http://{host}:{port}", server
+
+
+def _shutdown_window_server(server: ThreadingHTTPServer) -> None:
+    try:
+        server.shutdown()
+        server.server_close()
+    finally:
+        if server in _WINDOW_SERVERS:
+            _WINDOW_SERVERS.remove(server)
+
+
+def _copy_window_assets(directory: Path) -> None:
+    from .widget import _STATIC_DIR, _WIDGET_ESM
+
+    if not _WIDGET_ESM.exists():
+        raise RuntimeError(
+            f"Bundled widget runtime not found: {_WIDGET_ESM}. "
+            "Build it with: cd autk-runtime && npm run build:widget"
+        )
+    shutil.copy2(_WIDGET_ESM, directory / _WIDGET_ESM.name)
+    for asset_name in _WIDGET_SIDECAR_ASSETS:
+        asset_path = _STATIC_DIR / asset_name
+        if not asset_path.exists():
+            raise RuntimeError(
+                f"Bundled DuckDB asset not found: {asset_path}. "
+                "Build it with: cd autk-runtime && npm run build:widget"
+            )
+        shutil.copy2(asset_path, directory / asset_name)
+
+
+def _rewrite_file_urls(value: Any, origin: str) -> Any:
+    if isinstance(value, dict):
+        return {key: _rewrite_file_urls(item, origin) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_rewrite_file_urls(item, origin) for item in value]
+    if isinstance(value, str) and value.startswith("file://"):
+        parsed = urlparse(value)
+        file_path = parsed.path
+        if parsed.netloc:
+            file_path = f"//{parsed.netloc}{file_path}"
+        return f"{origin}/__autark_file__{file_path}"
+    return value
+
+
+def _window_dimensions(height: str) -> tuple[int, int]:
+    width = 960
+    if height.endswith("px"):
+        try:
+            content_height = int(float(height[:-2].strip()))
+        except ValueError:
+            content_height = 640
+    else:
+        content_height = 640
+    return width, max(520, content_height)
+
+
+def open_window(
+    spec: Any,
+    *,
+    height: str = "640px",
+    title: str | None = None,
+    path: str | Path | None = None,
+) -> Path:
+    """Write standalone HTML for a spec and open it in a native webview window.
+
+    Requires the ``desktop`` extra (``pip install autark[desktop]``).
+
+    @param spec: An AutarkSpec (or plain dict spec).
+    @param height: CSS height of the visualization container.
+    @param title: Window/page title; defaults to the spec's metadata title.
+    @param path: Optional output path. If omitted, a temporary HTML file is created.
+    @returns: Path to the generated HTML file.
+    """
+    try:
+        import webview
+    except ModuleNotFoundError as exc:
+        raise RuntimeError(
+            "Autark window() requires pywebview. Install it with: pip install autark[desktop]"
+        ) from exc
+
+    spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
+    metadata = spec_dict.get("metadata") if isinstance(spec_dict, dict) else None
+    window_title = title or (metadata.get("title") if isinstance(metadata, dict) else None) or "Autark visualization"
+    temporary_output = path is None
+    if temporary_output:
+        staging_dir = Path(tempfile.mkdtemp(prefix="autark-window-"))
+        output_path = staging_dir / "index.html"
+    else:
+        output_path = Path(path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        staging_dir = output_path.parent
+
+    _copy_window_assets(staging_dir)
+    origin, server = _window_origin(staging_dir)
+    served_spec = _rewrite_file_urls(spec_dict, origin)
+    content = _to_window_html(served_spec, module_url=f"{origin}/autark-widget.js", height=height, title=window_title)
+    output_path.write_text(content, encoding="utf-8")
+
+    width, window_height = _window_dimensions(height)
+    window = webview.create_window(window_title, url=f"{origin}/{output_path.name}", width=width, height=window_height)
+
+    def _cleanup() -> None:
+        _shutdown_window_server(server)
+        if temporary_output:
+            shutil.rmtree(staging_dir, ignore_errors=True)
+
+    window.events.closed += _cleanup
+    webview.start()
+    return output_path
