@@ -1,5 +1,6 @@
 """Python builders for Autark declarative specifications."""
 
+from ._cli import cli
 from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, latlng, wkt
 from .display import open_window, to_embedded_html, to_html
 from .encodings import Encoding, Field, Scale, Value, field, value
@@ -57,6 +58,7 @@ __all__ = [
     "Value",
     "Workspace",
     "avg",
+    "cli",
     "collect",
     "count",
     "create_widget",

@@ -101,6 +101,57 @@ Two options:
    ```
 
 
+## Example styles
+
+Examples come in two flavors. Both build the same `Spec`; they differ in what
+the script does when run from the command line.
+
+**Style A (default) — terse `spec.window()`.** The spec is built at module
+scope and `spec.window()` opens a native window when the script is run. Best
+for small didactic examples; the spec is also importable from a REPL or
+notebook.
+
+```python
+import autark as ak
+
+spec = ak.Spec(
+    data=[ak.OSM("osm", geocode_area="New York", area="Financial District",
+                 layers=["roads", "buildings"])],
+    views=[ak.Map(layers=[ak.Layer("osm_roads", type="roads"),
+                          ak.Layer("osm_buildings", type="buildings")])],
+)
+
+if __name__ == "__main__":
+    spec.window(height="760px")
+```
+
+**Style B — CLI flags via `ak.cli(spec)`.** Use this when the example should
+also be runnable from CI to regenerate JSON, validate against the schema, or
+emit standalone HTML without needing the `desktop` extra installed.
+
+```python
+import autark as ak
+
+spec = ak.Spec(...)  # same builder
+
+if __name__ == "__main__":
+    ak.cli(spec)
+```
+
+Resulting CLI:
+
+```bash
+python ex.py                       # opens a window (same as Style A)
+python ex.py --output spec.json    # write JSON
+python ex.py --html out.html       # write standalone HTML
+python ex.py --validate            # validate against the bundled schema
+python ex.py --json                # print JSON to stdout
+python ex.py --height 800px        # override window/HTML height
+```
+
+Action flags suppress the window. `--validate` can be combined with `--output`
+or `--html`.
+
 ## Documentation
 
 - **[QUICKSTART.md](QUICKSTART.md)** - Quick start guide
