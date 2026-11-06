@@ -121,6 +121,7 @@ class OSM(Serializable):
     areas: list[str] | None = None
     source: Literal["overpass", "pbf"] | None = None
     pbf_file_url: str | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
@@ -156,6 +157,8 @@ class OSM(Serializable):
         }
         if self.pbf_file_url:
             out["pbfFileUrl"] = self.pbf_file_url
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -166,6 +169,7 @@ class GeoJSON(Serializable):
     values: dict[str, Any] | None = None
     layer_type: LayerType | None = None
     coordinate_format: str | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         exactly_one("GeoJSON", self.url, self.values, "url", "values")
@@ -180,6 +184,8 @@ class GeoJSON(Serializable):
             out["layerType"] = self.layer_type
         if self.coordinate_format is not None:
             out["coordinateFormat"] = self.coordinate_format
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
     @classmethod
@@ -190,6 +196,7 @@ class GeoJSON(Serializable):
         *,
         layer_type: LayerType | None = None,
         coordinate_format: str | None = None,
+        workspace: str | None = None,
     ) -> "GeoJSON":
         """Create an inline GeoJSON source from a GeoDataFrame.
 
@@ -230,6 +237,7 @@ class GeoJSON(Serializable):
             values={"type": "FeatureCollection", "features": features},
             layer_type=layer_type,
             coordinate_format=coordinate_format,
+            workspace=workspace,
         )
 
     @classmethod
@@ -242,6 +250,7 @@ class GeoJSON(Serializable):
         longitude: str,
         properties: Sequence[str] | None = None,
         coordinate_format: str = "EPSG:4326",
+        workspace: str | None = None,
     ) -> "GeoJSON":
         """Create an inline points source from a DataFrame with lat/lng columns.
 
@@ -290,6 +299,7 @@ class GeoJSON(Serializable):
             values={"type": "FeatureCollection", "features": features},
             layer_type="points",
             coordinate_format=coordinate_format,
+            workspace=workspace,
         )
 
 
@@ -300,6 +310,7 @@ class CSV(Serializable):
     values: list[list[Any]] | None = None
     delimiter: str | None = None
     geometry: LatLngGeometry | WktGeometry | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         exactly_one("CSV", self.url, self.values, "url", "values")
@@ -314,6 +325,8 @@ class CSV(Serializable):
             out["delimiter"] = self.delimiter
         if self.geometry is not None:
             out["geometryColumns"] = self.geometry.to_dict()
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -323,6 +336,7 @@ class JSON(Serializable):
     url: str | None = None
     values: list[Any] | dict[str, Any] | None = None
     geometry: LatLngGeometry | WktGeometry | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         exactly_one("JSON", self.url, self.values, "url", "values")
@@ -335,6 +349,8 @@ class JSON(Serializable):
             out["jsonObject"] = self.values if isinstance(self.values, list) else [self.values]
         if self.geometry is not None:
             out["geometryColumns"] = self.geometry.to_dict()
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -345,6 +361,7 @@ class GeoTIFF(Serializable):
     coordinate_format: str | None = None
     max_pixels: int | None = None
     resample_method: Literal["nearest", "bilinear"] | None = None
+    workspace: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"type": "geotiff", "outputTableName": self.name, "geotiffFileUrl": self.url}
@@ -354,4 +371,6 @@ class GeoTIFF(Serializable):
             out["maxRasterCells"] = self.max_pixels
         if self.resample_method is not None:
             out["resampleMethod"] = self.resample_method
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out

@@ -392,6 +392,24 @@ class SpecTests(unittest.TestCase):
         self.assertEqual(len(out["map"]), 2)
         self.assertEqual(len(out["plot"]), 2)
 
+    def test_workspaces_reach_every_part_of_the_spec(self) -> None:
+        osm = ak.OSM("osm", bbox=(0, 0, 1, 1), layers=["roads"], workspace="west")
+        out = ak.Spec(
+            data=[osm, ak.CSV("c", url="c.csv", workspace="west")],
+            transforms=[
+                ak.SpatialJoin(root="osm_roads", join="c", workspace="west"),
+                ak.Compute.gpgpu("osm_roads", variable_mapping={"a": "a"}, wgsl_body="return a;", result_field="r", workspace="west"),
+            ],
+            views=[ak.Map([ak.Layer("osm_roads")], workspace="west"), ak.Table("osm_roads", columns=["a"], workspace="west")],
+        ).to_dict()
+        self.assertEqual(out["data"][0]["workspace"], "west")
+        self.assertEqual(out["data"][1]["workspace"], "west")
+        self.assertEqual(out["data"][2]["workspace"], "west")  # the join
+        self.assertEqual(out["compute"][0]["workspace"], "west")
+        self.assertEqual(out["map"]["workspace"], "west")
+        self.assertEqual(out["plot"]["workspace"], "west")
+        self.assertNotIn("workspace", ak.GeoJSON("g", url="g.json").to_dict())
+
     def test_a_join_cannot_read_a_compute_output(self) -> None:
         spec = ak.Spec(
             transforms=[

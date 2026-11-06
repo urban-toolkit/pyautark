@@ -101,6 +101,7 @@ class SpatialJoin(Serializable):
     join: object
     near: Near | None = None
     group_by: list[Aggregation] | None = dataclass_field(default=None, metadata={"json": "groupBy"})
+    workspace: str | None = None
 
     def inputs(self) -> list[str]:
         return [ref_name(self.root), ref_name(self.join)]
@@ -111,6 +112,8 @@ class SpatialJoin(Serializable):
             out["near"] = self.near.to_dict()
         if self.group_by:
             out["groupBy"] = [item.to_dict() for item in self.group_by]
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -133,6 +136,7 @@ class Heatmap(Serializable):
     near: Near
     grid: HeatmapGrid | Mapping[str, int]
     group_by: list[Aggregation] | None = dataclass_field(default=None, metadata={"json": "groupBy"})
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         for item in self.group_by or []:
@@ -157,6 +161,8 @@ class Heatmap(Serializable):
         }
         if self.group_by:
             out["groupBy"] = [item.to_dict() for item in self.group_by]
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -186,6 +192,7 @@ class Compute(Serializable):
         uniforms: Mapping[str, Any] | None = None,
         uniform_arrays: Mapping[str, Sequence[float]] | None = None,
         uniform_matrices: Mapping[str, Mapping[str, Any]] | None = None,
+        workspace: str | None = None,
     ) -> "Compute":
         """A WGSL function run once per feature of ``source``.
 
@@ -206,6 +213,7 @@ class Compute(Serializable):
             "wgslFunction": wgsl_body if isinstance(wgsl_body, str) else list(wgsl_body),
         }
         optional = {
+            "workspace": workspace,
             "outputTableName": output if output != source_name else None,
             "layerType": layer_type if output not in (None, source_name) else None,
             "attributeArrays": dict(attribute_arrays) if attribute_arrays is not None else None,
@@ -229,6 +237,7 @@ class Compute(Serializable):
         layer_type: LayerType | None = None,
         camera: Mapping[str, Any] | None = None,
         tile_size: int | None = None,
+        workspace: str | None = None,
     ) -> "Compute":
         """Render-based visibility metrics from each viewpoint, as a copy of the viewpoints table named ``output``.
 
@@ -253,6 +262,7 @@ class Compute(Serializable):
             "aggregation": dict(aggregation),
         }
         optional = {
+            "workspace": workspace,
             "layerType": layer_type,
             "camera": dict(camera) if camera is not None else None,
             "tileSize": tile_size,

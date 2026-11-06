@@ -117,6 +117,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -273,6 +277,10 @@
         "type": {
           "const": "csv",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -323,6 +331,10 @@
         "type": {
           "const": "geojson",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -551,6 +563,10 @@
         "type": {
           "const": "geotiff",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -765,6 +781,10 @@
                 }
               ],
               "description": "WGSL body of the compute function. An array is joined with newlines, which keeps long shaders readable in JSON."
+            },
+            "workspace": {
+              "$ref": "#/definitions/WorkspaceName",
+              "description": "Workspace of the tables the pass reads and writes."
             }
           },
           "required": [
@@ -912,6 +932,10 @@
                 }
               ],
               "description": "WGSL body of the compute function. An array is joined with newlines, which keeps long shaders readable in JSON."
+            },
+            "workspace": {
+              "$ref": "#/definitions/WorkspaceName",
+              "description": "Workspace of the tables the pass reads and writes."
             }
           },
           "required": [
@@ -987,6 +1011,10 @@
         "type": {
           "const": "heatmap",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -1078,6 +1106,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -1203,6 +1235,10 @@
         "type": {
           "const": "join",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the two tables."
         }
       },
       "required": [
@@ -1242,6 +1278,10 @@
         "type": {
           "const": "json",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -1400,6 +1440,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -1656,6 +1700,10 @@
         "style": {
           "description": "Map style.",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the map reads its layers' tables from."
         }
       },
       "required": [
@@ -1852,6 +1900,10 @@
         "type": {
           "const": "osm",
           "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
         }
       },
       "required": [
@@ -1966,6 +2018,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -2421,6 +2477,10 @@
             "dataRef"
           ],
           "type": "object"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the tables the pass reads and writes."
         }
       },
       "required": [
@@ -2550,6 +2610,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -2639,6 +2703,10 @@
         },
         "width": {
           "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
         }
       },
       "required": [
@@ -2726,6 +2794,11 @@
         "wktColumnName"
       ],
       "type": "object"
+    },
+    "WorkspaceName": {
+      "description": "Name of a workspace: an isolated set of tables with its own extent. The first source loaded into a workspace sets its extent and later sources are cut to it, so two areas that must not clip each other go in two workspaces. A table is found by its name inside its workspace, so two workspaces may hold tables of the same name. Entries without a workspace use the default one. Read by the Autark adapter only.",
+      "minLength": 1,
+      "type": "string"
     }
   }
 }

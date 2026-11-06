@@ -109,6 +109,7 @@ class Map(Serializable):
     name: str | None = None
     camera: Camera | None = None
     style: str | dict[str, Any] | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
@@ -119,6 +120,8 @@ class Map(Serializable):
         out: dict[str, Any] = {"layerRefs": [layer.to_dict() for layer in self.layers]}
         if self.name is not None:
             out["id"] = self.name
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         if isinstance(self.style, str):
             out["style"] = self.style
         elif self.style:
@@ -172,6 +175,7 @@ class Histogram(Serializable):
     selection: Selection | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
@@ -179,6 +183,8 @@ class Histogram(Serializable):
             self.width, self.height,
         )
         out["transform"] = {"preset": "binning-1d", "options": {"bins": self.bins or 30}}
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -192,6 +198,7 @@ class Scatterplot(Serializable):
     selection: Selection | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
@@ -200,6 +207,8 @@ class Scatterplot(Serializable):
         )
         if self.color is not None:
             out["color"] = _axis(self.color)
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
@@ -212,6 +221,7 @@ class Table(Serializable):
     sort: dict[str, Any] | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
 
     def __post_init__(self) -> None:
         if not self.columns:
@@ -228,10 +238,14 @@ class Table(Serializable):
             "preset": "sort",
             "options": {"column": sort.get("column") or columns[0], "direction": sort.get("direction") or "asc"},
         }
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
         return out
 
 
-def _extras(out: dict[str, Any], title: str | None, margins: dict[str, int] | None) -> dict[str, Any]:
+def _extras(out: dict[str, Any], title: str | None, margins: dict[str, int] | None, workspace: str | None) -> dict[str, Any]:
+    if workspace is not None:
+        out["workspace"] = workspace
     if title is not None:
         out["title"] = title
     if margins is not None:
@@ -251,6 +265,7 @@ class Barchart(Serializable):
     title: str | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
     margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -258,7 +273,7 @@ class Barchart(Serializable):
             self.source, "bar", [_axis(self.x), _axis(self.y)], self.name, self.selection,
             ["click"], self.width, self.height,
         )
-        return _extras(out, self.title, self.margins)
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
@@ -272,6 +287,7 @@ class ParallelCoordinates(Serializable):
     title: str | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
     margins: dict[str, int] | None = None
 
     def __post_init__(self) -> None:
@@ -284,7 +300,7 @@ class ParallelCoordinates(Serializable):
             ["brushY"] if self.selection is None or self.selection.type != "point" else ["click"],
             self.width, self.height,
         )
-        return _extras(out, self.title, self.margins)
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
@@ -303,6 +319,7 @@ class Heatmatrix(Serializable):
     title: str | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
     margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -317,7 +334,7 @@ class Heatmatrix(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "binning-2d", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins)
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
@@ -339,6 +356,7 @@ class EventSeries(Serializable):
     title: str | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
     margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -354,7 +372,7 @@ class EventSeries(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "binning-events", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins)
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
@@ -374,6 +392,7 @@ class Timeseries(Serializable):
     title: str | None = None
     width: int | None = None
     height: int | None = None
+    workspace: str | None = None
     margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -388,7 +407,7 @@ class Timeseries(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "reduce-series", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins)
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 def _axis(axis: Field | str) -> str:

@@ -12,7 +12,7 @@ branch `feat/pyautark-additions`, commit `256b5c3`)
 - The Python builders emit an UrbanSpec (`AutarkSpec.to_dict()`); the widget runs it with `AutkGrammar`. Spec v0.1, its
   runtime, its schema and the throwaway compiler are deleted. `schema/urbanspec.json` is the grammar's generated schema.
 - Grammar additions that pyautark needed: `layout`, `camera`, ids and `links[]`, a list of plot targets, `geotiff` and
-  `layerType`, render compute and `outputTableName`, `useCentroid` on heatmaps, `pointSize`, `AutkGrammar.destroy()`;
+  `layerType`, render compute and `outputTableName`, `useCentroid` on heatmaps, `pointSize`, `workspace`, `AutkGrammar.destroy()`;
   and the renames `wgslFunction` and `dataRef` / `joinDataRef` (breaking).
 - Dropped from the Python API because the grammar has no field for them: `Workspace`, `JSON.flatten`, `GeoTIFF.band`,
   `OSM.coordinate_format`, `Aggregation.as_`, `Layer.type`, the `coordinate_format` of compute passes, `Histogram.y`,
@@ -64,7 +64,8 @@ standalone script yet.
 - [ ] `json-wkt-vis` (see `examples/specs/13`)
 - [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, neighborhoods at 75%)
 - [ ] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi`
-- [-] `osm-layers-api-workspaces` — Autark workspaces have no UrbanSpec field
+- [x] `osm-layers-api-workspaces` → `osm_layers_workspaces.py` (two areas from the PBF, one workspace and one map each; the
+      grammar gained `workspace`)
 - [~] `osm-layers-pbf` (tutorial 02, 04)
 - [~] `spatial-join` (tutorial 03, 04); [x] `spatial-join-near` → `spatial_join_near.py`; `spatial-join-multi` → `spatial_join_multi.py` (two maps side by side, one per count); `spatial-join-buildings` → `spatial_join_buildings.py`
 - [~] `heatmap-vis` (tutorial 03, 04); [x] `heatmap-vis-geojson` → `heatmap_geojson.py`
