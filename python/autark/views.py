@@ -231,6 +231,166 @@ class Table(Serializable):
         return out
 
 
+def _extras(out: dict[str, Any], title: str | None, margins: dict[str, int] | None) -> dict[str, Any]:
+    if title is not None:
+        out["title"] = title
+    if margins is not None:
+        out["margins"] = dict(margins)
+    return out
+
+
+@dataclass(frozen=True)
+class Barchart(Serializable):
+    """One bar per feature: ``x`` names the bar (a category) and ``y`` is its height."""
+
+    source: object
+    x: Field | str
+    y: Field | str
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | None = None
+    height: int | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(
+            self.source, "bar", [_axis(self.x), _axis(self.y)], self.name, self.selection,
+            ["click"], self.width, self.height,
+        )
+        return _extras(out, self.title, self.margins)
+
+
+@dataclass(frozen=True)
+class ParallelCoordinates(Serializable):
+    """One polyline per feature across the ``columns``, one vertical axis each; brush an axis to select."""
+
+    source: object
+    columns: list[Field | str]
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | None = None
+    height: int | None = None
+    margins: dict[str, int] | None = None
+
+    def __post_init__(self) -> None:
+        if len(self.columns) < 2:
+            raise ValueError("ParallelCoordinates requires at least two columns")
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(
+            self.source, "parallel-coordinates", [_axis(c) for c in self.columns], self.name, self.selection,
+            ["brushY"] if self.selection is None or self.selection.type != "point" else ["click"],
+            self.width, self.height,
+        )
+        return _extras(out, self.title, self.margins)
+
+
+@dataclass(frozen=True)
+class Heatmatrix(Serializable):
+    """A grid of cells over two columns, colored by how many features (or what ``reducer`` of ``value``) fall in each."""
+
+    source: object
+    x: Field | str
+    y: Field | str
+    bins_x: int | None = None
+    bins_y: int | None = None
+    reducer: Literal["count", "sum", "avg", "min", "max"] | None = None
+    value: str | None = None
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | None = None
+    height: int | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(
+            self.source, "heatmatrix", [_axis(self.x), _axis(self.y)], self.name, self.selection,
+            ["click"], self.width, self.height,
+        )
+        out["color"] = "@transform"
+        options = {
+            key: value
+            for key, value in (("binsX", self.bins_x), ("binsY", self.bins_y), ("reducer", self.reducer), ("value", self.value))
+            if value is not None
+        }
+        out["transform"] = {"preset": "binning-2d", **({"options": options} if options else {})}
+        return _extras(out, self.title, self.margins)
+
+
+@dataclass(frozen=True)
+class EventSeries(Serializable):
+    """A line chart of the events a feature holds, bucketed in time.
+
+    ``events`` is a property that holds a list of events (for example the ``collect`` of a spatial join). ``timestamp`` and
+    ``value`` name fields of each event; ``resolution`` is the size of a time bucket.
+    """
+
+    source: object
+    events: str
+    timestamp: str | None = None
+    value: str | None = None
+    resolution: Literal["hour", "day", "weekday", "monthday", "month", "year"] | None = None
+    reducer: Literal["count", "sum", "avg", "min", "max"] | None = None
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | None = None
+    height: int | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(
+            self.source, "linechart", [self.events, "@transform"], self.name, self.selection,
+            ["brushX"] if self.selection is None or self.selection.type != "point" else ["click"],
+            self.width, self.height,
+        )
+        options = {
+            key: value
+            for key, value in (("timestamp", self.timestamp), ("value", self.value),
+                               ("resolution", self.resolution), ("reducer", self.reducer))
+            if value is not None
+        }
+        out["transform"] = {"preset": "binning-events", **({"options": options} if options else {})}
+        return _extras(out, self.title, self.margins)
+
+
+@dataclass(frozen=True)
+class Timeseries(Serializable):
+    """A line chart of the series a feature holds, reduced across features at each timestamp.
+
+    ``series`` is a property that holds a list of points; ``timestamp`` and ``value`` name fields of each point.
+    """
+
+    source: object
+    series: str
+    timestamp: str | None = None
+    value: str | None = None
+    reducer: Literal["count", "sum", "avg", "min", "max"] | None = None
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | None = None
+    height: int | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(
+            self.source, "linechart", [self.series, "@transform"], self.name, self.selection,
+            ["brushX"] if self.selection is None or self.selection.type != "point" else ["click"],
+            self.width, self.height,
+        )
+        options = {
+            key: value
+            for key, value in (("timestamp", self.timestamp), ("value", self.value), ("reducer", self.reducer))
+            if value is not None
+        }
+        out["transform"] = {"preset": "reduce-series", **({"options": options} if options else {})}
+        return _extras(out, self.title, self.margins)
+
+
 def _axis(axis: Field | str) -> str:
     return axis.field if isinstance(axis, Field) else axis
 

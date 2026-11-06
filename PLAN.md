@@ -75,19 +75,21 @@ standalone script yet.
 
 - [~] `scatterplot-brush`, `histogram-brush` (tutorial 05)
 - [x] `scatterplot-click` → `scatterplot_click.py`; `table-click` → `table_click.py`
-- [ ] `histogram-brush-landuse`, `histogram-rebuild`, `barchart-click`
+- [x] `histogram-brush-landuse` → `histogram_brush_landuse.py`; `barchart-click` → `barchart_click.py`
+- [-] `histogram-rebuild` — rebuilds a plot imperatively (new bins at runtime); a spec declares its bins
 
 ### Compute examples (unblocked: `Compute.render` takes the layer, viewpoint and sampling options)
 
 - [x] `compute-render-osm-sky-exposure` → `sky_exposure.py` (and tutorial 06)
 - [ ] `compute-render-osm-visibility`, `compute-render-osm-view-score`
 
-### Blocked on Python builders for plots the grammar already has
+### Plots the grammar has and Python now builds
 
-The grammar has the marks `line`, `linechart`, `parallel-coordinates` and `heatmatrix`; `python/autark/views.py` has only
-`Histogram`, `Scatterplot` and `Table`. Add builders, then port:
+`Barchart`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries` (events bucketed in time) and `Timeseries` (a series per
+feature, reduced across features) join `Histogram`, `Scatterplot` and `Table`.
 
-- [ ] `heatmatrix-click`, `parallel-coordinates`, `timeseries-click`, `temporal-events-click`
+- [x] `heatmatrix-click` → `heatmatrix_click.py`; `parallel-coordinates` → `parallel_coordinates.py`
+- [x] `timeseries-click` → `timeseries_click.py`; `temporal-events-click` → `temporal_events_click.py`
 
 ## Phase 3 — Data fixtures
 
@@ -95,7 +97,7 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
 - [x] `mnt_neighs.geojson`, `mnt_neighs_proj.geojson`, `mnt_roads.geojson`, `mnt_pois_proj.geojson`, `noise.csv`,
       `noise_manhattan_clean.csv`, `nyc_neigs.csv`, `parking.csv`, `lower_mnt.osm.pbf`, `niteroi_lst_verao_2001_2024.tif`
-- [ ] Decide on `mnt_neighs_proj_landuse.geojson` (1.4 MB; only used by `heatmatrix-click`)
+- [x] `mnt_neighs_proj_landuse.geojson` (1.4 MB; used by `heatmatrix_click.py` and `histogram_brush_landuse.py`)
 - [-] `nit_buildings.geojson` — skip (71 MB)
 
 ## Phase 4 — Notebooks + tests
@@ -116,8 +118,7 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
 1. **Raster styling** — GeoTIFF layers draw (checked in the tutorial and in `examples/specs/08`). The options the
    grammar offers for rasters (transfer function, color range, center, reverse) are not documented for Python users.
-2. **Plot builders** — see "Blocked" in Phase 2.
-3. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
+2. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
 
 ## Suggested order
 

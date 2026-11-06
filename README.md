@@ -104,7 +104,7 @@ What the grammar has no field for is reported with a `UserWarning` and left out 
 - Data sources for GeoJSON, CSV (latitude/longitude or WKT), OpenStreetMap (place or `bbox`, Overpass or PBF), JSON, and GeoTIFF
 - Spatial operations including spatial joins and heatmaps
 - Compute transforms: GPGPU (WGSL per feature) and render-based analysis such as sky exposure
-- Interactive maps, histograms, scatterplots, and tables
+- Interactive maps and plots (histograms, bar charts, scatterplots, tables, parallel coordinates, heat matrices, time series)
 - Jupyter integration via bundled widget rendering
 - Native window display via pywebview
 - Selection state observable back in Python

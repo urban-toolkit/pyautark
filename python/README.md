@@ -53,7 +53,7 @@ spec.window(height="760px")
 - **Data sources** - `GeoJSON`, `CSV` and `JSON` (latitude/longitude or WKT geometry), `OSM` (a place or a `bbox`, from Overpass or a PBF extract) and `GeoTIFF`
 - **Spatial operations** - `SpatialJoin` and `Heatmap`
 - **Compute transforms** - `Compute.gpgpu` (a WGSL function per feature) and `Compute.render` (render-based analysis such as sky exposure)
-- **Interactive visualizations** - `Map`, `Histogram`, `Scatterplot`, `Table`, and linked selections
+- **Interactive visualizations** - `Map`; plots (`Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries`); and linked selections
 - **Jupyter integration** - bundled anywidget rendering
 - **Script window display** - Open the bundled runtime in a native window via pywebview
 - **Selections back in Python** - observe `widget.selections` for brushes
@@ -117,7 +117,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Compute.gpgpu(source, variable_mapping, wgsl_body, result_field)` | an entry of `compute`: `dataRef`, `attributes`, `wgslFunction`, `outputColumnName` |
 | `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
 | `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
-| `Histogram`, `Scatterplot`, `Table` | `plot` with `mark` `bar`, `scatter`, `table` |
+| `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
 | `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` |
 
 Rules worth knowing:

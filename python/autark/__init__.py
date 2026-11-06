@@ -26,9 +26,27 @@ from .transforms import (
     total,
     weighted,
 )
-from .views import Camera, Histogram, Layer, Layout, Map, Scatterplot, Table
+from .views import (
+    Barchart,
+    Camera,
+    EventSeries,
+    Heatmatrix,
+    Histogram,
+    Layer,
+    Layout,
+    Map,
+    ParallelCoordinates,
+    Scatterplot,
+    Table,
+    Timeseries,
+)
 
 __all__ = [
+    "Barchart",
+    "EventSeries",
+    "Heatmatrix",
+    "ParallelCoordinates",
+    "Timeseries",
     "Aggregation",
     "AutarkSpec",
     "CSV",

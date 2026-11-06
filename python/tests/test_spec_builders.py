@@ -317,6 +317,50 @@ class ViewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at least one column"):
             ak.Table("points", columns=[])
 
+    def test_other_plots(self) -> None:
+        self.assertEqual(
+            ak.Barchart("n", x="name", y="area", title="Areas", margins={"left": 60, "right": 20, "top": 50, "bottom": 200}).to_dict(),
+            {
+                "dataRef": "n",
+                "mark": "bar",
+                "axis": ["name", "area"],
+                "events": ["click"],
+                "title": "Areas",
+                "margins": {"left": 60, "right": 20, "top": 50, "bottom": 200},
+            },
+        )
+        brush = ak.interval("pc")
+        self.assertEqual(
+            ak.ParallelCoordinates("n", ["a", "b", "c"], selection=brush).to_dict(),
+            {"dataRef": "n", "mark": "parallel-coordinates", "axis": ["a", "b", "c"], "id": "pc", "events": ["brushY"]},
+        )
+        self.assertEqual(
+            ak.Heatmatrix("n", "area", "use", bins_x=5, reducer="avg", value="v").to_dict(),
+            {
+                "dataRef": "n",
+                "mark": "heatmatrix",
+                "axis": ["area", "use"],
+                "events": ["click"],
+                "color": "@transform",
+                "transform": {"preset": "binning-2d", "options": {"binsX": 5, "reducer": "avg", "value": "v"}},
+            },
+        )
+        self.assertEqual(
+            ak.EventSeries("roads", "sjoin.collect.noise", timestamp="date", resolution="day", reducer="count").to_dict(),
+            {
+                "dataRef": "roads",
+                "mark": "linechart",
+                "axis": ["sjoin.collect.noise", "@transform"],
+                "events": ["brushX"],
+                "transform": {"preset": "binning-events", "options": {"timestamp": "date", "resolution": "day", "reducer": "count"}},
+            },
+        )
+        self.assertEqual(
+            ak.Timeseries("n", "series").to_dict()["transform"], {"preset": "reduce-series"}
+        )
+        with self.assertRaisesRegex(ValueError, "at least two columns"):
+            ak.ParallelCoordinates("n", ["a"])
+
 
 class SpecTests(unittest.TestCase):
     def test_sections_and_single_views_collapse(self) -> None:
