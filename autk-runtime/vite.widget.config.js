@@ -33,11 +33,6 @@ function duckdbAssets() {
  * sibling files relative to import.meta.url.
  */
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@autark-schema': resolve(__dirname, '../schema/autark-spec-v0.1.json'),
-    },
-  },
   plugins: [glsl(), duckdbAssets()],
   build: {
     lib: {

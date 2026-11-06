@@ -7,14 +7,12 @@
  * sibling files may resolve them via `import.meta.url`; otherwise autk-db
  * falls back to its CDN strategy.
  *
- * Selections made in plots (histogram brushes) are synced back to the kernel
- * through the `selections` trait: `{ [selectionName]: number[] }`.
+ * The `spec` trait holds an UrbanSpec (autk-grammar), which `AutkGrammar` runs as it is. Selections made in plots are
+ * synced back to the kernel through the `selections` trait: `{ [plotId]: number[] }`.
  */
 
-import { PlotEvent } from '@urban-toolkit/autk-plot';
-
-import { AutarkRuntime } from './runtime.js';
-import type { AutarkSpec } from './types.js';
+import { renderUrbanSpec } from './grammar-widget.js';
+import type { UrbanSpec } from './grammar-widget.js';
 
 interface AnyModel {
   get(name: string): unknown;
@@ -39,91 +37,34 @@ function showError(container: HTMLElement, error: unknown): void {
   container.replaceChildren(pre);
 }
 
-/**
- * Subscribes to plot selection events and mirrors them into the model's
- * `selections` trait so the Python kernel can observe brushes.
- *
- * @param runtime Initialized runtime for the current spec.
- * @param spec Spec the runtime was created from (provides selection names).
- * @param model anywidget model; a no-op if it cannot sync (`set` missing).
- * @returns Cleanup functions removing the event subscriptions.
- */
-function connectSelectionSync(
-  runtime: AutarkRuntime,
-  spec: AutarkSpec,
-  model: AnyModel,
-): Array<() => void> {
-  if (typeof model.set !== 'function' || typeof model.save_changes !== 'function') {
-    return [];
-  }
-
-  const cleanups: Array<() => void> = [];
-  const current: Record<string, number[]> = {};
-
-  spec.views.forEach((view, index) => {
-    if (view.type !== 'histogram' || !view.selection) {
-      return;
-    }
-    const plot = (view.name ? runtime.getPlot(view.name) : undefined) ?? runtime.getPlot(`_view_${index}`);
-    if (!plot) {
-      return;
-    }
-
-    const selectionName = view.selection.name;
-    const handler = () => {
-      current[selectionName] = [...(plot.selection ?? [])];
-      model.set!('selections', { ...current });
-      model.save_changes!();
-    };
-
-    plot.events.on(PlotEvent.BRUSH, handler);
-    plot.events.on(PlotEvent.BRUSH_X, handler);
-    cleanups.push(() => {
-      plot.events.off(PlotEvent.BRUSH, handler);
-      plot.events.off(PlotEvent.BRUSH_X, handler);
-    });
-  });
-
-  return cleanups;
-}
-
 async function render({ model, el }: RenderContext) {
   const container = document.createElement('div');
   container.style.width = '100%';
   container.style.height = (model.get('height') as string) || '640px';
   el.appendChild(container);
 
-  let runtime: AutarkRuntime | undefined;
-  let selectionCleanups: Array<() => void> = [];
   let generation = 0;
-
-  const clearSelectionSync = () => {
-    for (const cleanup of selectionCleanups) {
-      cleanup();
-    }
-    selectionCleanups = [];
-  };
+  let stopGrammar: (() => void) | undefined;
 
   const execute = async () => {
     const current = ++generation;
     try {
-      clearSelectionSync();
-      if (runtime) {
-        await runtime.destroy();
-        runtime = undefined;
-      }
+      stopGrammar?.();
+      stopGrammar = undefined;
       container.replaceChildren();
-      const spec = model.get('spec') as AutarkSpec;
-      const next = await AutarkRuntime.fromSpec(spec, { container });
+      const spec = model.get('spec') as UrbanSpec;
+      const stop = await renderUrbanSpec(container, spec, (plot, ids) => {
+        if (typeof model.set === 'function' && typeof model.save_changes === 'function') {
+          model.set('selections', { ...(model.get('selections') as object), [plot]: ids });
+          model.save_changes();
+        }
+      });
       if (current !== generation) {
         // A newer spec arrived while this one was loading.
-        await next.destroy();
+        stop();
         return;
       }
-      runtime = next;
-      selectionCleanups = connectSelectionSync(next, spec, model);
-      // Exposed for tests and debugging.
-      (el as HTMLElement & { __autarkRuntime?: AutarkRuntime }).__autarkRuntime = next;
+      stopGrammar = stop;
     } catch (error) {
       if (current === generation) {
         showError(container, error);
@@ -145,9 +86,7 @@ async function render({ model, el }: RenderContext) {
   return () => {
     model.off('change:spec', onSpecChange);
     model.off('change:height', onHeightChange);
-    clearSelectionSync();
-    void runtime?.destroy();
-    runtime = undefined;
+    stopGrammar?.();
   };
 }
 
