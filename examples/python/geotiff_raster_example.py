@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""GeoTIFF raster — declare a GeoTIFF data source and render it as a raster layer.
+"""GeoTIFF raster — a land surface temperature raster over Niteroi, drawn as a raster layer with a color ramp.
 
-The schema accepts this spec; runtime rendering of raster layers has not been
-visually verified here — see PLAN.md Gap 1.
+A raster does not frame the map, so a vector layer over the same area comes first: it sets the extent of the workspace.
 """
 from __future__ import annotations
 
@@ -15,19 +14,38 @@ if __package__ in (None, ""):
 import autark as ak
 
 
-elevation = ak.GeoTIFF(
-    "elevation",
-    url="https://example.com/data/elevation.tif",
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+# Niteroi: longitude -43.2 to -43.0, latitude -22.95 to -22.8.
+area = ak.GeoJSON(
+    "area",
+    values={
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[-43.2, -22.95], [-43.0, -22.95], [-43.0, -22.8], [-43.2, -22.8], [-43.2, -22.95]]],
+                },
+            }
+        ],
+    },
 )
+temperature = ak.GeoTIFF("temperature", url=(DATA_DIR / "niteroi_lst_verao_2001_2024.tif").as_uri())
 
 spec = ak.Spec(
     metadata=ak.Metadata(title="GeoTIFF Raster"),
-    data=[elevation],
+    data=[area, temperature],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=10),
+            camera=ak.Camera(zoom=11),
             layers=[
-                ak.Layer(elevation, id="elevation_layer").style(opacity=0.85),
+                ak.Layer(area, id="area").style(color="#dddddd", opacity=0.3),
+                ak.Layer(temperature, id="temperature")
+                .encode(color=ak.field("value", ak.Scale(scheme="ylorrd")))
+                .style(opacity=0.85),
             ],
         )
     ],

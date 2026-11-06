@@ -59,6 +59,8 @@ export async function renderUrbanSpec(
     ...(plotIds.length > 0 && { plot: plotIds }),
   });
   await grammar.run(spec);
+  // Exposed for tests and debugging.
+  (container as HTMLElement & { __autarkGrammar?: AutkGrammar }).__autarkGrammar = grammar;
 
   const stop = onSelection
     ? grammar.interactions.on('plot:selection', ({ plotId: table, selection }) => onSelection(table, selection))

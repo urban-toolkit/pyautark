@@ -4,7 +4,7 @@
     {
       "type": "json",
       "outputTableName": "roads",
-      "jsonFileUrl": "/gallery/public/data/nyc_neigs.json",
+      "jsonFileUrl": "/examples/data/nyc_neigs.json",
       "geometryColumns": {
         "wktColumnName": "the_geom",
         "coordinateFormat": "EPSG:4326"

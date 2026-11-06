@@ -17,12 +17,13 @@ stations_data = [
     {"id": 3, "name": "Station C", "lat": 40.7489, "lon": -73.9680, "capacity": 60},
 ]
 
-stations = ak.JSON("stations", values=stations_data)
+stations = ak.JSON("stations", values=stations_data, geometry=ak.latlng("lat", "lon"))
 
 spec = ak.Spec(
     metadata=ak.Metadata(title="Station Capacity"),
     data=[stations],
     views=[
+        ak.Map(layers=[ak.Layer(stations, id="stations").style(color="#e45756", size=300)]),
         ak.Scatterplot(
             source=stations,
             x="id",

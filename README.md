@@ -193,6 +193,9 @@ make test-python
 # Type check
 make typecheck
 
+# Draw every example in Chrome (WebGPU) and brush a linked histogram with the mouse
+npm test
+
 # Check the example specs against the UrbanSpec schema
 npm run validate:specs
 

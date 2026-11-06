@@ -26,11 +26,15 @@ branch `feat/pyautark-additions`, commit `256b5c3`)
 1. **Release of the grammar.** Ask the grammar authors to review and merge `feat/pyautark-additions` (message sent, no
    answer yet), then point `autk-runtime/package.json` at the released `@urban-toolkit/autk-grammar`. It uses a local
    `file:` path today, so nobody else can rebuild the bundle.
-2. **A browser smoke test in this repo**: Playwright with system Chrome and WebGPU, running every example spec, plus a
-   linked-selection test on local data. The pyautark tutorial's `scripts/check.py` does this for the notebooks.
+2. [x] **A browser smoke test in this repo**: `npm test` (Playwright, system Chrome with WebGPU) builds the UrbanSpec of every
+   Python example and draws them and `examples/specs/*.json` (46 tests, about 4 minutes), fails on a console or page
+   error or a blank map, draws several widgets in one page (the canvas-id regression), and brushes the histogram of
+   `14-linked-map-histogram.json` with the real mouse, checking that the selection reaches the model and the same ids
+   are highlighted on the map. The two Overpass examples are skipped. It found five examples with broken data paths
+   (`/gallery/public/data/...`), a GeoTIFF example that fetched example.com, and a JSON example with no geometry; fixed.
 3. **`bbox` areas in the OSM examples** (some still geocode "New York" and need the network).
-4. **Not exercised yet:** real mouse brushing and linking in the widget (checked only through events), the native window
-   (`spec.window()`), and the examples that call Overpass.
+4. **Not exercised yet:** the native window (`spec.window()`), clicking (not brushing) in a plot or on the map, and the
+   examples that call Overpass.
 
 ## Phase 1 — Loose scripts in `.todo/`
 

@@ -4,7 +4,7 @@
     {
       "type": "csv",
       "outputTableName": "neighborhoods",
-      "csvFileUrl": "/gallery/public/data/nyc_neigs.csv",
+      "csvFileUrl": "/examples/data/nyc_neigs.csv",
       "geometryColumns": {
         "wktColumnName": "the_geom",
         "coordinateFormat": "EPSG:4326"

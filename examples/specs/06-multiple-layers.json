@@ -5,9 +5,11 @@
       "type": "osm",
       "outputTableName": "manhattan_osm",
       "queryArea": {
-        "geocodeArea": "Manhattan, New York",
-        "areas": [
-          "Manhattan, New York"
+        "bbox": [
+          -74.02,
+          40.7,
+          -73.995,
+          40.72
         ]
       },
       "autoLoadLayers": {
@@ -16,7 +18,8 @@
           "roads",
           "parks"
         ]
-      }
+      },
+      "pbfFileUrl": "/examples/data/lower_mnt.osm.pbf"
     }
   ],
   "map": {

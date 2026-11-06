@@ -4,7 +4,7 @@
     {
       "type": "geojson",
       "outputTableName": "neighborhoods",
-      "geojsonFileUrl": "/gallery/public/data/mnt_neighs_proj.geojson",
+      "geojsonFileUrl": "/examples/data/mnt_neighs_proj.geojson",
       "coordinateFormat": "EPSG:3395"
     }
   ],

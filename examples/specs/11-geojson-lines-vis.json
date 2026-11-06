@@ -4,7 +4,7 @@
     {
       "type": "geojson",
       "outputTableName": "roads",
-      "geojsonFileUrl": "/gallery/public/data/mnt_roads.geojson"
+      "geojsonFileUrl": "/examples/data/mnt_roads.geojson"
     }
   ],
   "map": {

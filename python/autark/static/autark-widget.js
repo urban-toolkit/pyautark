@@ -43043,7 +43043,7 @@ async function sZ(t, e, i) {
     ...A.length > 0 && { map: Array.isArray(e.map) ? A : A[0] },
     ...c.length > 0 && { plot: c }
   });
-  await u.run(e);
+  await u.run(e), t.__autarkGrammar = u;
   const d = i ? u.interactions.on("plot:selection", ({ plotId: f, selection: h }) => i(f, h)) : () => {
   };
   return () => {
