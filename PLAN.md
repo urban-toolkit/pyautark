@@ -66,10 +66,10 @@ standalone script yet.
 - [ ] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi`
 - [-] `osm-layers-api-workspaces` — Autark workspaces have no UrbanSpec field
 - [~] `osm-layers-pbf` (tutorial 02, 04)
-- [~] `spatial-join` (tutorial 03, 04); [x] `spatial-join-near` → `spatial_join_near.py`; [ ] `spatial-join-multi`, `spatial-join-buildings`
+- [~] `spatial-join` (tutorial 03, 04); [x] `spatial-join-near` → `spatial_join_near.py`; `spatial-join-multi` → `spatial_join_multi.py` (two maps side by side, one per count); `spatial-join-buildings` → `spatial_join_buildings.py`
 - [~] `heatmap-vis` (tutorial 03, 04); [x] `heatmap-vis-geojson` → `heatmap_geojson.py`
-- [ ] `compute-osm-function`
-- [ ] `standalone-geojson-vis`, `standalone-points-geojson-vis`
+- [x] `compute-osm-function` → `compute_osm_function.py`
+- [x] `standalone-geojson-vis` → `standalone_geojson_vis.py`; `standalone-points-geojson-vis` → `standalone_points_geojson_vis.py`
 
 ### Plot examples
 
