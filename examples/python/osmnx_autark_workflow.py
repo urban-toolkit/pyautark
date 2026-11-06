@@ -59,17 +59,16 @@ spec = ak.Spec(
         title="OSMnx Walk Network",
         description="OSMnx downloads a small walk network; Autark renders it as a map and a table.",
     ),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[edges, nodes],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=13),
             layers=[
-                ak.Layer("street_edges", id="edges", type="polylines").style(
+                ak.Layer("street_edges", id="edges").style(
                     color="#3949ab", width=6, opacity=0.9
                 ),
-                ak.Layer("street_nodes", id="nodes", type="points").style(
-                    color="#f57c00", size=3, opacity=0.85
+                ak.Layer("street_nodes", id="nodes").style(
+                    color="#f57c00", opacity=0.85
                 ),
             ],
         ),

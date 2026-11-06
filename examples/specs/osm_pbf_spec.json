@@ -1,61 +1,51 @@
 {
-  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "OSM Layers from PBF - Lower Manhattan",
-    "description": "Declarative spec version of the gallery osm-layers-pbf example. Loads OSM layers from a local PBF clipped to lower Manhattan and renders surface, parks, water, roads, and buildings.",
-    "created": "2026-06-12"
-  },
-  "workspace": {
-    "name": "osm_pbf_demo",
-    "coordinateFormat": "EPSG:4326"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "osm",
-      "name": "osm",
-      "source": "pbf",
-      "pbfFileUrl": "/files/data/lower_mnt.osm.pbf",
-      "geocodeArea": "New York",
-      "area": "Financial District",
-      "areas": ["Battery Park City", "Financial District"],
-      "layers": ["surface", "parks", "water", "roads", "buildings"]
+      "outputTableName": "osm",
+      "queryArea": {
+        "bbox": [
+          -74.02,
+          40.7,
+          -73.995,
+          40.72
+        ]
+      },
+      "autoLoadLayers": {
+        "layers": [
+          "surface",
+          "parks",
+          "water",
+          "roads",
+          "buildings"
+        ]
+      },
+      "pbfFileUrl": "/examples/data/lower_mnt.osm.pbf"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "pbf_map",
-      "layers": [
-        {
-          "source": "osm_surface",
-          "id": "surface_layer",
-          "type": "surface"
-        },
-        {
-          "source": "osm_water",
-          "id": "water_layer",
-          "type": "water"
-        },
-        {
-          "source": "osm_parks",
-          "id": "parks_layer",
-          "type": "parks"
-        },
-        {
-          "source": "osm_roads",
-          "id": "roads_layer",
-          "type": "roads"
-        },
-        {
-          "source": "osm_buildings",
-          "id": "buildings_layer",
-          "type": "buildings"
-        }
-      ]
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "osm_surface",
+        "title": "surface_layer"
+      },
+      {
+        "dataRef": "osm_water",
+        "title": "water_layer"
+      },
+      {
+        "dataRef": "osm_parks",
+        "title": "parks_layer"
+      },
+      {
+        "dataRef": "osm_roads",
+        "title": "roads_layer"
+      },
+      {
+        "dataRef": "osm_buildings",
+        "title": "buildings_layer"
+      }
+    ]
   }
 }

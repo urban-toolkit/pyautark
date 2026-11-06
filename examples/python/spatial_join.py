@@ -32,29 +32,28 @@ brush = ak.interval("tree_count_brush")
 
 spec = ak.Spec(
     metadata=ak.Metadata(title="Spatial Join — Trees per Neighborhood"),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods, trees],
     transforms=[
         ak.SpatialJoin(
             root=neighborhoods,
             join=trees,
-            group_by=[ak.count(), ak.collect("species", as_="tree_species")],
+            group_by=[ak.count(), ak.collect("species")],
         )
     ],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=12),
             layers=[
-                ak.Layer("neighborhoods", id="neighborhoods_layer", type="polygons")
+                ak.Layer("neighborhoods", id="neighborhoods_layer")
                 .encode(
                     color=ak.field(
                         "properties.sjoin.count.trees",
                         scale=ak.Scale(type="quantile", scheme="greens", domain_strategy="minMax"),
                     )
                 )
-                .style(opacity=0.8, strokeColor="#333333", strokeWidth=1),
-                ak.Layer(trees, id="trees_layer", type="points").style(
-                    color="#228B22", size=3, opacity=0.6
+                .style(opacity=0.8, strokeColor="#333333"),
+                ak.Layer(trees, id="trees_layer").style(
+                    color="#228B22", opacity=0.6
                 ),
             ],
         ),

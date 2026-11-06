@@ -6,6 +6,110 @@ declarative Python API.
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped.
 
+## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
+
+**Goal:** delete spec v0.1 and pyautark's own runtime. The Python builders emit an
+UrbanSpec directly, and the widget runs it with `AutkGrammar`. One spec, one engine.
+
+**Rules** (from the maintainer): no conversion layers in the final code (no
+envelope, no side channel, no compiler in the runtime path); what UrbanSpec lacks
+is added to the grammar, not kept next to it; nothing is committed or pushed until
+asked. The grammar changes are assumed accepted by Fabio (the message was sent;
+no answer yet). Each change stays independent so one can be dropped if refused.
+
+Background and evidence: `docs/urbanspec-mapping.md` (field-by-field mapping,
+naming, proposals), `docs/autark-4.1.1-upgrade.md` (bump and browser run),
+`docs/message-to-fabio.txt` (what was sent).
+
+**Done** (all local and uncommitted; branch `chore/autark-4.1.1`)
+- [x] Map v0.1 to UrbanSpec field by field (`docs/urbanspec-mapping.md`)
+- [x] Bump the runtime to Autark 4.1.1; checked in Chrome with WebGPU: no example regressed
+- [x] Runtime shell on `AutkGrammar` (`autk-runtime/src/grammar-widget.ts`, ~70 lines): takes a plain UrbanSpec,
+      creates one canvas per map and one div for plots. `widget.ts` picks it when the spec has no `version`.
+      Verified in Chrome on specs 03, 04, 05, 07, 09, 10, 11, 12, 13 (09 and 10 after declaring their CRS)
+- [x] A throwaway compiler, `python/autark/urbanspec.py` (+ 28 tests), only to convert the old example JSON once
+
+**To do, in order**
+1. **Grammar additions** (autk-grammar, one commit each, additive unless marked):
+   - [x] `layout` (top level) and `camera` (on a map), so the shell reads them from the spec itself.
+         Local branch `feat/pyautark-additions` in `~/src/autk-grammar` (uncommitted): types, adapter (`camera`),
+         schema tests. Shell reads `layout`; checked in Chrome (two maps side by side; camera tilt and rotation).
+         Camera framing is crude: pitch pivots around the eye, so the data drifts out of view at high pitch
+         (same as the old pyautark code); pivot around the look-at point instead.
+   - [x] optional `id` on maps and plots, and explicit `links[]` of `{source: plot, target: map, layer?}`
+         (`mapRef` stays as shorthand; both share one wiring function). Two plots of one table now coexist.
+         Same grammar branch (types, `main.ts`, `plot.ts`, schema tests, 2 e2e tests; the full e2e suite,
+         27 tests, passes). Plot selections reach Python keyed by plot id; the shell still reports the table name.
+         Known limit: `mapLayer(dataRef)` and `highlightOnMap(dataRef)` still find a layer by table name.
+   - [x] `plot` target may be a list, like `map`, so each plot gets its own container. This fixes a real limit:
+         with one target a later plot replaces the earlier one. `PlotAdapter.resolvePlot` takes the plot's index.
+         The shell now makes one container per plot (checked: map + two plots in a 2-column grid). Plots keep their
+         fixed default width (800 px), so a plot can overflow a narrow grid cell; size them with `width` for now.
+         Full e2e suite (28 tests), schema and unit tests pass.
+   - [x] `geotiff` data source (`geotiffFileUrl`, `coordinateFormat`, `maxRasterCells`, `resampleMethod`); `layerType` on
+         `geojson`. Rasters are read with `getRaster` (a raster table has no geometry column, so `getLayer` fails).
+         A raster does not frame the map: put a vector layer over the same area. `layerType: 'buildings'` on plain
+         polygons draws nothing (buildings need autk-db's own format); `parks`/`water` work. Python's `band` option
+         has no counterpart (autk-db has no band selection). Tests: schema + 2 e2e (30 pass).
+   - [x] render compute as a variant of `compute` entries (`type: 'render'`, with `layers[].dataRef`, `viewpoints.dataRef`,
+         `aggregation`, `camera`, `tileSize`); optional `outputTableName` (+ `layerType`) on GPGPU passes, required on
+         render passes. `ComputeSpec = GpgpuComputeSpec | RenderComputeSpec`; GPGPU `type` is optional (`'gpgpu'`).
+         The output is a copy kept in the compute cache with its layer type (from `layerType`, else the source's);
+         maps, plots and `grammar.data` read it by name. Plots now read compute results too (before they read the
+         original table). Render needs `outputTableName` because its result is a copy of the viewpoints table.
+         Python's `coordinateFormat` on transforms has no counterpart: results stay in workspace coordinates.
+         Tests: schema + 2 e2e (render over an OSM box; GPGPU into a new table).
+   - [x] small fields, decided against two of three: heatmap `near.useCentroid` added (autk-db's NearConfig; join had it
+         already). `groupBy[].as` NOT added: autk-db names result keys itself (`sjoin.<fn>.<table>`) and the v0.1
+         runtime never applied `as` either, so the Python builders drop it. Heatmap `groupBy[].normalize` NOT added:
+         autk-db 4.1.1 accepts it but ignores it for heatmaps (checked: same 0..90 values), so the field would lie.
+         Join `groupBy[].normalize` already exists. Tests: schema + e2e (useCentroid accepted).
+   - [x] **breaking, batched for 5.0.0** (no aliases): `wglsFunction` to `wgslFunction`; table references are `dataRef`
+         everywhere: a join is `{dataRef: root, joinDataRef: joined}` (was `tableRootName`/`tableJoinName`) and a heatmap
+         reads its rows from `joinDataRef`. Gallery, tests and READMEs updated; full e2e suite (33 tests) passes.
+2. [x] **Builders emit UrbanSpec** (`python/autark/`): every builder's `to_dict()` is its UrbanSpec fragment, and
+   `AutarkSpec.to_dict()` assembles `data` (sources, then joins and heatmaps), `compute`, `map`, `plot`, `links`,
+   `layout`. Python names stay (`name`, `source`, `Link`, `Compute.gpgpu`). Rules: a plot with a selection takes the
+   selection's name as its id (also the key of the widget's `selections`); an unnamed map gets `map1`, `map2`...
+   only when a link needs it; a join or heatmap that reads a compute output is refused (the engine runs data
+   first). Dropped from the Python API because the grammar has no field: `Workspace`, `JSON.flatten`,
+   `GeoTIFF.band`, `OSM.coordinate_format`, `Aggregation.as_`, `Layer.type`, `Compute.*coordinate_format`,
+   `Histogram.y`, `to_html`/`runtime_url` (dev-server mode). `Metadata` stays for the page title but is not
+   serialized. Lossy encodings (point `size`, `strokeWidth`, opacity/size/height by field, bad colors, unknown schemes)
+   raise a `UserWarning`. Added: `OSM(bbox=...)`, `GeoTIFF(resample_method=...)`, `wgsl_body` may be a list of lines.
+   Point size was added to the grammar (`pointSize` on a layer ref, Python `style(size=...)`, in planar units, default 64); stroke width was not: autk-map has no border width.
+3. [x] **Examples**: `examples/specs/*.json` are UrbanSpecs (converted once, then fixed: CRS declared for 09/10;
+   08 is now a GeoTIFF over Niteroi; the three incomplete specs have a default `geojsonFileUrl` that their `_spec.py`
+   replaces with inline data). Python examples and notebooks updated. All specs and all buildable Python examples
+   validate against the grammar schema. Still TODO: `bbox` areas in the OSM examples.
+4. [x] **v0.1 deleted**: the legacy runtime files, the `version` branch, `schema/autark-spec-v0.1.json`, the
+   compiler and its tests. `schema/urbanspec.json` is a copy of the grammar's generated schema (regenerate with
+   `npm run schema` in `adapters/autk` after grammar changes). `validate:specs` points at it. The widget bundle is
+   1.8 MB (was 3.8): the second copy of the Autark packages was the legacy runtime.
+5. **Browser test in the repo**: a Playwright smoke test (system Chrome, WebGPU) that runs every example spec, plus
+   a linked-selection test on local data (the only linked example uses Overpass). The repo has none today.
+6. **Remaining**: switch `autk-runtime/package.json` to the released grammar; real mouse picking/linking not yet
+   exercised; five old specs with wrong `$schema` are gone with the rewrite; `python/tests` now passes (39 tests).
+
+**Added while writing the tutorial** (`~/src/pyautark-tutorial`, notebooks that mirror the Autark tutorial):
+- grammar: the camera now turns around the point it looks at (before, `pitch`/`bearing` pivoted around the eye and the data
+  drifted out of view); e2e test `turns the camera around the point it looks at`.
+- pyautark: `Histogram`, `Scatterplot` and `Table` take `width` and `height` (pixels), so plots fit a grid cell.
+- widget: ids of the canvases and plot divs were `autark-1-map-0` in every widget, because each anywidget view loads the
+  bundle for itself and its counter restarted. A notebook with several widgets then drew every map into the first
+  canvas and left the others blank, with no error. Ids are now random per run, and the widget shell calls the new
+  `AutkGrammar.destroy()` (maps' GPU devices, registries) when a view goes away; `run()` also destroys the previous run.
+  The tutorial's `scripts/check.py` renders all the widgets of a notebook in one page to catch this.
+- `autk-runtime/package.json` keeps the `build:widget` script name, because `pip install -e` runs it.
+
+**Temporary:** `autk-runtime/package.json` depends on `file:../../autk-grammar/adapters/autk` (a local build).
+
+**Open**
+- Fabio's answer on the grammar additions.
+- Not yet run in a browser: picking, linking, `renderCompute`, GeoTIFF, the Jupyter widget, the native window.
+- The old runtime needed a private camera field (`wEye`); autk-map 4.1.1 has public `getEye()`/`getLookAt()`,
+  so the grammar's camera does not.
+
 ## Phase 1 — Loose scripts in `.todo/`
 
 Migrate the modern scripts to `examples/python/`, normalize data paths
@@ -125,4 +229,4 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
 ## Suggested order
 
-Phase 1 → Phase 3 → Phase 2 → Phase 4 → Phase 5.
+Phase 0 first (Phases 2 and 4 then target UrbanSpec, not v0.1), then Phase 1 → Phase 3 → Phase 2 → Phase 4 → Phase 5.

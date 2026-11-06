@@ -22,10 +22,10 @@ spec = ak.Spec(
     views=[
         ak.Map(
             layers=[
-                ak.Layer("osm_surface", id="surface_layer", type="surface"),
-                ak.Layer("osm_water", id="parks_layer", type="water"),
-                ak.Layer("osm_parks", id="water_layer", type="parks"),
-                ak.Layer("osm_roads", id="roads_layer", type="roads"),
+                ak.Layer("osm_surface", id="surface_layer"),
+                ak.Layer("osm_water", id="parks_layer"),
+                ak.Layer("osm_parks", id="water_layer"),
+                ak.Layer("osm_roads", id="roads_layer"),
             ]
         )
     ],

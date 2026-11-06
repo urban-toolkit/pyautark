@@ -19,7 +19,8 @@ with (BASE_DIR / "specs" / "colormap_diverging_spec.json").open(encoding="utf-8"
 with (BASE_DIR / "data" / "mnt_neighs.geojson").open(encoding="utf-8") as f:
     neighborhoods_data = json.load(f)
 
-spec["data"][0]["values"] = neighborhoods_data
+spec["data"][0].pop("geojsonFileUrl", None)
+spec["data"][0]["geojsonObject"] = neighborhoods_data
 
 
 if __name__ == "__main__":

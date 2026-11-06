@@ -13,15 +13,17 @@
 </div>
 <br>
 
-Python bindings and runtime packaging for [Autark](https://autarkjs.org/). This repository focuses on the Python API and the supporting TypeScript runtime used to render Autark specifications in HTML, Jupyter, and native desktop windows.
+Python bindings for [Autark](https://autarkjs.org/). You describe an urban visual analytics view with Python objects; pyautark turns it into an **UrbanSpec**, the JSON specification of [autk-grammar](https://github.com/urban-toolkit/autk-grammar), and a small browser bundle runs that spec with the Autark modules, in Jupyter, an HTML file or a native window.
+
+New to it? Work through the notebooks of the **pyautark tutorial** (`../pyautark-tutorial`), modeled after the [Autark tutorial](https://github.com/ctsilva/autark-tutorial): formats, data, maps, plots and GPU computing, one notebook each.
 
 Autark provides a client-side platform for implementing urban visual analytics software. It supports loading, storing, querying, joining, and exporting physical and thematic urban data using standard formats such as OpenStreetMap, GeoJSON, and GeoTIFF. By using GPU acceleration, Autark enables the implementation of algorithms for sophisticated urban analyses, such as shadow and visibility analysis, as well as classic machine learning algorithms such as regression and clustering. Finally, it provides a collection of interactive plots and a 3D map for visualizing urban data.
 
 ## What is in this repository?
 
 - `python/` — Python API, packaging, examples, and tests
-- `autk-runtime/` — TypeScript runtime and bundled widget assets
-- `schema/` — Autark specification schema
+- `autk-runtime/` — the anywidget bundle that runs an UrbanSpec with `AutkGrammar`
+- `schema/` — the UrbanSpec JSON Schema (generated from autk-grammar)
 - `examples/` — example specs and sample data
 
 ## Upstream Autark modules
@@ -32,25 +34,29 @@ Autark provides a client-side platform for implementing urban visual analytics s
 - `@urban-toolkit/autk-compute` — WebGPU computation engine
 - `@urban-toolkit/autk-map` — 2D/3D map visualization library
 - `@urban-toolkit/autk-plot` — D3-based plot library
+- `@urban-toolkit/autk-grammar` — the UrbanSpec and the engine that runs it
 
 ## Dependency model
 
 This repository does **not** vendor the Autark source packages. It consumes the published npm packages instead.
 
+`@urban-toolkit/autk-grammar` is currently taken from a local checkout (`autk-runtime/package.json` has a `file:` dependency) because the grammar additions pyautark needs (layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, `wgslFunction` and `dataRef` naming) are not released yet. Switch it to the released version once they are.
+
 Current target package version:
 
 ```bash
-npm install @urban-toolkit/autk@2.4.1
+npm install @urban-toolkit/autk@4.1.1
 ```
 
 ## Python API
 
-The Python API provides a declarative way to build Autark specifications:
+The Python API provides a declarative way to build Autark visualizations:
 
-1. Author structured specs in Python
-2. Serialize them to JSON
-3. Execute them in the TypeScript runtime
-4. Render and compute in the browser with WebGPU and DuckDB-WASM
+1. Author the visualization with Python objects (`name`, `source`, `Link`, `Compute.gpgpu`, ...)
+2. Each object serializes itself as part of an [UrbanSpec](https://github.com/urban-toolkit/autk-grammar), the specification autk-grammar runs
+3. The browser bundle runs that UrbanSpec as it is with `AutkGrammar` (autk-db, autk-compute, autk-map, autk-plot)
+
+There is one specification and one engine. `spec.to_dict()` is a plain UrbanSpec, so it also runs in any other autk-grammar host.
 
 ### Quick example
 
@@ -66,32 +72,38 @@ neighborhoods = ak.GeoJSON(
 
 spec = ak.Spec(
     metadata=ak.Metadata(title="Neighborhood Map"),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=12),
             layers=[
-                ak.Layer(neighborhoods, type="polygons")
+                ak.Layer(neighborhoods)
                     .style(color="#3498db", opacity=0.7)
             ]
         )
     ]
 )
 
+spec.to_dict()        # the UrbanSpec, plain JSON-able Python
 spec.save_json("spec.json")
 spec.save_html("map.html")
-spec.validate()
+spec.validate()       # against schema/urbanspec.json (needs jsonschema)
 spec.widget()
 # spec.window(height="760px")  # requires desktop extras
 ```
 
+### What the builders write
+
+Python keeps its own words and each builder writes its part of the UrbanSpec: `name` becomes `outputTableName`, a source's `url` becomes `geojsonFileUrl` (or `csvFileUrl`, ...), a layer's source becomes `dataRef`, `SpatialJoin` and `Heatmap` go to `data`, `Compute.gpgpu` and `Compute.render` to `compute`, maps to `map`, plots to `plot`, and a `Link` becomes an entry of `links`. A plot with a selection takes the selection's name as its id; that name is also the key of `widget.selections`.
+
+What the grammar has no field for is reported with a `UserWarning` and left out (for example `strokeWidth`, or sizing a layer by a field). The old spec format (v0.1), its runtime and its schema are gone: there is one specification and one engine. See `docs/urbanspec-mapping.md` for the field-by-field mapping.
+
 ### Features
 
-- Declarative Python objects mapped to Autark JSON specs
-- Data sources for GeoJSON, CSV, OpenStreetMap, JSON, and GeoTIFF workflows
+- Declarative Python objects that serialize as UrbanSpecs
+- Data sources for GeoJSON, CSV (latitude/longitude or WKT), OpenStreetMap (place or `bbox`, Overpass or PBF), JSON, and GeoTIFF
 - Spatial operations including spatial joins and heatmaps
-- Compute transforms including GPGPU and render-compute builders
+- Compute transforms: GPGPU (WGSL per feature) and render-based analysis such as sky exposure
 - Interactive maps, histograms, scatterplots, and tables
 - Jupyter integration via bundled widget rendering
 - Native window display via pywebview
@@ -168,7 +180,9 @@ make clean
 
 ## Jupyter and widget notes
 
-`spec.widget()` renders using a bundled runtime inside the Python package, so no local server is required. This works in Jupyter, JupyterLab, VS Code, and Colab. Selection state can be observed from Python via `widget.selections`.
+`spec.widget()` renders using a bundled runtime inside the Python package, so no local server is required. This works in Jupyter, JupyterLab, VS Code, and Colab. Selection state can be observed from Python via `widget.selections` (`{plot id: [feature ids]}`).
+
+Give plots in a grid a `width` and `height` (pixels) so they fit their cells. A kernel keeps the bundle it loaded: after rebuilding it (`cd autk-runtime && npm run build`), restart the kernel and reload the page.
 
 ## Testing
 
@@ -179,21 +193,23 @@ make test-python
 # Type check
 make typecheck
 
-# Validate examples manually
-cd python
-python -m mypy
-python ../examples/python/simple_geojson_map.py --validate
-python ../examples/python/csv_points_map.py --validate
-python ../examples/python/spatial_join.py --validate
+# Check the example specs against the UrbanSpec schema
+npm run validate:specs
+
+# Validate an example's own spec
+python examples/python/spatial_join.py --validate
 ```
+
+The engine itself is tested in autk-grammar (`npm run test:e2e` there). The tutorial repository has `scripts/check.py`, which runs its notebooks and draws every widget in Chrome.
 
 ## Documentation
 
 - `python/README.md` — Python API details
-- `python/QUICKSTART.md` — quick start guide
-- `PYTHON_API.md` — full API guide and current status
-- `PYTHON_API_IMPLEMENTATION.md` — implementation tracker
-- `examples/` — working examples
+- `docs/urbanspec-mapping.md` — how each Python object maps to the UrbanSpec, and the naming discussion
+- `docs/autark-4.1.1-upgrade.md` — the move to Autark 4.1.1
+- `PLAN.md` — what was done to retire spec v0.1, and what is left
+- `examples/` — working examples (`examples/specs/` are UrbanSpec files)
+- the pyautark tutorial, `../pyautark-tutorial` — notebooks
 
 ## Notes
 

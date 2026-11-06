@@ -25,7 +25,8 @@ for feature in roads_data["features"]:
         "highwayGroup": highway if highway in ("primary", "secondary") else "other"
     }
 
-spec["data"][0]["values"] = roads_data
+spec["data"][0].pop("geojsonFileUrl", None)
+spec["data"][0]["geojsonObject"] = roads_data
 
 
 if __name__ == "__main__":

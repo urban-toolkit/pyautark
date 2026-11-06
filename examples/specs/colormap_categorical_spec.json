@@ -1,44 +1,21 @@
 {
-  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Categorical Colormap - Manhattan Roads",
-    "description": "Spec template for the colormap-categorical gallery example. The notebook derives compute.highwayGroup at runtime and injects inline values before rendering.",
-    "created": "2026-06-12"
-  },
-  "workspace": {
-    "name": "colormap_categorical_demo"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "roads",
-      "layerType": "polylines"
+      "outputTableName": "roads",
+      "geojsonFileUrl": "/examples/data/mnt_roads.geojson"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "roads_map",
-      "layers": [
-        {
-          "source": "roads",
-          "id": "roads_layer",
-          "type": "polylines",
-          "encoding": {
-            "color": {
-              "field": "properties.compute.highwayGroup",
-              "scale": {
-                "type": "categorical",
-                "scheme": "observable10"
-              }
-            }
-          }
-        }
-      ]
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "roads",
+        "title": "roads_layer",
+        "getFnv": "compute.highwayGroup",
+        "isColorMap": true,
+        "colorMapInterpolator": "schemeObservable10"
+      }
+    ]
   }
 }

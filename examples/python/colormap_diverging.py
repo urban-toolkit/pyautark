@@ -25,7 +25,6 @@ neighborhoods = ak.GeoJSON(
 neighborhoods_layer = ak.Layer(
     neighborhoods,
     id="neighborhoods_layer",
-    type="polygons",
     encoding=ak.Encoding(
         color=ak.field(
             "properties.shape_area",

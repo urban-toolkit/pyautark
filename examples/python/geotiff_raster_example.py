@@ -18,7 +18,6 @@ import autark as ak
 elevation = ak.GeoTIFF(
     "elevation",
     url="https://example.com/data/elevation.tif",
-    band=1,
 )
 
 spec = ak.Spec(
@@ -28,7 +27,7 @@ spec = ak.Spec(
         ak.Map(
             camera=ak.Camera(zoom=10),
             layers=[
-                ak.Layer(elevation, id="elevation_layer", type="raster").style(opacity=0.85),
+                ak.Layer(elevation, id="elevation_layer").style(opacity=0.85),
             ],
         )
     ],

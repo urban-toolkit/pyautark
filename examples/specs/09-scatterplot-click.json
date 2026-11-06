@@ -1,59 +1,35 @@
 {
-  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Scatterplot Click - Neighborhoods",
-    "description": "Declarative spec version of the gallery scatterplot-click example. Loads projected neighborhood polygons, renders a linked map and scatterplot, and uses point selection to highlight map features.",
-    "created": "2026-06-12"
-  },
-  "workspace": {
-    "name": "scatterplot_click_demo"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "neighborhoods",
-      "url": "/gallery/public/data/mnt_neighs_proj.geojson",
-      "layerType": "polygons"
+      "outputTableName": "neighborhoods",
+      "geojsonFileUrl": "/gallery/public/data/mnt_neighs_proj.geojson",
+      "coordinateFormat": "EPSG:3395"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "neighborhoods_map",
-      "layers": [
-        {
-          "source": "neighborhoods",
-          "id": "neighborhoods_layer",
-          "type": "polygons",
-          "style": {
-            "opacity": 0.8,
-            "color": "#4a90e2",
-            "strokeColor": "#2c5aa0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "scatterplot",
-      "name": "neighborhoods_scatterplot",
-      "source": "neighborhoods",
-      "x": { "field": "shape_area" },
-      "y": { "field": "shape_leng" },
-      "selection": {
-        "name": "neighborhood_click",
-        "type": "point"
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "neighborhoods",
+        "title": "neighborhoods_layer",
+        "color": "#4a90e2",
+        "opacity": 0.8,
+        "stroke": "#2c5aa0"
       }
-    }
-  ],
-  "links": [
-    {
-      "selection": "neighborhood_click",
-      "target": "neighborhoods_layer",
-      "action": "highlight"
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+    ]
+  },
+  "plot": {
+    "dataRef": "neighborhoods",
+    "mark": "scatter",
+    "axis": [
+      "shape_area",
+      "shape_leng"
+    ],
+    "events": [
+      "click"
+    ],
+    "title": "neighborhoods_scatterplot",
+    "mapRef": "neighborhoods"
   }
 }

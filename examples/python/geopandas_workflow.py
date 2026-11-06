@@ -75,22 +75,21 @@ spec = ak.Spec(
             "compute per-neighborhood counts, and visualize the result."
         ),
     ),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods, trees],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=13),
             layers=[
-                ak.Layer(neighborhoods, id="neighborhoods_layer", type="polygons")
+                ak.Layer(neighborhoods, id="neighborhoods_layer")
                 .encode(
                     color=ak.field(
                         "tree_count",
                         scale=ak.Scale(type="quantile", scheme="greens"),
                     )
                 )
-                .style(opacity=0.75, strokeColor="#243b53", strokeWidth=1),
-                ak.Layer(trees, id="trees_layer", type="points").style(
-                    color="#1f9d55", size=5, opacity=0.85
+                .style(opacity=0.75, strokeColor="#243b53"),
+                ak.Layer(trees, id="trees_layer").style(
+                    color="#1f9d55", opacity=0.85
                 ),
             ],
         ),
