@@ -6,7 +6,7 @@
         "lint:fix": "eslint . --fix",
         "test": "playwright test",
         "test:ui": "playwright test --ui",
-        "validate:specs": "ajv validate -s schema/autark-spec-v0.1.json -d \"examples/specs/*.json\" --strict=false",
+        "validate:specs": "ajv validate -s schema/urbanspec.json -d \"examples/specs/*.json\" --strict=false",
         "test:runtime": "playwright test --workers=1"
     },
     "workspaces": [

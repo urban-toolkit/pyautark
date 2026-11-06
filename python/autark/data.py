@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field as dataclass_field
+from dataclasses import dataclass
 from typing import Any, Literal, Mapping, Sequence
 
 from ._serialise import Serializable, exactly_one
@@ -70,17 +70,31 @@ def _infer_layer_type(features: Sequence[Mapping[str, Any]]) -> LayerType:
 
 @dataclass(frozen=True)
 class LatLngGeometry(Serializable):
+    """Point geometry from two columns, written as UrbanSpec's ``geometryColumns``."""
+
     latitude: str
     longitude: str
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-    type: Literal["latlng"] = "latlng"
+    coordinate_format: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"latColumnName": self.latitude, "longColumnName": self.longitude}
+        if self.coordinate_format is not None:
+            out["coordinateFormat"] = self.coordinate_format
+        return out
 
 
 @dataclass(frozen=True)
 class WktGeometry(Serializable):
+    """Geometry from one WKT column, written as UrbanSpec's ``geometryColumns``."""
+
     column: str
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-    type: Literal["wkt"] = "wkt"
+    coordinate_format: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"wktColumnName": self.column}
+        if self.coordinate_format is not None:
+            out["coordinateFormat"] = self.coordinate_format
+        return out
 
 
 def latlng(latitude: str, longitude: str, coordinate_format: str | None = None) -> LatLngGeometry:
@@ -93,19 +107,31 @@ def wkt(column: str, coordinate_format: str | None = None) -> WktGeometry:
 
 @dataclass(frozen=True)
 class OSM(Serializable):
+    """OpenStreetMap layers for a named area or a box, from Overpass or from a PBF extract.
+
+    Give ``area`` (a place name, geocoded) or ``bbox`` (``(west, south, east, north)`` in degrees). The tables are
+    named ``<name>_<layer>``.
+    """
+
     name: str
-    area: str
     layers: list[OsmLayer]
-    geocode_area: str | None = dataclass_field(default=None, metadata={"json": "geocodeArea"})
+    area: str | None = None
+    bbox: tuple[float, float, float, float] | None = None
+    geocode_area: str | None = None
     areas: list[str] | None = None
     source: Literal["overpass", "pbf"] | None = None
-    pbf_file_url: str | None = dataclass_field(default=None, metadata={"json": "pbfFileUrl"})
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-    type: Literal["osm"] = "osm"
+    pbf_file_url: str | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
             raise ValueError("OSM requires at least one layer")
+        if self.bbox is not None:
+            if self.area is not None or self.geocode_area is not None or self.areas is not None:
+                raise ValueError("OSM takes either bbox or area, not both")
+            if len(self.bbox) != 4:
+                raise ValueError("OSM bbox must be (west, south, east, north)")
+        elif self.area is None:
+            raise ValueError("OSM requires area or bbox")
         if self.areas is not None and not self.areas:
             raise ValueError("OSM areas must not be empty")
         if self.source == "pbf" and not self.pbf_file_url:
@@ -114,21 +140,47 @@ class OSM(Serializable):
     def layer_source(self, layer: OsmLayer) -> str:
         return f"{self.name}_{layer}"
 
+    def to_dict(self) -> dict[str, Any]:
+        if self.bbox is not None:
+            query_area: dict[str, Any] = {"bbox": list(self.bbox)}
+        else:
+            query_area = {
+                "geocodeArea": self.geocode_area or self.area,
+                "areas": list(self.areas) if self.areas is not None else [self.area],
+            }
+        out: dict[str, Any] = {
+            "type": "osm",
+            "outputTableName": self.name,
+            "queryArea": query_area,
+            "autoLoadLayers": {"layers": list(self.layers)},
+        }
+        if self.pbf_file_url:
+            out["pbfFileUrl"] = self.pbf_file_url
+        return out
+
 
 @dataclass(frozen=True)
 class GeoJSON(Serializable):
     name: str
     url: str | None = None
     values: dict[str, Any] | None = None
-    layer_type: LayerType | None = dataclass_field(
-        default=None,
-        metadata={"json": "layerType"},
-    )
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-    type: Literal["geojson"] = "geojson"
+    layer_type: LayerType | None = None
+    coordinate_format: str | None = None
 
     def __post_init__(self) -> None:
         exactly_one("GeoJSON", self.url, self.values, "url", "values")
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"type": "geojson", "outputTableName": self.name}
+        if self.url is not None:
+            out["geojsonFileUrl"] = self.url
+        if self.values is not None:
+            out["geojsonObject"] = self.values
+        if self.layer_type is not None:
+            out["layerType"] = self.layer_type
+        if self.coordinate_format is not None:
+            out["coordinateFormat"] = self.coordinate_format
+        return out
 
     @classmethod
     def from_geopandas(
@@ -248,10 +300,21 @@ class CSV(Serializable):
     values: list[list[Any]] | None = None
     delimiter: str | None = None
     geometry: LatLngGeometry | WktGeometry | None = None
-    type: Literal["csv"] = "csv"
 
     def __post_init__(self) -> None:
         exactly_one("CSV", self.url, self.values, "url", "values")
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"type": "csv", "outputTableName": self.name}
+        if self.url is not None:
+            out["csvFileUrl"] = self.url
+        if self.values is not None:
+            out["csvObject"] = self.values
+        if self.delimiter is not None:
+            out["delimiter"] = self.delimiter
+        if self.geometry is not None:
+            out["geometryColumns"] = self.geometry.to_dict()
+        return out
 
 
 @dataclass(frozen=True)
@@ -259,19 +322,36 @@ class JSON(Serializable):
     name: str
     url: str | None = None
     values: list[Any] | dict[str, Any] | None = None
-    flatten: bool | None = None
     geometry: LatLngGeometry | WktGeometry | None = None
-    type: Literal["json"] = "json"
 
     def __post_init__(self) -> None:
         exactly_one("JSON", self.url, self.values, "url", "values")
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"type": "json", "outputTableName": self.name}
+        if self.url is not None:
+            out["jsonFileUrl"] = self.url
+        if self.values is not None:
+            out["jsonObject"] = self.values if isinstance(self.values, list) else [self.values]
+        if self.geometry is not None:
+            out["geometryColumns"] = self.geometry.to_dict()
+        return out
 
 
 @dataclass(frozen=True)
 class GeoTIFF(Serializable):
     name: str
     url: str
-    band: int | None = None  # 1-based index, default to first band
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-    max_pixels: int | None = dataclass_field(default=None, metadata={"json": "maxPixels"})
-    type: Literal["geotiff"] = "geotiff"
+    coordinate_format: str | None = None
+    max_pixels: int | None = None
+    resample_method: Literal["nearest", "bilinear"] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"type": "geotiff", "outputTableName": self.name, "geotiffFileUrl": self.url}
+        if self.coordinate_format is not None:
+            out["coordinateFormat"] = self.coordinate_format
+        if self.max_pixels is not None:
+            out["maxRasterCells"] = self.max_pixels
+        if self.resample_method is not None:
+            out["resampleMethod"] = self.resample_method
+        return out

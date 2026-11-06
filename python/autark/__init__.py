@@ -2,12 +2,12 @@
 
 from ._cli import cli
 from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, latlng, wkt
-from .display import open_window, to_embedded_html, to_html
+from .display import open_window, to_embedded_html
 from .encodings import Encoding, Field, Scale, Value, field, value
 from .widget import create_widget
 from .links import Link
 from .selections import Selection, interval, multi, point
-from .spec import AutarkSpec, Metadata, Spec, Workspace
+from .spec import AutarkSpec, Metadata, Spec
 from .transforms import (
     Aggregation,
     Compute,
@@ -56,7 +56,6 @@ __all__ = [
     "SpatialJoin",
     "Table",
     "Value",
-    "Workspace",
     "avg",
     "cli",
     "collect",
@@ -74,7 +73,6 @@ __all__ = [
     "point",
     "sum",
     "to_embedded_html",
-    "to_html",
     "total",
     "value",
     "weighted",

@@ -18,13 +18,12 @@ neighborhoods = ak.GeoJSON(
 # Create a map with styled layers
 spec = ak.Spec(
     metadata=ak.Metadata(title="Neighborhood Map"),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=12),
             layers=[
-                ak.Layer(neighborhoods, type="polygons")
+                ak.Layer(neighborhoods)
                     .style(color="#3498db", opacity=0.7)
             ]
         )
@@ -48,7 +47,7 @@ spec.window(height="760px")
 
 ## Features
 
-- **Declarative specs** - Python objects to JSON to TypeScript runtime
+- **Declarative specs** - Python objects that serialize as an UrbanSpec (autk-grammar), which the browser bundle runs as it is
 - **Data sources** - GeoJSON, CSV, OpenStreetMap, plus Python builders for JSON and GeoTIFF
 - **Spatial operations** - Spatial joins and heatmaps
 - **Compute transforms** - GPGPU and render-compute spec builders
@@ -117,8 +116,8 @@ import autark as ak
 spec = ak.Spec(
     data=[ak.OSM("osm", geocode_area="New York", area="Financial District",
                  layers=["roads", "buildings"])],
-    views=[ak.Map(layers=[ak.Layer("osm_roads", type="roads"),
-                          ak.Layer("osm_buildings", type="buildings")])],
+    views=[ak.Map(layers=[ak.Layer("osm_roads"),
+                          ak.Layer("osm_buildings")])],
 )
 
 if __name__ == "__main__":
@@ -168,7 +167,7 @@ or `--html`.
 The Autark Python API follows the Vega-Lite/Altair pattern:
 
 1. Python authors **structured specifications**
-2. Specifications **serialize to JSON**
+2. Specifications **serialize to an UrbanSpec** (JSON)
 3. TypeScript runtime **executes specs in browser**
 4. All rendering/compute happens in **WebGPU/DuckDB-WASM**
 

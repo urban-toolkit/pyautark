@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-DEFAULT_RUNTIME_URL = "http://localhost:8000/autk-runtime/dist/autk-runtime.js"
 _WINDOW_SERVERS: list[ThreadingHTTPServer] = []
 _WIDGET_SIDECAR_ASSETS = [
     "duckdb-mvp.wasm",
@@ -28,32 +27,9 @@ def _script_safe_json(value: Any, **kwargs: Any) -> str:
     return json.dumps(value, **kwargs).replace("</", "<\\/")
 
 
-def _resolve_data_urls(spec_dict: dict[str, Any], runtime_url: str) -> dict[str, Any]:
-    """Rewrite root-relative data URLs against the runtime server's origin.
-
-    The page displaying the visualization (e.g. Jupyter on :8888) is usually a
-    different origin than the server hosting the runtime and data (:8000), so
-    URLs like ``/examples/data/foo.geojson`` would otherwise 404 against the
-    page's own origin.
-    """
-    parsed = urlparse(runtime_url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return spec_dict
-    origin = f"{parsed.scheme}://{parsed.netloc}"
-    data = spec_dict.get("data")
-    if not isinstance(data, list):
-        return spec_dict
-    rewritten = []
-    changed = False
-    for entry in data:
-        url = entry.get("url") if isinstance(entry, dict) else None
-        if isinstance(url, str) and url.startswith("/") and not url.startswith("//"):
-            entry = {**entry, "url": f"{origin}{url}"}
-            changed = True
-        rewritten.append(entry)
-    if not changed:
-        return spec_dict
-    return {**spec_dict, "data": rewritten}
+def _page_title(spec: Any, title: str | None, default: str = "Autark visualization") -> str:
+    """The explicit title, else the spec's metadata title, else ``default``."""
+    return title or getattr(spec, "title", None) or default
 
 
 def to_embedded_html(
@@ -70,7 +46,7 @@ def to_embedded_html(
     the module URL when the host exposes them; otherwise autk-db falls back to
     its CDN strategy. Data sources must use absolute URLs or inline ``values``.
 
-    @param spec: An AutarkSpec (or plain dict spec).
+    @param spec: An AutarkSpec (or an UrbanSpec dict).
     @param height: CSS height of the visualization container.
     @param title: Page title; defaults to the spec's metadata title.
     @returns A complete HTML document as a string.
@@ -81,9 +57,7 @@ def to_embedded_html(
     _warn_on_relative_urls(spec_dict)
     bundle_source = _read_widget_esm()
 
-    metadata = spec_dict.get("metadata")
-    metadata_title = metadata.get("title") if isinstance(metadata, dict) else None
-    page_title = html.escape(title or metadata_title or "Autark visualization")
+    page_title = html.escape(_page_title(spec, title))
     container_id = f"autark-{uuid.uuid4().hex}"
 
     return f"""<!DOCTYPE html>
@@ -131,33 +105,6 @@ def to_embedded_html(
 """
 
 
-def to_html(
-    spec: Any,
-    *,
-    runtime_url: str = DEFAULT_RUNTIME_URL,
-    height: str = "640px",
-) -> str:
-    spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
-    spec_dict = _resolve_data_urls(spec_dict, runtime_url)
-    container_id = f"autark-{uuid.uuid4().hex}"
-    json_spec = json.dumps(spec_dict)
-    escaped_spec = html.escape(json.dumps(spec_dict, indent=2))
-    return f"""<div id="{container_id}" style="width: 100%; height: {height};"></div>
-<script type="module">
-  import {{ AutarkRuntime }} from "{runtime_url}";
-  const spec = {json_spec};
-  const container = document.getElementById("{container_id}");
-  AutarkRuntime.fromSpec(spec, {{ container }}).catch((error) => {{
-    container.innerHTML = "<pre style='white-space: pre-wrap; color: #b00020;'></pre>";
-    container.querySelector("pre").textContent = error && error.stack ? error.stack : String(error);
-  }});
-</script>
-<details>
-  <summary>Autark spec</summary>
-  <pre>{escaped_spec}</pre>
-</details>"""
-
-
 def _to_window_html(
     spec: Any,
     *,
@@ -166,9 +113,7 @@ def _to_window_html(
     title: str | None = None,
 ) -> str:
     spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
-    metadata = spec_dict.get("metadata") if isinstance(spec_dict, dict) else None
-    metadata_title = metadata.get("title") if isinstance(metadata, dict) else None
-    page_title = html.escape(title or metadata_title or "Autark visualization")
+    page_title = html.escape(_page_title(spec, title))
     container_id = f"autark-{uuid.uuid4().hex}"
 
     return f"""<!DOCTYPE html>
@@ -299,7 +244,7 @@ def open_window(
 
     Requires the ``desktop`` extra (``pip install autark[desktop]``).
 
-    @param spec: An AutarkSpec (or plain dict spec).
+    @param spec: An AutarkSpec (or an UrbanSpec dict).
     @param height: CSS height of the visualization container.
     @param title: Window/page title; defaults to the spec's metadata title.
     @param path: Optional output path. If omitted, a temporary HTML file is created.
@@ -313,8 +258,7 @@ def open_window(
         ) from exc
 
     spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
-    metadata = spec_dict.get("metadata") if isinstance(spec_dict, dict) else None
-    window_title = title or (metadata.get("title") if isinstance(metadata, dict) else None) or "Autark visualization"
+    window_title = _page_title(spec, title)
     temporary_output = path is None
     if temporary_output:
         staging_dir = Path(tempfile.mkdtemp(prefix="autark-window-"))

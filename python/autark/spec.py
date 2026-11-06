@@ -5,15 +5,19 @@ from dataclasses import dataclass, field as dataclass_field
 from pathlib import Path
 from typing import Any
 
-from ._serialise import Serializable, to_plain
-from .display import DEFAULT_RUNTIME_URL, open_window, to_embedded_html, to_html
+from ._serialise import Serializable, ref_name, to_plain
+from .display import open_window, to_embedded_html
+from .links import Link
+from .transforms import Compute
+from .views import Histogram, Map, Scatterplot, Table
 
-SCHEMA_URL = "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json"
-VERSION = "0.1"
+SCHEMA_URL = "https://autarkjs.org/schema/autk-grammar/v1.json"
 
 
 @dataclass(frozen=True)
 class Metadata(Serializable):
+    """Information about the spec for the page that shows it. UrbanSpec has no place for it, so it is not serialized."""
+
     title: str | None = None
     description: str | None = None
     authors: list[str] | None = None
@@ -21,43 +25,103 @@ class Metadata(Serializable):
 
 
 @dataclass(frozen=True)
-class Workspace(Serializable):
-    name: str | None = None
-    coordinate_format: str | None = dataclass_field(default=None, metadata={"json": "coordinateFormat"})
-
-
-@dataclass(frozen=True)
 class AutarkSpec(Serializable):
+    """A visualization, built from Python objects and serialized as an UrbanSpec (autk-grammar)."""
+
     views: list[Serializable]
     data: list[Serializable] | None = None
     transforms: list[Serializable] | None = None
-    links: list[Serializable] | None = None
+    links: list[Link] | None = None
     layout: Serializable | None = None
     metadata: Metadata | dict[str, Any] | None = None
-    workspace: Workspace | dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not self.views:
             raise ValueError("AutarkSpec requires at least one view")
 
+    @property
+    def title(self) -> str | None:
+        meta = self.metadata
+        return meta.get("title") if isinstance(meta, dict) else getattr(meta, "title", None)
+
     def to_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {
-            "$schema": SCHEMA_URL,
-            "version": VERSION,
+        data = [item.to_dict() for item in self.data or []]
+        compute: list[dict[str, Any]] = []
+        written: set[str] = set()  # tables a compute pass wrote; joins and heatmaps run before any pass
+        for transform in self.transforms or []:
+            if isinstance(transform, Compute):
+                compute.append(transform.to_dict())
+                if transform.output:
+                    written.add(transform.output)
+            else:
+                late = written.intersection(transform.inputs())
+                if late:
+                    raise ValueError(
+                        f"{type(transform).__name__} reads {sorted(late)}, written by a compute pass; "
+                        "UrbanSpec runs joins and heatmaps before compute passes"
+                    )
+                data.append(transform.to_dict())
+
+        maps = [view for view in self.views if isinstance(view, Map)]
+        plots = [view for view in self.views if not isinstance(view, Map)]
+        unknown = [view for view in plots if not isinstance(view, (Histogram, Scatterplot, Table))]
+        if unknown:
+            raise TypeError(f"Unknown view: {type(unknown[0]).__name__}")
+
+        map_dicts = [view.to_dict() for view in maps]
+        plot_dicts = [view.to_dict() for view in plots]
+        links = self._links(maps, map_dicts, plots, plot_dicts)
+
+        out: dict[str, Any] = {"$schema": SCHEMA_URL}
+        for key, value in (("data", data), ("compute", compute)):
+            if value:
+                out[key] = value
+        for key, value in (("map", map_dicts), ("plot", plot_dicts)):
+            if value:
+                out[key] = value[0] if len(value) == 1 else value
+        if links:
+            out["links"] = links
+        layout = to_plain(self.layout)
+        if layout:
+            out["layout"] = layout
+        return out
+
+    def _links(
+        self,
+        maps: list[Map],
+        map_dicts: list[dict[str, Any]],
+        plots: list[Any],
+        plot_dicts: list[dict[str, Any]],
+    ) -> list[dict[str, str]]:
+        """Resolves each link to the plot that owns the selection and the map that draws the layer."""
+        if not self.links:
+            return []
+        plot_ids = {
+            plot.selection.name: plot_dict["id"]
+            for plot, plot_dict in zip(plots, plot_dicts)
+            if plot.selection is not None
         }
-        optional = {
-            "metadata": self.metadata,
-            "workspace": self.workspace,
-            "data": self.data,
-            "transforms": self.transforms,
-            "views": self.views,
-            "links": self.links,
-            "layout": self.layout,
-        }
-        for key, value in optional.items():
-            plain = to_plain(value)
-            if plain is not None and plain != [] and plain != {}:
-                out[key] = plain
+        # A map a link points at needs an id; unnamed maps get map1, map2, ... by position.
+        for index, (view, map_dict) in enumerate(zip(maps, map_dicts), start=1):
+            map_dict.setdefault("id", f"map{index}")
+        layers: dict[str, tuple[str, str]] = {}  # layer id -> (map id, layer id)
+        for view, map_dict in zip(maps, map_dicts):
+            for layer in view.layers:
+                if layer.id is not None:
+                    layers[layer.id] = (map_dict["id"], layer.id)
+
+        out = []
+        for link in self.links:
+            action = link.action or "highlight"
+            if action != "highlight":
+                raise NotImplementedError(f"Link action {action!r}: UrbanSpec links by highlighting only")
+            selection, target = ref_name(link.selection), ref_name(link.target)
+            if selection not in plot_ids:
+                raise ValueError(f"Link refers to selection {selection!r}, which no view declares")
+            if target not in layers:
+                raise ValueError(f"Link refers to layer {target!r}, which no map declares")
+            map_id, layer_id = layers[target]
+            out.append({"source": plot_ids[selection], "target": map_id, "layer": layer_id})
         return out
 
     def to_json(self, *, indent: int | None = 2) -> str:
@@ -81,32 +145,20 @@ class AutarkSpec(Serializable):
         jsonschema.Draft7Validator.check_schema(schema)
         jsonschema.validate(self.to_dict(), schema)
 
-    def to_html(self, *, runtime_url: str = DEFAULT_RUNTIME_URL, height: str = "640px") -> str:
-        return to_html(self, runtime_url=runtime_url, height=height)
-
     def save_html(
         self,
         path: str | Path,
         *,
-        runtime_url: str | None = None,
         height: str = "640px",
         title: str | None = None,
     ) -> None:
         """Save the spec as an HTML file.
 
-        By default the file is fully self-contained: the runtime bundle is
-        embedded inline, so it opens anywhere (file://, web host) without a
-        local server. DuckDB sidecar assets resolve relative to the module URL
-        when available, and data sources must use absolute URLs or inline values.
-
-        Pass ``runtime_url`` to instead produce a lightweight file that loads
-        the runtime from a dev server (useful during development).
+        The file is fully self-contained: the runtime bundle is embedded inline, so it opens anywhere (file://, web
+        host) without a local server. DuckDB sidecar assets resolve relative to the module URL when available, and
+        data sources must use absolute URLs or inline values.
         """
-        if runtime_url is not None:
-            content = self.to_html(runtime_url=runtime_url, height=height)
-        else:
-            content = to_embedded_html(self, height=height, title=title)
-        Path(path).write_text(content, encoding="utf-8")
+        Path(path).write_text(to_embedded_html(self, height=height, title=title), encoding="utf-8")
 
     def widget(self, *, height: str = "640px") -> Any:
         """Render the spec as a Jupyter widget using the bundled runtime.
@@ -134,12 +186,16 @@ class AutarkSpec(Serializable):
         """
         return open_window(self, height=height, title=title, path=path)
 
-    def _repr_html_(self) -> str:
-        return self.to_html()
+    def _repr_mimebundle_(self, include: Any = None, exclude: Any = None) -> Any:
+        """Shows the spec as a widget in Jupyter; without the ``widget`` extra, the cell falls back to ``repr``."""
+        try:
+            return self.widget()._repr_mimebundle_(include=include, exclude=exclude)
+        except RuntimeError:
+            return None
 
 
 def _default_schema_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "schema" / "autark-spec-v0.1.json"
+    return Path(__file__).resolve().parents[2] / "schema" / "urbanspec.json"
 
 
 Spec = AutarkSpec
