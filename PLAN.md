@@ -63,7 +63,7 @@ standalone script yet.
 - [~] `csv-wkt-vis` (tutorial 02)
 - [ ] `json-wkt-vis` (see `examples/specs/13`)
 - [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, neighborhoods at 75%)
-- [ ] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi`
+- [-] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi` — skipped for now: they query Overpass, which cannot be checked offline (the `bbox` and PBF route is in `osm_layers_workspaces.py` and the tutorial)
 - [x] `osm-layers-api-workspaces` → `osm_layers_workspaces.py` (two areas from the PBF, one workspace and one map each; the
       grammar gained `workspace`)
 - [~] `osm-layers-pbf` (tutorial 02, 04)
@@ -82,7 +82,12 @@ standalone script yet.
 ### Compute examples (unblocked: `Compute.render` takes the layer, viewpoint and sampling options)
 
 - [x] `compute-render-osm-sky-exposure` → `sky_exposure.py` (and tutorial 06)
-- [ ] `compute-render-osm-visibility`, `compute-render-osm-view-score`
+- [-] `compute-render-osm-visibility`, `compute-render-osm-view-score` — both are interactive pipelines: picking a building
+      runs a render pass from it, and JavaScript then sums the per-object results into a score and recolors the layer
+      (the view score also builds a window layer and a summary panel). A spec has no trigger on a pick and no step that
+      combines the per-object results (`compute.render.objects` is an object keyed `layer:id`, which a layer cannot
+      color by). What a spec can do is the sky-exposure example. Seen while checking: `building-windows` viewpoints failed
+      on the PBF extract ("unsupported part geometry Point"), so that strategy is untested.
 
 ### Plots the grammar has and Python now builds
 
