@@ -96,7 +96,7 @@ spec.widget()
 
 Python keeps its own words and each builder writes its part of the UrbanSpec: `name` becomes `outputTableName`, a source's `url` becomes `geojsonFileUrl` (or `csvFileUrl`, ...), a layer's source becomes `dataRef`, `SpatialJoin` and `Heatmap` go to `data`, `Compute.gpgpu` and `Compute.render` to `compute`, maps to `map`, plots to `plot`, and a `Link` becomes an entry of `links`. A plot with a selection takes the selection's name as its id; that name is also the key of `widget.selections`.
 
-What the grammar has no field for is reported with a `UserWarning` and left out (for example `strokeWidth`, or sizing a layer by a field). The old spec format (v0.1), its runtime and its schema are gone: there is one specification and one engine. See `docs/urbanspec-mapping.md` for the field-by-field mapping.
+What the grammar has no field for is reported with a `UserWarning` and left out (for example `strokeWidth`, or sizing a layer by a field). The old spec format (v0.1), its runtime and its schema are gone: there is one specification and one engine. `python/README.md` has the table of Python names against UrbanSpec fields.
 
 ### Features
 
@@ -204,9 +204,7 @@ The engine itself is tested in autk-grammar (`npm run test:e2e` there). The tuto
 
 ## Documentation
 
-- `python/README.md` — Python API details
-- `docs/urbanspec-mapping.md` — how each Python object maps to the UrbanSpec, and the naming discussion
-- `docs/autark-4.1.1-upgrade.md` — the move to Autark 4.1.1
+- `python/README.md` — Python API details, the table of Python names against UrbanSpec fields, and the rules worth knowing
 - `PLAN.md` — what was done to retire spec v0.1, and what is left
 - `examples/` — working examples (`examples/specs/` are UrbanSpec files)
 - the pyautark tutorial, `../pyautark-tutorial` — notebooks

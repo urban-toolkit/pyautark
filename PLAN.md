@@ -17,12 +17,11 @@ is added to the grammar, not kept next to it; nothing is committed or pushed unt
 asked. The grammar changes are assumed accepted by Fabio (the message was sent;
 no answer yet). Each change stays independent so one can be dropped if refused.
 
-Background and evidence: `docs/urbanspec-mapping.md` (field-by-field mapping,
-naming, proposals), `docs/autark-4.1.1-upgrade.md` (bump and browser run),
-`docs/message-to-fabio.txt` (what was sent).
+The Python-to-UrbanSpec naming table is in `python/README.md`. The earlier analysis notes (mapping, the 4.1.1 upgrade
+run, the messages to the grammar authors) were removed once the work was done; they are in the git history of this branch.
 
 **Done** (all local and uncommitted; branch `chore/autark-4.1.1`)
-- [x] Map v0.1 to UrbanSpec field by field (`docs/urbanspec-mapping.md`)
+- [x] Map v0.1 to UrbanSpec field by field
 - [x] Bump the runtime to Autark 4.1.1; checked in Chrome with WebGPU: no example regressed
 - [x] Runtime shell on `AutkGrammar` (`autk-runtime/src/grammar-widget.ts`, ~70 lines): takes a plain UrbanSpec,
       creates one canvas per map and one div for plots. `widget.ts` picks it when the spec has no `version`.
