@@ -51,33 +51,35 @@ command line. The reusable `ak.cli(spec)` helper centralizes the CLI handling.
 
 ## Phase 2 — Port curated gallery TS examples to Python
 
-`[~]` marks what the pyautark tutorial (`ctsilva/pyautark-tutorial`) already shows; no standalone example script yet.
+`[x]` has an example script in `examples/python/`, built, validated and drawn in Chrome (the OSM ones read the local PBF,
+so they need no network). `[~]` marks what the pyautark tutorial (`ctsilva/pyautark-tutorial`) already shows, with no
+standalone script yet.
 
 ### Map examples
 
 - [~] `geojson-vis` (tutorial 01, 02)
 - [ ] `geojson-boundaries-vis`
-- [ ] `geojson-lines-vis` (see `examples/specs/11`)
+- [x] `geojson-lines-vis` → `geojson_lines_vis.py`
 - [~] `csv-wkt-vis` (tutorial 02)
 - [ ] `json-wkt-vis` (see `examples/specs/13`)
-- [ ] `layer-opacity`
+- [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, neighborhoods at 75%)
 - [ ] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi`
 - [-] `osm-layers-api-workspaces` — Autark workspaces have no UrbanSpec field
 - [~] `osm-layers-pbf` (tutorial 02, 04)
-- [~] `spatial-join` (tutorial 03, 04); [ ] `spatial-join-near`, `spatial-join-multi`, `spatial-join-buildings`
-- [~] `heatmap-vis` (tutorial 03, 04); [ ] `heatmap-vis-geojson`
+- [~] `spatial-join` (tutorial 03, 04); [x] `spatial-join-near` → `spatial_join_near.py`; [ ] `spatial-join-multi`, `spatial-join-buildings`
+- [~] `heatmap-vis` (tutorial 03, 04); [x] `heatmap-vis-geojson` → `heatmap_geojson.py`
 - [ ] `compute-osm-function`
 - [ ] `standalone-geojson-vis`, `standalone-points-geojson-vis`
 
 ### Plot examples
 
 - [~] `scatterplot-brush`, `histogram-brush` (tutorial 05)
-- [ ] `scatterplot-click`, `histogram-brush-landuse`, `histogram-rebuild`, `barchart-click`
-- [ ] `table-click` (see `examples/specs/10`)
+- [x] `scatterplot-click` → `scatterplot_click.py`; `table-click` → `table_click.py`
+- [ ] `histogram-brush-landuse`, `histogram-rebuild`, `barchart-click`
 
 ### Compute examples (unblocked: `Compute.render` takes the layer, viewpoint and sampling options)
 
-- [~] `compute-render-osm-sky-exposure` (tutorial 06)
+- [x] `compute-render-osm-sky-exposure` → `sky_exposure.py` (and tutorial 06)
 - [ ] `compute-render-osm-visibility`, `compute-render-osm-view-score`
 
 ### Blocked on Python builders for plots the grammar already has
@@ -100,7 +102,7 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
 - [ ] Add a matching `.ipynb` in `examples/jupyter/` for every migrated `.py` (or point to the tutorial)
 - [ ] Extend `python/tests/test_notebooks.py` to execute new notebooks
-- [ ] Add a spec-builder unit test per migrated example
+- [x] A spec-builder unit test for the examples (`python/tests/test_examples.py` builds each one, checks that it raises no warning)
 - [ ] Wire `make verify` to run the new tests
 
 ## Phase 5 — Cleanup
