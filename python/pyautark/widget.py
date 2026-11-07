@@ -57,12 +57,20 @@ def _build_widget_class() -> type:
             selections: Updated by the frontend whenever a plot selection
                 changes: ``{plot_id: [feature_id, ...]}`` (a plot's id is its selection's name). Observe it
                 with ``widget.observe(handler, names="selections")``.
+            pick: Tables whose features can be picked, by a double click on the map. Picking is switched on for the
+                layer that draws each table (the last, if several do).
+            picked: The features picked, as ``{table: [position, ...]}``, positions in the row order of the data sent;
+                picking a feature again takes it out. The frontend sets it as features are picked. Set it from Python
+                to highlight exactly those features (an empty list clears them); it is applied again after a new
+                ``spec``. Observe it with ``widget.observe(handler, names="picked")``.
         """
 
         _esm = _WIDGET_ESM
         spec = traitlets.Dict({}).tag(sync=True)
         height = traitlets.Unicode("640px").tag(sync=True)
         selections = traitlets.Dict({}).tag(sync=True)
+        pick = traitlets.List([]).tag(sync=True)
+        picked = traitlets.Dict({}).tag(sync=True)
 
     return AutarkWidget
 
