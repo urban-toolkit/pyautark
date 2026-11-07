@@ -107,6 +107,41 @@ def _encoding_channel(value_: Field | Value | str | int | float | bool | None) -
     return value(value_)
 
 
+BASEMAP_PRESETS = ("esriWorldImagery", "openStreetMap", "cartoLight")
+
+
+@dataclass(frozen=True)
+class Basemap(Serializable):
+    """Web map tiles drawn under a map's layers, fetched as the camera moves.
+
+    ``source`` is a preset (``"esriWorldImagery"`` for satellite and aerial imagery, ``"openStreetMap"``,
+    ``"cartoLight"``) or a dict with ``urlTemplate`` and ``attribution`` (and optionally ``minZoom``, ``maxZoom``,
+    ``tileSize``, ``subdomains``). Each provider sets its own terms of use. ``title`` is the basemap's name in the
+    map's layer list, where it can be hidden and shown.
+    """
+
+    source: str | dict[str, Any] = "esriWorldImagery"
+    opacity: float | None = None
+    title: str | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.source, str):
+            if self.source not in BASEMAP_PRESETS:
+                raise ValueError(f"Basemap source {self.source!r} is not a preset: {', '.join(BASEMAP_PRESETS)}")
+        elif not (self.source.get("urlTemplate") and self.source.get("attribution")):
+            raise ValueError("Basemap source needs a urlTemplate and an attribution")
+        if self.opacity is not None and not 0 <= self.opacity <= 1:
+            raise ValueError(f"Basemap opacity must be from 0 to 1, got {self.opacity!r}")
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"source": to_plain(self.source)}
+        if self.opacity is not None:
+            out["opacity"] = self.opacity
+        if self.title is not None:
+            out["title"] = self.title
+        return out
+
+
 @dataclass(frozen=True)
 class Map(Serializable):
     layers: list[Layer]
@@ -114,6 +149,8 @@ class Map(Serializable):
     camera: Camera | None = None
     style: str | dict[str, Any] | None = None
     workspace: str | None = None
+    #: Tiles under the layers: a preset name or a :class:`Basemap`.
+    basemap: str | Basemap | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
@@ -134,6 +171,9 @@ class Map(Serializable):
             camera = to_plain(self.camera)
             if camera:
                 out["camera"] = camera
+        if self.basemap is not None:
+            basemap = Basemap(self.basemap) if isinstance(self.basemap, str) else self.basemap
+            out["basemap"] = basemap.to_dict()
         return out
 
 

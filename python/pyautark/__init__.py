@@ -28,6 +28,7 @@ from .transforms import (
 )
 from .views import (
     Barchart,
+    Basemap,
     Camera,
     EventSeries,
     Heatmatrix,
@@ -43,6 +44,7 @@ from .views import (
 
 __all__ = [
     "Barchart",
+    "Basemap",
     "EventSeries",
     "Heatmatrix",
     "ParallelCoordinates",

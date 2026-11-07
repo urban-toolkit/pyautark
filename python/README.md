@@ -125,6 +125,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Compute.gpgpu(source, variable_mapping, wgsl_body, result_field)` | an entry of `compute`: `dataRef`, `attributes`, `wgslFunction`, `outputColumnName` |
 | `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
 | `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
+| `Map(basemap="esriWorldImagery")`, `Basemap(source, opacity, title)` | `map.basemap`: web map tiles under the layers |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
 | `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
 
@@ -237,3 +238,12 @@ python ../examples/python/spatial_join.py --validate
 ## License
 
 MIT License
+
+### Basemaps
+
+`Map(basemap=...)` draws web map tiles under the layers, fetched as the camera moves: a preset (`"esriWorldImagery"` for
+satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
+`Basemap({"urlTemplate": ..., "attribution": ...})`. The tiles are placed from the map's first layer, or its terrain, so
+the map needs one of them. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
+attribution is shown on the map and must stay visible; each provider sets its own terms of use. Imagery is the
+provider's own, with its own capture dates, not the date of your data.
