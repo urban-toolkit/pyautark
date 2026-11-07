@@ -176,6 +176,9 @@ class Histogram(Serializable):
     width: int | None = None
     height: int | None = None
     workspace: str | None = None
+    title: str | None = None
+    #: Space around the plot in pixels: all four of ``top``, ``right``, ``bottom`` and ``left`` (the schema refuses fewer).
+    margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
@@ -183,9 +186,7 @@ class Histogram(Serializable):
             self.width, self.height,
         )
         out["transform"] = {"preset": "binning-1d", "options": {"bins": self.bins or 30}}
-        if self.workspace is not None:
-            out["workspace"] = self.workspace
-        return out
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
@@ -199,6 +200,8 @@ class Scatterplot(Serializable):
     width: int | None = None
     height: int | None = None
     workspace: str | None = None
+    title: str | None = None
+    margins: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
@@ -207,9 +210,7 @@ class Scatterplot(Serializable):
         )
         if self.color is not None:
             out["color"] = _axis(self.color)
-        if self.workspace is not None:
-            out["workspace"] = self.workspace
-        return out
+        return _extras(out, self.title, self.margins, self.workspace)
 
 
 @dataclass(frozen=True)
