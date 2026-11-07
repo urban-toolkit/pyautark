@@ -2138,6 +2138,14 @@
           "description": "Value at the middle of a raster layer's color scale, so a diverging scheme's middle color marks it. With `colorMapRange`, the scale runs from the range's low through this value to its high (a sequential scheme keeps only the ends); without it, from this value less the farthest value's distance to it, to this value plus that distance. Read by the Autark adapter for raster layers; other layers and the deck.gl adapter ignore it.",
           "type": "number"
         },
+        "colorMapColors": {
+          "description": "The layer's own colors for a categorical value, as `#rrggbb`, one per entry of `colorMapDomain` and in its order: the first color marks the first category. They replace the colors of the named scheme, so a map can use a fixed palette (for example one color per land-use class) and still be colored, highlighted and legended by `getFnv`. It needs `colorMapDomain` with as many entries, and it cannot be set with a sequential or diverging `colorMapInterpolator`; without an interpolator the layer uses a categorical one. Read by the Autark adapter for vector layers; the deck.gl adapter ignores it.",
+          "items": {
+            "$ref": "#/definitions/HexColor"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
         "colorMapDomain": {
           "description": "Allowed category values; anything else is drawn as the catch-all category. Only used when `getFnvType` is `categorical`. Not with `colorMapRange`.",
           "items": {
