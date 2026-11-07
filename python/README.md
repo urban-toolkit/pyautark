@@ -110,6 +110,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `OSM(area=..., layers=[...])`, `OSM(bbox=...)` | `queryArea`, `autoLoadLayers` |
 | a layer's source (name or object) | `dataRef` |
 | `Layer(id=...)` | `title` |
+| `Layer(visible=False)` | `isSkip`: the layer is loaded but not drawn; the map's layer list can show it |
 | `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
 | `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke`, `width`, `pointSize` |
 | `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
