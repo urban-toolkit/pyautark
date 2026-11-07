@@ -15,13 +15,13 @@ class CustomColorsTest(unittest.TestCase):
     def test_colors_pair_with_the_domain(self) -> None:
         out = _layer(ak.Scale(type="categorical", domain=["a", "b"], colors=["#ff0000", "#00ff00"]))
         self.assertEqual(out["colorMapDomain"], ["a", "b"])
-        self.assertEqual(out["colorMapColors"], ["#ff0000", "#00ff00"])
+        self.assertEqual(out["colorMapCategoryColors"], ["#ff0000", "#00ff00"])
         self.assertTrue(out["isColorMap"])
         self.assertNotIn("colorMapInterpolator", out)
 
     def test_a_named_scheme_alone_writes_no_colors(self) -> None:
         out = _layer(ak.Scale(type="categorical", scheme="tableau10", domain=["a", "b"]))
-        self.assertNotIn("colorMapColors", out)
+        self.assertNotIn("colorMapCategoryColors", out)
 
     def test_colors_need_a_categorical_scale_with_a_domain(self) -> None:
         with self.assertRaises(ValueError):

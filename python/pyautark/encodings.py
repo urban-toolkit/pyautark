@@ -112,4 +112,4 @@ def apply_scale(where: str, scale: dict[str, Any], layer_ref: dict[str, Any]) ->
         bad = [color for color in colors if not (isinstance(color, str) and _HEX_COLOR.match(color))]
         if bad:
             raise ValueError(f"{where}: Scale colors must be '#rrggbb', got {bad[0]!r}")
-        layer_ref["colorMapColors"] = list(colors)
+        layer_ref["colorMapCategoryColors"] = list(colors)

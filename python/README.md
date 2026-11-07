@@ -118,6 +118,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Layer(id=...)` | `title` |
 | `Layer(visible=False)` | `isSkip`: the layer is loaded but not drawn; the map's layer list can show it |
 | `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
+| `ak.Scale(type="categorical", domain=[...], colors=[...])` | `colorMapDomain`, `colorMapCategoryColors`: one `#rrggbb` per category, in order |
 | `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke`, `width`, `pointSize` |
 | `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
 | `Heatmap(source, output)` | a `heatmap` entry of `data`: `joinDataRef`, `outputTableName` |
