@@ -60,7 +60,8 @@
       "events": [
         "click"
       ],
-      "title": "scatter"
+      "title": "scatter",
+      "id": "events-scatter"
     },
     {
       "dataRef": "events",
@@ -82,7 +83,8 @@
       "events": [
         "click"
       ],
-      "title": "table"
+      "title": "table",
+      "id": "events-table"
     }
   ]
 }

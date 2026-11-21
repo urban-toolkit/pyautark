@@ -392,6 +392,14 @@ class SpecTests(unittest.TestCase):
         self.assertEqual(len(out["map"]), 2)
         self.assertEqual(len(out["plot"]), 2)
 
+    def test_two_plots_of_one_table_need_names(self) -> None:
+        with self.assertRaisesRegex(ValueError, "have no name"):
+            ak.Spec(views=[ak.Table("a", columns=["x"]), ak.Histogram("a", x="x")]).to_dict()
+        with self.assertRaisesRegex(ValueError, "also the table"):
+            ak.Spec(views=[ak.Table("a", columns=["x"]), ak.Histogram("b", x="x", name="a")]).to_dict()
+        out = ak.Spec(views=[ak.Table("a", columns=["x"], name="t"), ak.Histogram("a", x="x", name="h")]).to_dict()
+        self.assertEqual([p["id"] for p in out["plot"]], ["t", "h"])
+
     def test_workspaces_reach_every_part_of_the_spec(self) -> None:
         osm = ak.OSM("osm", bbox=(0, 0, 1, 1), layers=["roads"], workspace="west")
         out = ak.Spec(

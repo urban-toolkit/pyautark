@@ -70,6 +70,7 @@ class AutarkSpec(Serializable):
 
         map_dicts = [view.to_dict() for view in maps]
         plot_dicts = [view.to_dict() for view in plots]
+        self._check_plot_names(plot_dicts)
         links = self._links(maps, map_dicts, plots, plot_dicts)
 
         out: dict[str, Any] = {"$schema": SCHEMA_URL}
@@ -85,6 +86,18 @@ class AutarkSpec(Serializable):
         if layout:
             out["layout"] = layout
         return out
+
+    @staticmethod
+    def _check_plot_names(plot_dicts: list[dict[str, Any]]) -> None:
+        """A plot without an id is known by its table, and autk-grammar refuses two plots known by one name."""
+        known: dict[str, dict[str, Any]] = {}
+        for plot in plot_dicts:
+            key = plot.get("id", plot["dataRef"])
+            if key in known:
+                if "id" not in plot and "id" not in known[key]:
+                    raise ValueError(f"Two plots of the table {key!r} have no name; give each plot a name=")
+                raise ValueError(f"The plot name {key!r} is also the table of a plot without a name; give each plot a name=")
+            known[key] = plot
 
     def _links(
         self,
