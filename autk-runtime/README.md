@@ -15,6 +15,5 @@ npm run build   # writes python/autark/static/autark-widget.js and the DuckDB as
 
 The same bundle is used by `spec.widget()`, `spec.save_html()` and `spec.window()`.
 
-`@urban-toolkit/autk-grammar` is currently a local `file:` dependency on a checkout of autk-grammar that has the
-additions pyautark needs (`layout`, `camera`, ids and `links`, a list of plot targets, `geotiff`, render compute,
-`outputTableName` on compute passes). Switch it to the released version once those are published.
+`@urban-toolkit/autk-grammar` is the published npm package (`^5.6.0`). After upgrading it, copy its
+`build/autk-grammar-schema.json` to `schema/urbanspec.json`.
