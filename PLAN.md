@@ -7,8 +7,8 @@ Status legend: `[ ]` todo · `[~]` in progress or covered elsewhere · `[x]` don
 
 ## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
 
-**Done** (branch `feat/urbanspec`, pushed to `urban-toolkit/pyautark`; the grammar changes are on `ctsilva/autk-grammar`,
-branch `feat/pyautark-additions`, commit `256b5c3`)
+**Done** (branch `feat/urbanspec`, pushed to `urban-toolkit/pyautark`; the grammar changes were merged in autk-grammar
+#20, #21 and #22 and released as `@urban-toolkit/autk-grammar` 5.0.0; pyautark now depends on `^5.6.0`)
 - The Python builders emit an UrbanSpec (`AutarkSpec.to_dict()`); the widget runs it with `AutkGrammar`. Spec v0.1, its
   runtime, its schema and the throwaway compiler are deleted. `schema/urbanspec.json` is the grammar's generated schema.
 - Grammar additions that pyautark needed: `layout`, `camera`, ids and `links[]`, a list of plot targets, `geotiff` and
@@ -23,18 +23,25 @@ branch `feat/pyautark-additions`, commit `256b5c3`)
   random per run (before, several widgets in one notebook drew into the first canvas).
 
 **Open**
-1. **Release of the grammar.** Ask the grammar authors to review and merge `feat/pyautark-additions` (message sent, no
-   answer yet), then point `autk-runtime/package.json` at the released `@urban-toolkit/autk-grammar`. It uses a local
-   `file:` path today, so nobody else can rebuild the bundle.
+1. [x] **Release of the grammar.** Merged and released as 5.0.0; `autk-runtime/package.json` depends on `^5.6.0`, the latest
+   release (5.1 to 5.6 only add options), and `schema/urbanspec.json` is its schema.
+   5.0.0 refuses two plots known by one name (a plot without an id is known by its table), so `examples/specs/07-json-data.json`
+   gives its plots ids and `AutarkSpec.to_dict()` raises the same error, asking for `name=`.
 2. [x] **A browser smoke test in this repo**: `npm test` (Playwright, system Chrome with WebGPU) builds the UrbanSpec of every
    Python example and draws them and `examples/specs/*.json` (46 tests, about 4 minutes), fails on a console or page
    error or a blank map, draws several widgets in one page (the canvas-id regression), and brushes the histogram of
    `14-linked-map-histogram.json` with the real mouse, checking that the selection reaches the model and the same ids
    are highlighted on the map. The two Overpass examples are skipped. It found five examples with broken data paths
    (`/gallery/public/data/...`), a GeoTIFF example that fetched example.com, and a JSON example with no geometry; fixed.
-3. **`bbox` areas in the OSM examples** (some still geocode "New York" and need the network).
-4. **Not exercised yet:** the native window (`spec.window()`), clicking (not brushing) in a plot or on the map, and the
-   examples that call Overpass.
+   Since 5.x refuses a raster `getFnv` that names none of the bands, `geotiff_raster_example.py` now draws `band_24`
+   (the summer of 2024; it had asked for a `value` band the file does not have). 48 tests pass.
+3. [x] **Named areas in the OSM examples.** Only the Overpass examples need the network. `osm_pbf.py` names its area
+   ("Financial District", "New York") on purpose, and autk-db finds it among the boundaries of the PBF, offline.
+4. [~] **Exercised:** the native window (`make python EXAMPLE=layer_opacity.py` and `scatterplot_click.py`, checked by
+   hand) and clicking a plot's marks (`npm test` clicks a scatter plot's point and a table's row, checks the selection
+   that reaches Python and the features highlighted on the map, and clicks again to clear it). Clicking on the map is not
+   reported to Python yet. **Open:** the two Overpass examples. `AUTARK_NETWORK=1 npm test` runs them; on 2026-11-21
+   overpass-api.de answered "at capacity" until autk-db's retries ran out.
 
 ## Phase 1 — Loose scripts in `.todo/`
 
