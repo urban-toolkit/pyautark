@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(__dirname, '..');
-// The Overpass example needs the network.
-const NEEDS_NETWORK = new Set(['osm_api_spec', 'osm_api']);
+// The Overpass examples need the network: they run only with AUTARK_NETWORK=1.
+const NEEDS_NETWORK = new Set(process.env.AUTARK_NETWORK === '1' ? [] : ['osm_api_spec', 'osm_api']);
 
 const spec = (dir: string, file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'));
 const files = (dir: string) => readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
@@ -25,7 +25,12 @@ let problems: string[] = [];
 test.beforeEach(async ({ page }) => {
     problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
-    page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+    page.on('console', (message) => {
+        if (message.type() !== 'error') return;
+        // Overpass answers a busy moment with a 502 to 504, which autk-db retries; the browser still logs each one.
+        if (process.env.AUTARK_NETWORK === '1' && /status of 50[234]/.test(message.text())) return;
+        problems.push(message.text());
+    });
     await page.goto('/harness.html');
     await page.waitForFunction(() => window.ready);
 });
@@ -125,3 +130,35 @@ test('brushing a histogram with the mouse selects features and highlights them o
     });
     expect([...highlighted].sort()).toEqual([...ids].sort());
 });
+
+/** The ids each layer of the first widget's first map highlights, by layer id. */
+async function highlightedByLayer(page: Page): Promise<Record<string, number[]>> {
+    return page.evaluate(() => {
+        const grammar = (document.querySelector('#w0 > div') as unknown as { __autarkGrammar: { maps: { layerManager: { layers: { layerInfo: { id: string }; highlightedIds?: number[] }[] } }[] } }).__autarkGrammar;
+        return Object.fromEntries(grammar.maps[0].layerManager.layers.map((l) => [l.layerInfo.id, [...(l.highlightedIds ?? [])]]));
+    });
+}
+
+for (const name of ['scatterplot_click', 'table_click']) {
+    test(`clicking a mark of ${name} selects its feature and highlights it on the map`, async ({ page }) => {
+        await render(page, spec(join(ROOT, 'tests', '.specs'), `${name}.json`));
+        await expect(page.locator('#w0 .autkMark').nth(3)).toBeVisible();
+        // The element itself, not its position: a table moves its rows when the selection changes.
+        const mark = (await page.locator('#w0 .autkMark').nth(3).elementHandle())!;
+        const expected = await mark.evaluate((element) => [...((element as unknown as { __data__: { autkIds: number[] } }).__data__.autkIds)]);
+        expect(expected.length, 'the mark stands for features').toBeGreaterThan(0);
+
+        await mark.click({ force: true });
+        await page.waitForTimeout(500);
+        expect(await mark.evaluate((element) => element.isConnected), 'the mark is still drawn').toBe(true);
+        const ids = (await page.evaluate(() => window.writes)).at(-1)?.selections['picked'] ?? [];
+        expect([...ids].sort(), 'the click selected the mark\'s features').toEqual([...expected].sort());
+        expect(Object.values(await highlightedByLayer(page)).map((l) => l.sort()), 'the map highlights them')
+            .toContainEqual([...expected].sort());
+
+        await mark.click({ force: true });
+        await page.waitForTimeout(500);
+        const cleared = (await page.evaluate(() => window.writes)).at(-1)?.selections['picked'] ?? [];
+        expect(cleared, 'a second click clears the selection').toEqual([]);
+    });
+}
