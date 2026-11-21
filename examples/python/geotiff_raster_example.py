@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """GeoTIFF raster — a land surface temperature raster over Niteroi, drawn as a raster layer with a color ramp.
 
+The file has one band per summer: `band_1` is the mean daytime temperature (in Celsius) of December to February 2001,
+and `band_24` that of 2024, which the layer draws.
+
 A raster does not frame the map, so a vector layer over the same area comes first: it sets the extent of the workspace.
 """
 from __future__ import annotations
@@ -44,7 +47,7 @@ spec = ak.Spec(
             layers=[
                 ak.Layer(area, id="area").style(color="#dddddd", opacity=0.3),
                 ak.Layer(temperature, id="temperature")
-                .encode(color=ak.field("value", ak.Scale(scheme="ylorrd")))
+                .encode(color=ak.field("band_24", ak.Scale(scheme="ylorrd")))
                 .style(opacity=0.85),
             ],
         )
