@@ -39,7 +39,7 @@ def _build_widget_class() -> type:
         import traitlets
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "The Autark widget requires anywidget. Install it with: pip install autark[widget]"
+            "The Autark widget requires anywidget. Install it with: pip install pyautark[widget]"
         ) from exc
 
     if not _WIDGET_ESM.exists():

@@ -29,7 +29,7 @@ function duckdbAssets() {
  * Builds the anywidget ESM bundle shipped inside the Python package.
  *
  * The bundle is still a single ESM entry file, but DuckDB sidecar assets are
- * emitted next to it in python/autark/static/ for hosts that can resolve
+ * emitted next to it in python/pyautark/static/ for hosts that can resolve
  * sibling files relative to import.meta.url.
  */
 export default defineConfig({
@@ -40,7 +40,7 @@ export default defineConfig({
       fileName: () => 'autark-widget.js',
       formats: ['es'],
     },
-    outDir: resolve(__dirname, '../python/autark/static'),
+    outDir: resolve(__dirname, '../python/pyautark/static'),
     copyPublicDir: false,
     emptyOutDir: true,
     sourcemap: false,

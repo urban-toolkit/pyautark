@@ -3,8 +3,8 @@ requires = ["hatchling>=1.24", "hatch-jupyter-builder>=0.5.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "autark"
-version = "0.1.0a0"
+name = "pyautark"
+version = "0.1.0a1"
 description = "Declarative Python API for urban visual analytics (maps, plots, spatial joins) rendered with WebGPU and DuckDB-WASM"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,9 +28,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/urban-toolkit/autark"
-Repository = "https://github.com/urban-toolkit/autark"
-Issues = "https://github.com/urban-toolkit/autark/issues"
+Homepage = "https://github.com/urban-toolkit/pyautark"
+Repository = "https://github.com/urban-toolkit/pyautark"
+Issues = "https://github.com/urban-toolkit/pyautark/issues"
 
 [project.optional-dependencies]
 validation = ["jsonschema>=4.0"]
@@ -42,23 +42,23 @@ dev = ["jsonschema>=4.0", "anywidget>=0.9", "pywebview>=5.0", "mypy>=1.8", "nbfo
 [tool.hatch.build]
 only-packages = true
 artifacts = [
-  "autark/static/autark-widget.js",
-  "autark/static/duckdb-mvp.wasm",
-  "autark/static/duckdb-browser-mvp.worker.js",
-  "autark/static/duckdb-eh.wasm",
-  "autark/static/duckdb-browser-eh.worker.js",
+  "pyautark/static/autark-widget.js",
+  "pyautark/static/duckdb-mvp.wasm",
+  "pyautark/static/duckdb-browser-mvp.worker.js",
+  "pyautark/static/duckdb-eh.wasm",
+  "pyautark/static/duckdb-browser-eh.worker.js",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["autark"]
+packages = ["pyautark"]
 
 [tool.hatch.build.targets.sdist]
-include = ["autark", "README.md", "pyproject.toml"]
+include = ["pyautark", "README.md", "pyproject.toml"]
 
 [tool.hatch.build.hooks.jupyter-builder]
 build-function = "hatch_jupyter_builder.npm_builder"
-ensured-targets = ["autark/static/autark-widget.js"]
-skip-if-exists = ["autark/static/autark-widget.js"]
+ensured-targets = ["pyautark/static/autark-widget.js"]
+skip-if-exists = ["pyautark/static/autark-widget.js"]
 dependencies = ["hatch-jupyter-builder>=0.5.0"]
 
 [tool.hatch.build.hooks.jupyter-builder.build-kwargs]
@@ -69,7 +69,7 @@ build_cmd = "build:widget"
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["autark"]
+files = ["pyautark"]
 # Notebook/display integrations return third-party objects.
 [[tool.mypy.overrides]]
 module = ["anywidget", "traitlets", "jsonschema"]

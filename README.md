@@ -61,7 +61,7 @@ There is one specification and one engine. `spec.to_dict()` is a plain UrbanSpec
 ### Quick example
 
 ```python
-import autark as ak
+import pyautark as ak
 
 neighborhoods = ak.GeoJSON(
     "neighborhoods",

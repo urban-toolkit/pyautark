@@ -5,7 +5,7 @@ Declarative Python API for creating urban visual analytics views. You describe t
 ## Quick Example
 
 ```python
-import autark as ak
+import pyautark as ak
 
 # Load GeoJSON data
 neighborhoods = ak.GeoJSON(
@@ -36,10 +36,10 @@ spec.to_dict()
 spec.save_json("spec.json")
 spec.save_html("map.html")
 
-# Validate against schema/urbanspec.json (requires autark[validation])
+# Validate against schema/urbanspec.json (requires pyautark[validation])
 spec.validate()
 
-# Display in Jupyter without any local server (requires autark[widget])
+# Display in Jupyter without any local server (requires pyautark[widget])
 spec.widget()
 
 # Open the same bundled runtime in a native window from a Python script
@@ -144,7 +144,7 @@ for small didactic examples; the spec is also importable from a REPL or
 notebook.
 
 ```python
-import autark as ak
+import pyautark as ak
 
 spec = ak.Spec(
     data=[ak.OSM("osm", geocode_area="New York", area="Financial District",
@@ -162,7 +162,7 @@ also be runnable from CI to regenerate JSON, validate against the schema, or
 emit standalone HTML without needing the `desktop` extra installed.
 
 ```python
-import autark as ak
+import pyautark as ak
 
 spec = ak.Spec(...)  # same builder
 

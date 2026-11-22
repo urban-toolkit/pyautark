@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import autark as ak
-from autark.display import _rewrite_file_urls
-from autark.widget import _WIDGET_ESM
+import pyautark as ak
+from pyautark.display import _rewrite_file_urls
+from pyautark.widget import _WIDGET_ESM
 
 
 class _EventHook:
@@ -78,8 +78,8 @@ class EmbeddedHtmlTests(unittest.TestCase):
             self.assertIn("<!DOCTYPE html>", content)
             self.assertNotIn("autk-runtime/dist/autk-runtime.js", content)
 
-    @patch("autark.display._copy_window_assets")
-    @patch("autark.display._window_origin")
+    @patch("pyautark.display._copy_window_assets")
+    @patch("pyautark.display._window_origin")
     def test_open_window_writes_http_module_html_and_opens_webview(self, window_origin: Mock, copy_assets: Mock) -> None:
         server = Mock()
         window_origin.return_value = ("http://127.0.0.1:9999", server)

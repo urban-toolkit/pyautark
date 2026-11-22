@@ -4,7 +4,7 @@ import json
 import unittest
 import warnings
 
-import autark as ak
+import pyautark as ak
 
 
 def points_source() -> ak.GeoJSON:

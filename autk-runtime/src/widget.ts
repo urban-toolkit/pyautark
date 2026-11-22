@@ -19,7 +19,7 @@ interface AnyModel {
   on(event: string, callback: () => void): void;
   off(event: string, callback: () => void): void;
   // Present on real anywidget models; absent in the static fake model used by
-  // embedded HTML exports (see python/autark/display.py).
+  // embedded HTML exports (see python/pyautark/display.py).
   set?(name: string, value: unknown): void;
   save_changes?(): void;
 }

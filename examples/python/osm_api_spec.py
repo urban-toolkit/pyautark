@@ -8,7 +8,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
 
-import autark as ak
+import pyautark as ak
 
 
 with (Path(__file__).resolve().parents[1] / "specs" / "osm_api_spec.json").open(encoding="utf-8") as f:

@@ -53,7 +53,7 @@ examples, and decide on the canonical CLI-vs-`spec.window()` style.
 command line. The reusable `ak.cli(spec)` helper centralizes the CLI handling.
 
 - [x] Decide canonical example style — Style A default, Style B subset for teaching
-- [x] Add `ak.cli(spec)` helper to `python/autark/`
+- [x] Add `ak.cli(spec)` helper to `python/pyautark/`
 - [x] Document the two styles in `python/README.md`
 - [x] `simple_geojson_map.py` (Style B), `csv_points_map.py`, `spatial_join.py`, `geopandas_workflow.py`,
       `osmnx_autark_workflow.py` (Style B), `osm_jupyter_example.ipynb`

@@ -10,7 +10,7 @@ is the anywidget entry: it reads the `spec` and `height` traits, and writes the 
 
 ```bash
 npm install
-npm run build   # writes python/autark/static/autark-widget.js and the DuckDB assets
+npm run build   # writes python/pyautark/static/autark-widget.js and the DuckDB assets
 ```
 
 The same bundle is used by `spec.widget()`, `spec.save_html()` and `spec.window()`.

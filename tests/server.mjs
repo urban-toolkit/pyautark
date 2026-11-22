@@ -1,4 +1,4 @@
-// Serves the widget bundle (python/autark/static), the example data and specs, and the specs built from the Python
+// Serves the widget bundle (python/pyautark/static), the example data and specs, and the specs built from the Python
 // examples, for the browser tests. No dependencies: `node tests/server.mjs`.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -23,7 +23,7 @@ function locate(pathname) {
         if (pathname === prefix) return dir;
         if (pathname.startsWith(prefix)) return join(dir, pathname.slice(prefix.length));
     }
-    return join(root, 'python', 'autark', 'static', pathname);
+    return join(root, 'python', 'pyautark', 'static', pathname);
 }
 
 createServer(async (request, response) => {
