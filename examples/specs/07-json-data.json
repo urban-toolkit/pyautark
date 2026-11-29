@@ -1,63 +1,90 @@
 {
-  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "JSON Data Source Example",
-    "description": "Example demonstrating JSON data loading with points visualization"
-  },
-  "workspace": {
-    "name": "json_example",
-    "coordinateFormat": "EPSG:4326"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "json",
-      "name": "events",
-      "geometry": {
-        "type": "latlng",
-        "latitude": "lat",
-        "longitude": "lon",
+      "outputTableName": "events",
+      "jsonObject": [
+        {
+          "id": 1,
+          "name": "Event A",
+          "lat": 40.7128,
+          "lon": -74.006,
+          "attendance": 150
+        },
+        {
+          "id": 2,
+          "name": "Event B",
+          "lat": 40.758,
+          "lon": -73.9855,
+          "attendance": 200
+        },
+        {
+          "id": 3,
+          "name": "Event C",
+          "lat": 40.7489,
+          "lon": -73.968,
+          "attendance": 175
+        },
+        {
+          "id": 4,
+          "name": "Event D",
+          "lat": 40.7614,
+          "lon": -73.9776,
+          "attendance": 225
+        },
+        {
+          "id": 5,
+          "name": "Event E",
+          "lat": 40.7282,
+          "lon": -73.9942,
+          "attendance": 190
+        }
+      ],
+      "geometryColumns": {
+        "latColumnName": "lat",
+        "longColumnName": "lon",
         "coordinateFormat": "EPSG:4326"
-      },
-      "values": [
-        {"id": 1, "name": "Event A", "lat": 40.7128, "lon": -74.0060, "attendance": 150},
-        {"id": 2, "name": "Event B", "lat": 40.7580, "lon": -73.9855, "attendance": 200},
-        {"id": 3, "name": "Event C", "lat": 40.7489, "lon": -73.9680, "attendance": 175},
-        {"id": 4, "name": "Event D", "lat": 40.7614, "lon": -73.9776, "attendance": 225},
-        {"id": 5, "name": "Event E", "lat": 40.7282, "lon": -73.9942, "attendance": 190}
-      ]
+      }
     }
   ],
-  "views": [
+  "plot": [
     {
-      "type": "scatterplot",
-      "name": "scatter",
-      "source": "events",
-      "x": {
-        "field": "id"
-      },
-      "y": {
-        "field": "attendance"
-      },
-      "color": {
-        "field": "name"
-      }
+      "dataRef": "events",
+      "mark": "scatter",
+      "axis": [
+        "id",
+        "attendance"
+      ],
+      "color": "name",
+      "events": [
+        "click"
+      ],
+      "title": "scatter",
+      "id": "events-scatter"
     },
     {
-      "type": "table",
-      "name": "table",
-      "source": "events",
-      "columns": [
-        {"field": "id"},
-        {"field": "name"},
-        {"field": "lat"},
-        {"field": "lon"},
-        {"field": "attendance"}
-      ]
+      "dataRef": "events",
+      "mark": "table",
+      "axis": [
+        "id",
+        "name",
+        "lat",
+        "lon",
+        "attendance"
+      ],
+      "transform": {
+        "preset": "sort",
+        "options": {
+          "column": "id",
+          "direction": "asc"
+        }
+      },
+      "events": [
+        "click"
+      ],
+      "title": "table",
+      "id": "events-table"
     }
-  ],
-  "layout": {
-    "type": "grid",
-    "columns": 1
-  }
+  ]
 }

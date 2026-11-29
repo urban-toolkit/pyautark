@@ -1,0 +1,4221 @@
+{
+  "$id": "https://autarkjs.org/schema/autk-grammar/v1.json",
+  "$ref": "#/definitions/UrbanSpec",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "AggregateFunction": {
+      "description": "How joined rows are combined per feature.",
+      "enum": [
+        "sum",
+        "avg",
+        "count",
+        "min",
+        "max",
+        "weighted",
+        "collect"
+      ],
+      "type": "string"
+    },
+    "BBox": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        }
+      ],
+      "description": "Bounding box https://tools.ietf.org/html/rfc7946#section-5"
+    },
+    "BarPlotSpec": {
+      "description": "A bar chart. A transform, when given, must be `binning-1d`.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least one is required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "const": "bar",
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec%3C%22binning-1d%22%3E"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark"
+      ],
+      "type": "object"
+    },
+    "BoundingBox": {
+      "properties": {
+        "maxLat": {
+          "type": "number"
+        },
+        "maxLon": {
+          "type": "number"
+        },
+        "minLat": {
+          "type": "number"
+        },
+        "minLon": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "minLon",
+        "minLat",
+        "maxLon",
+        "maxLat"
+      ],
+      "type": "object"
+    },
+    "CameraMotionStep": {
+      "description": "One step of a camera tour. `amount` is in the unit of the camera field of the same name: `zoom` levels, each of which halves the eye's distance (zooming out when negative); `pitch` degrees of tilt, away from straight down when positive; `bearing` degrees of heading, clockwise when positive. `roll` turns the view around its line of sight, by `amount` degrees: when positive, the direction at the top of the view turns clockwise, so a roll of a view that looks straight down turns its heading as `bearing` does, and a roll of a tilted view banks it.",
+      "if": {
+        "not": {
+          "properties": {
+            "type": {
+              "const": "pitch"
+            }
+          }
+        }
+      },
+      "properties": {
+        "amount": {
+          "description": "How much the step changes it, in the unit of its `type`.",
+          "type": "number"
+        },
+        "pan": {
+          "description": "With a `pitch` step only: how far the point the view turns around moves during the step, in workspace units, toward the top of the view when positive.",
+          "type": "number"
+        },
+        "seconds": {
+          "description": "How long the step takes, in seconds, greater than 0: the view eases in and out of it.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "description": "What the step changes: `zoom`, `pitch`, `bearing` or `roll`.",
+          "enum": [
+            "zoom",
+            "pitch",
+            "bearing",
+            "roll"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "amount",
+        "seconds"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "pan"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "CameraSpec": {
+      "description": "Where a map looks from. Each field is optional; an omitted field keeps the view that fits the map's layers. Read by the Autark adapter; the deck.gl adapter ignores it.",
+      "properties": {
+        "bearing": {
+          "description": "Compass heading the view faces, in degrees clockwise from north: the map turns around the point it looks at.",
+          "maximum": 360,
+          "minimum": 0,
+          "type": "number"
+        },
+        "center": {
+          "description": "The point the view looks at, as `[longitude, latitude]` in degrees (WGS84). The run puts it in the CRS of the map's workspace, and the eye turns around it as `pitch` and `bearing` say. Without it, the middle of the view that fits the map's layers. Read by the Autark adapter only.",
+          "items": [
+            {
+              "description": "A longitude in degrees (WGS84).",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "longitude",
+              "type": "number"
+            },
+            {
+              "description": "A latitude in degrees (WGS84).",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "latitude",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "motion": {
+          "description": "A camera tour: steps the view takes one after another once the map is drawn, each over its own `seconds`, from the view the other fields set. The run does not wait for it. Read by the Autark adapter only.",
+          "items": {
+            "$ref": "#/definitions/CameraMotionStep"
+          },
+          "type": "array"
+        },
+        "pitch": {
+          "description": "Tilt from straight down, in degrees, less than 90: at 90 the eye would sit on the ground, edge-on to the map's flat layers, and the map could not pan.",
+          "exclusiveMaximum": 90,
+          "minimum": 0,
+          "type": "number"
+        },
+        "zoom": {
+          "description": "Zoom level: the eye sits `10000 / 2^(zoom - 10)` workspace units from the point the map looks at (straight above it without `pitch`), so each step doubles the scale.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "CategoricalColorMapInterpolator": {
+      "description": "A categorical color scheme: a `scheme*` name, one color for each category.",
+      "enum": [
+        "schemeAccent",
+        "schemeDark2",
+        "schemeCategory10",
+        "schemeObservable10",
+        "schemePaired",
+        "schemePastel1",
+        "schemePastel2",
+        "schemeSet1",
+        "schemeSet2",
+        "schemeSet3",
+        "schemeTableau10"
+      ],
+      "type": "string"
+    },
+    "ClustersComputeSpec": {
+      "description": "Cluster ids of touching geometries: rows whose geometries intersect or touch, directly or through other rows, share a cluster. The id, a whole number from 0, is written to `feature.properties.compute.<outputColumnName>`; the first row's cluster is 0, and each other cluster takes the next number in the order of its first row. A row without a geometry, or with an empty one, is in no cluster, and its id is `null`. Runs on the CPU. Read by the Autark adapter only.",
+      "properties": {
+        "dataRef": {
+          "description": "Name of the table whose rows the pass clusters.",
+          "type": "string"
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How the map draws the new table. Defaults to the type of the table it was computed from. Only used with `outputTableName`."
+        },
+        "outputColumnName": {
+          "description": "Column written with each row's cluster id.",
+          "type": "string"
+        },
+        "outputTableName": {
+          "description": "Name of a new table that receives the result, so the source table stays as it is and later passes, maps and plots can read both. Without it, the pass writes into its `dataRef` table.",
+          "type": "string"
+        },
+        "type": {
+          "const": "clusters",
+          "description": "Selects a clusters pass.",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the tables the pass reads and writes."
+        },
+        "writeBack": {
+          "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dataRef",
+        "outputColumnName",
+        "type"
+      ],
+      "type": "object"
+    },
+    "ColorMapInterpolator": {
+      "description": "Color scheme for a colored map layer: `scheme*` names are categorical, `interpolate*` names are sequential or diverging.",
+      "enum": [
+        "schemeAccent",
+        "schemeDark2",
+        "schemeCategory10",
+        "schemeObservable10",
+        "schemePaired",
+        "schemePastel1",
+        "schemePastel2",
+        "schemeSet1",
+        "schemeSet2",
+        "schemeSet3",
+        "schemeTableau10",
+        "interpolateReds",
+        "interpolateBlues",
+        "interpolateGreens",
+        "interpolateGreys",
+        "interpolateOranges",
+        "interpolatePurples",
+        "interpolateTurbo",
+        "interpolateViridis",
+        "interpolateInferno",
+        "interpolateMagma",
+        "interpolatePlasma",
+        "interpolateCividis",
+        "interpolateWarm",
+        "interpolateCool",
+        "interpolateCubehelixDefault",
+        "interpolateBuGn",
+        "interpolateBuPu",
+        "interpolateGnBu",
+        "interpolateOrRd",
+        "interpolatePuBuGn",
+        "interpolatePuBu",
+        "interpolatePuRd",
+        "interpolateRdPu",
+        "interpolateYlGnBu",
+        "interpolateYlGn",
+        "interpolateYlOrBr",
+        "interpolateYlOrRd",
+        "interpolateBrBG",
+        "interpolatePRGn",
+        "interpolatePiYG",
+        "interpolatePuOr",
+        "interpolateRdBu",
+        "interpolateRdGy",
+        "interpolateRdYlBu",
+        "interpolateRdYlGn",
+        "interpolateSpectral"
+      ],
+      "type": "string"
+    },
+    "ComputeSpec": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/GpgpuComputeSpec"
+        },
+        {
+          "$ref": "#/definitions/RenderComputeSpec"
+        },
+        {
+          "$ref": "#/definitions/WindowsComputeSpec"
+        },
+        {
+          "$ref": "#/definitions/ClustersComputeSpec"
+        }
+      ],
+      "description": "One entry of `compute`: a  {@link  GpgpuComputeSpec }  without a `type` or with `type: 'gpgpu'`, a  {@link  RenderComputeSpec }  with `type: 'render'`, a  {@link  WindowsComputeSpec }  with `type: 'windows'`, or a  {@link  ClustersComputeSpec }  with `type: 'clusters'`."
+    },
+    "ContinuousColorMapInterpolator": {
+      "description": "A sequential or diverging color scheme: an `interpolate*` name, a color for each number of a scale.",
+      "enum": [
+        "interpolateReds",
+        "interpolateBlues",
+        "interpolateGreens",
+        "interpolateGreys",
+        "interpolateOranges",
+        "interpolatePurples",
+        "interpolateTurbo",
+        "interpolateViridis",
+        "interpolateInferno",
+        "interpolateMagma",
+        "interpolatePlasma",
+        "interpolateCividis",
+        "interpolateWarm",
+        "interpolateCool",
+        "interpolateCubehelixDefault",
+        "interpolateBuGn",
+        "interpolateBuPu",
+        "interpolateGnBu",
+        "interpolateOrRd",
+        "interpolatePuBuGn",
+        "interpolatePuBu",
+        "interpolatePuRd",
+        "interpolateRdPu",
+        "interpolateYlGnBu",
+        "interpolateYlGn",
+        "interpolateYlOrBr",
+        "interpolateYlOrRd",
+        "interpolateBrBG",
+        "interpolatePRGn",
+        "interpolatePiYG",
+        "interpolatePuOr",
+        "interpolateRdBu",
+        "interpolateRdGy",
+        "interpolateRdYlBu",
+        "interpolateRdYlGn",
+        "interpolateSpectral"
+      ],
+      "type": "string"
+    },
+    "CsvDataSourceSpec": {
+      "description": "Loads a CSV table from exactly one of `csvFileUrl` or `csvObject`.",
+      "else": {
+        "required": [
+          "csvObject"
+        ]
+      },
+      "if": {
+        "required": [
+          "csvFileUrl"
+        ]
+      },
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "csvFileUrl": {
+          "type": "string"
+        },
+        "csvObject": {
+          "description": "Rows as arrays; the first row holds the column names.",
+          "items": {
+            "items": {},
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "delimiter": {
+          "type": "string"
+        },
+        "geometryColumns": {
+          "$ref": "#/definitions/GeometryColumns"
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "csv",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "outputTableName",
+        "type"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "csvObject"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "CustomDataSourceSpec": {
+      "description": "Loads a GeoJSON FeatureCollection from `geojsonFileUrl` or `geojsonObject`. When both are given, the Autark adapter reads the URL.",
+      "if": {
+        "not": {
+          "required": [
+            "geojsonFileUrl"
+          ]
+        }
+      },
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "boundingBox": {
+          "$ref": "#/definitions/BoundingBox"
+        },
+        "coordinateFormat": {
+          "description": "Source coordinate reference system of the input data, expressed as an EPSG string (e.g. `'EPSG:4326'`, `'EPSG:3395'`).\n\nDefaults to `'EPSG:4326'` (WGS84) when omitted, which is the correct value for standards-compliant GeoJSON. Only set this when the source data deviates from RFC 7946.",
+          "type": "string"
+        },
+        "geojsonFileUrl": {
+          "type": "string"
+        },
+        "geojsonObject": {
+          "$ref": "#/definitions/InlineFeatureCollection",
+          "description": "GeoJSON FeatureCollection to load directly.\n\nPer RFC 7946, GeoJSON coordinates MUST be in WGS84 (EPSG:4326) longitude/latitude. This is the default assumption when `coordinateFormat` is omitted.\n\nIf your FeatureCollection is in a different CRS (e.g. a projected system such as EPSG:3395), you MUST set `coordinateFormat` explicitly to match the actual CRS of the input data. Omitting `coordinateFormat` when the data is not in EPSG:4326 will cause the spatial transform to produce invalid geometry."
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How the map draws the layer. When omitted, autk-db reads it from the first feature's geometry. Set it to draw lines as `polylines` or polygons as a `buildings` layer, for example. Read by the Autark adapter only."
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "geojson",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "outputTableName",
+        "type"
+      ],
+      "then": {
+        "required": [
+          "geojsonObject"
+        ]
+      },
+      "type": "object"
+    },
+    "DataSourceSpec": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "osm",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/OsmDataSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "csv",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CsvDataSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "json",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/JsonDataSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "geojson",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CustomDataSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "geotiff",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/GeoTiffDataSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "heatmap",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/HeatmapSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "join",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/JoinSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sql",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/SqlSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "update",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/UpdateSourceSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "drop",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/DropSourceSpec"
+          }
+        }
+      ],
+      "description": "One entry of `data`. The `type` field selects which fields apply.",
+      "properties": {
+        "type": {
+          "enum": [
+            "osm",
+            "csv",
+            "json",
+            "geojson",
+            "geotiff",
+            "heatmap",
+            "join",
+            "sql",
+            "update",
+            "drop"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "DropSourceSpec": {
+      "description": "Drops a table, so the sources, compute passes, maps and plots after it no longer find it, and `AutkGrammar.data` no longer lists it. Read by the Autark adapter only.",
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the drop after the compute passes."
+        },
+        "dataRef": {
+          "description": "The table to drop.",
+          "type": "string"
+        },
+        "type": {
+          "const": "drop",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the table."
+        }
+      },
+      "required": [
+        "type",
+        "dataRef"
+      ],
+      "type": "object"
+    },
+    "FromFeatureDirective": {
+      "description": "Reads a uniform's value from a feature of a loaded table instead of writing it inline.",
+      "properties": {
+        "cols": {
+          "description": "Matrix column count, for entries in `uniformMatrices`.",
+          "type": "number"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Value used when `path` does not resolve. Without it the entry is dropped."
+        },
+        "fromFeature": {
+          "properties": {
+            "index": {
+              "description": "Feature index to read. Defaults to 0.",
+              "type": "number"
+            },
+            "iterate": {
+              "description": "Iterate over every feature of `layer`. `all` runs the shader once per feature and sums the outputs. `batched` packs every feature's value into a uniform array named after this entry (matrix entries become each feature's bounding box as four corners), adds a `num_features` uniform, and runs the shader once. When an entry reads the geometry (a path that starts with `geometry.`), each polygon of a MultiPolygon or a GeometryCollection packs as a feature of its own, with its part's properties, and `num_features` counts the polygons.",
+              "enum": [
+                "all",
+                "batched"
+              ],
+              "type": "string"
+            },
+            "layer": {
+              "description": "Table to read from. The Autark adapter reads it as an earlier compute pass wrote it; else, when a GeoJSON source loaded it with its coordinates in its workspace's CRS, as the source gave its features, each building part with its own outline; else as autk-db keeps it, a buildings table's geometry inside a GeometryCollection.",
+              "type": "string"
+            },
+            "path": {
+              "description": "Dot path from the feature root, for example `properties.height` or `geometry.coordinates.0`.",
+              "type": "string"
+            },
+            "required": {
+              "description": "With `iterate: 'batched'`, drop features whose `path` does not resolve to a finite value.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "layer",
+            "path"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "fromFeature"
+      ],
+      "type": "object"
+    },
+    "GeoJsonProperties": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "GeoTiffDataSourceSpec": {
+      "description": "Loads a GeoTIFF raster from `geotiffFileUrl` as a raster table: one feature, with one band per value. Read by the Autark adapter only.",
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "coordinateFormat": {
+          "description": "CRS of the file, as an EPSG string. Defaults to `'EPSG:4326'`.",
+          "type": "string"
+        },
+        "geotiffFileUrl": {
+          "description": "URL of the GeoTIFF file, relative to the page or absolute, which autk-db fetches. The file's first image is read: each of its bands becomes a band of the table (`band_1`, `band_2`, ...), where the file's no-data value reads as no value. A rotated or sheared grid is refused.",
+          "type": "string"
+        },
+        "maxRasterCells": {
+          "description": "Most cells to decode; a larger raster is downsampled to fit. Defaults to 1 000 000.",
+          "type": "number"
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "resampleMethod": {
+          "description": "How a larger raster is downsampled. Defaults to `'bilinear'`.",
+          "enum": [
+            "nearest",
+            "bilinear"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "geotiff",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "geotiffFileUrl",
+        "outputTableName",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Geometry": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Point"
+        },
+        {
+          "$ref": "#/definitions/MultiPoint"
+        },
+        {
+          "$ref": "#/definitions/LineString"
+        },
+        {
+          "$ref": "#/definitions/MultiLineString"
+        },
+        {
+          "$ref": "#/definitions/Polygon"
+        },
+        {
+          "$ref": "#/definitions/MultiPolygon"
+        },
+        {
+          "$ref": "#/definitions/GeometryCollection"
+        }
+      ],
+      "description": "Geometry object. https://tools.ietf.org/html/rfc7946#section-3"
+    },
+    "GeometryCollection": {
+      "description": "Geometry Collection https://tools.ietf.org/html/rfc7946#section-3.1.8",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "geometries": {
+          "items": {
+            "$ref": "#/definitions/Geometry"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "GeometryCollection",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "geometries",
+        "type"
+      ],
+      "type": "object"
+    },
+    "GeometryColumns": {
+      "anyOf": [
+        {
+          "const": true,
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/LatLongGeometryColumns"
+        },
+        {
+          "$ref": "#/definitions/WktGeometryColumns"
+        }
+      ],
+      "description": "How rows become features: `true` reads the `Latitude` and `Longitude` columns, or name the columns."
+    },
+    "GpgpuComputeSpec": {
+      "anyOf": [
+        {
+          "properties": {
+            "attributeArrays": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "attributeMatrices": {
+              "additionalProperties": {
+                "properties": {
+                  "cols": {
+                    "type": "number"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "const": "auto",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "rows",
+                  "cols"
+                ],
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "attributes": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Maps WGSL variable names to feature property paths.",
+              "type": "object"
+            },
+            "dataRef": {
+              "description": "Name of the table the shader runs over, one invocation per feature.",
+              "type": "string"
+            },
+            "layerType": {
+              "$ref": "#/definitions/LayerType",
+              "description": "How the map draws the new table. Defaults to the type of the table it was computed from. Only used with `outputTableName`."
+            },
+            "outputColumnName": {
+              "description": "Column written when the shader returns one value.",
+              "type": "string"
+            },
+            "outputColumns": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "outputTableName": {
+              "description": "Name of a new table that receives the result, so the source table stays as it is and later passes, maps and plots can read both. Without it, the pass writes into its `dataRef` table.",
+              "type": "string"
+            },
+            "type": {
+              "const": "gpgpu",
+              "description": "`gpgpu` is the default, so existing specifications need not set it.",
+              "type": "string"
+            },
+            "uniformArrays": {
+              "additionalProperties": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "uniformMatrices": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "cols": {
+                        "type": "number"
+                      },
+                      "data": {
+                        "items": {
+                          "items": {
+                            "type": "number"
+                          },
+                          "type": "array"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "data",
+                      "cols"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "$ref": "#/definitions/FromFeatureDirective"
+                  }
+                ]
+              },
+              "description": "Matrix constants shared by every invocation, written inline or read from a feature.",
+              "type": "object"
+            },
+            "uniforms": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/definitions/FromFeatureDirective"
+                  }
+                ]
+              },
+              "description": "Scalar constants shared by every invocation, written inline or read from a feature.",
+              "type": "object"
+            },
+            "wgslFunction": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ],
+              "description": "WGSL body of the compute function. An array is joined with newlines, which keeps long shaders readable in JSON."
+            },
+            "workspace": {
+              "$ref": "#/definitions/WorkspaceName",
+              "description": "Workspace of the tables the pass reads and writes."
+            },
+            "writeBack": {
+              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "attributes",
+            "dataRef",
+            "outputColumnName",
+            "wgslFunction"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "attributeArrays": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "attributeMatrices": {
+              "additionalProperties": {
+                "properties": {
+                  "cols": {
+                    "type": "number"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "const": "auto",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "rows",
+                  "cols"
+                ],
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "attributes": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Maps WGSL variable names to feature property paths.",
+              "type": "object"
+            },
+            "dataRef": {
+              "description": "Name of the table the shader runs over, one invocation per feature.",
+              "type": "string"
+            },
+            "layerType": {
+              "$ref": "#/definitions/LayerType",
+              "description": "How the map draws the new table. Defaults to the type of the table it was computed from. Only used with `outputTableName`."
+            },
+            "outputColumnName": {
+              "type": "string"
+            },
+            "outputColumns": {
+              "description": "Columns written when the shader returns several values, in order.",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "outputTableName": {
+              "description": "Name of a new table that receives the result, so the source table stays as it is and later passes, maps and plots can read both. Without it, the pass writes into its `dataRef` table.",
+              "type": "string"
+            },
+            "type": {
+              "const": "gpgpu",
+              "description": "`gpgpu` is the default, so existing specifications need not set it.",
+              "type": "string"
+            },
+            "uniformArrays": {
+              "additionalProperties": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "uniformMatrices": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "cols": {
+                        "type": "number"
+                      },
+                      "data": {
+                        "items": {
+                          "items": {
+                            "type": "number"
+                          },
+                          "type": "array"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "data",
+                      "cols"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "$ref": "#/definitions/FromFeatureDirective"
+                  }
+                ]
+              },
+              "description": "Matrix constants shared by every invocation, written inline or read from a feature.",
+              "type": "object"
+            },
+            "uniforms": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/definitions/FromFeatureDirective"
+                  }
+                ]
+              },
+              "description": "Scalar constants shared by every invocation, written inline or read from a feature.",
+              "type": "object"
+            },
+            "wgslFunction": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ],
+              "description": "WGSL body of the compute function. An array is joined with newlines, which keeps long shaders readable in JSON."
+            },
+            "workspace": {
+              "$ref": "#/definitions/WorkspaceName",
+              "description": "Workspace of the tables the pass reads and writes."
+            },
+            "writeBack": {
+              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "attributes",
+            "dataRef",
+            "outputColumns",
+            "wgslFunction"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A GPGPU compute pass over a table. Results are written to `feature.properties.compute.<column>`. It needs `outputColumnName` for a single result or `outputColumns` for several."
+    },
+    "HeatmapAggregateFunction": {
+      "description": "How the rows near a heatmap cell are combined into its value: any aggregate function but `collect`, which lists the rows, while a cell holds one value.",
+      "enum": [
+        "sum",
+        "avg",
+        "count",
+        "min",
+        "max",
+        "weighted"
+      ],
+      "type": "string"
+    },
+    "HeatmapSourceSpec": {
+      "description": "Aggregates a table onto a regular grid, producing a raster heatmap table.",
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "grid": {
+          "description": "Grid resolution.",
+          "properties": {
+            "columns": {
+              "type": "number"
+            },
+            "rows": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "rows",
+            "columns"
+          ],
+          "type": "object"
+        },
+        "groupBy": {
+          "description": "Aggregate the rows near each cell, one raster band per entry. Without it, one band counts the rows near each cell.",
+          "items": {
+            "properties": {
+              "aggregateFn": {
+                "$ref": "#/definitions/HeatmapAggregateFunction",
+                "description": "How the rows combine into the cell's value: any aggregate but `collect`, which lists rows, while a cell holds one value. An entry without it is refused, as nothing would combine the rows."
+              },
+              "column": {
+                "type": "string"
+              },
+              "normalize": {
+                "description": "Rescale the band's values from 0 to 1 across the grid's cells. It needs an autk-db with urban-toolkit/autark#132, which also adds `_norm` to the band's label; autk-db 4.1.1 builds the band from the values as they are.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "column"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "joinDataRef": {
+          "description": "Table whose rows are aggregated onto the grid.",
+          "type": "string"
+        },
+        "near": {
+          "description": "Which rows count toward a grid cell: those within `distance` of the cell's center.",
+          "properties": {
+            "distance": {
+              "description": "Radius around each cell's center, in workspace units.",
+              "type": "number"
+            },
+            "useCentroid": {
+              "description": "Measure from the cell's center to each row's centroid, the default. With `false`, measure to the nearest point of the row's geometry, so a long road counts in every cell within `distance` of any part of it.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "distance"
+          ],
+          "type": "object"
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "heatmap",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "grid",
+        "joinDataRef",
+        "near",
+        "outputTableName",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HeatmatrixPlotSpec": {
+      "description": "A heat matrix over a `binning-2d` transform, which it requires.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least one is required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "const": "heatmatrix",
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec%3C%22binning-2d%22%3E"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark",
+        "transform"
+      ],
+      "type": "object"
+    },
+    "HexColor": {
+      "description": "A color as `#rrggbb`.",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "type": "string"
+    },
+    "InlineFeature": {
+      "description": "A GeoJSON feature as the loader accepts it: `geometry` may be null and `properties` may be omitted.",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox"
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Geometry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "properties": {
+          "$ref": "#/definitions/GeoJsonProperties"
+        },
+        "type": {
+          "const": "Feature",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "geometry"
+      ],
+      "type": "object"
+    },
+    "InlineFeatureCollection": {
+      "description": "A GeoJSON FeatureCollection with at least one feature.",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/definitions/InlineFeature"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "type": {
+          "const": "FeatureCollection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "features"
+      ],
+      "type": "object"
+    },
+    "JoinSourceSpec": {
+      "description": "Spatially joins one table onto another. The result replaces the root table.",
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the join after the compute passes."
+        },
+        "dataRef": {
+          "description": "Table that receives the joined columns.",
+          "type": "string"
+        },
+        "groupBy": {
+          "description": "Aggregate the joined rows per root feature.",
+          "items": {
+            "properties": {
+              "aggregateFn": {
+                "$ref": "#/definitions/AggregateFunction"
+              },
+              "column": {
+                "type": "string"
+              },
+              "normalize": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "column"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "joinDataRef": {
+          "description": "Table whose rows are joined onto the root table.",
+          "type": "string"
+        },
+        "near": {
+          "description": "Join the rows within `distance` of each root feature instead of the rows that intersect it.",
+          "properties": {
+            "distance": {
+              "description": "Greatest distance from a root feature to a row it receives, in workspace units.",
+              "type": "number"
+            },
+            "useCentroid": {
+              "description": "Measure from the root feature's centroid to the row's centroid, the default. With `false`, measure between the geometries themselves, from their nearest points, so features that touch are 0 apart.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "distance"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "join",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the two tables."
+        }
+      },
+      "required": [
+        "type",
+        "dataRef",
+        "joinDataRef"
+      ],
+      "type": "object"
+    },
+    "JsonDataSourceSpec": {
+      "description": "Loads a JSON table from exactly one of `jsonFileUrl` or `jsonObject`.",
+      "else": {
+        "required": [
+          "jsonObject"
+        ]
+      },
+      "if": {
+        "required": [
+          "jsonFileUrl"
+        ]
+      },
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "geometryColumns": {
+          "$ref": "#/definitions/GeometryColumns"
+        },
+        "jsonFileUrl": {
+          "type": "string"
+        },
+        "jsonObject": {
+          "items": {},
+          "type": "array"
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "json",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "outputTableName",
+        "type"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "jsonObject"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "LatLongGeometryColumns": {
+      "description": "Point geometry from two columns holding latitude and longitude.",
+      "properties": {
+        "coordinateFormat": {
+          "description": "CRS of the coordinates, as an EPSG string. Defaults to `'EPSG:4326'`.",
+          "type": "string"
+        },
+        "latColumnName": {
+          "type": "string"
+        },
+        "longColumnName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "latColumnName",
+        "longColumnName"
+      ],
+      "type": "object"
+    },
+    "LayerType": {
+      "description": "OSM layer a data source can split out, or a generic geometry layer.",
+      "enum": [
+        "surface",
+        "water",
+        "parks",
+        "roads",
+        "buildings",
+        "points",
+        "polygons",
+        "polylines",
+        "raster"
+      ],
+      "type": "string"
+    },
+    "LayoutSpec": {
+      "description": "How the maps and plots of a specification are arranged on the page.\n\nThe engine does not read it: the host that creates the map canvases and the plot elements does, through `arrangeViews`, which gives each view its pane.",
+      "properties": {
+        "columns": {
+          "description": "Number of columns of a `grid`, a whole number. Defaults to 2.",
+          "minimum": 1,
+          "multipleOf": 1,
+          "type": "number"
+        },
+        "gap": {
+          "description": "Space between views, in pixels. Defaults to 0.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "description": "`vertical` stacks the views, `horizontal` puts them side by side, `grid` fills `columns` columns. Defaults to `vertical`.",
+          "enum": [
+            "vertical",
+            "horizontal",
+            "grid"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "LinePlotSpec": {
+      "description": "A line chart over a `reduce-series` or `binning-events` transform, which it requires.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least one is required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "enum": [
+            "line",
+            "linechart"
+          ],
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec%3C(%22reduce-series%22%7C%22binning-events%22)%3E"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark",
+        "transform"
+      ],
+      "type": "object"
+    },
+    "LineString": {
+      "description": "LineString geometry object. https://tools.ietf.org/html/rfc7946#section-3.1.4",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "items": {
+            "$ref": "#/definitions/Position"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "LineString",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "LinkSpec": {
+      "description": "Links a plot to a layer of a map: selecting in the plot highlights the same features on the layer, and picking on the layer selects them in the plot. Read by the Autark adapter; the deck.gl adapter ignores it.",
+      "properties": {
+        "layer": {
+          "description": "Layer of the target map, by its `title`, else its `dataRef`. Defaults to the layer that draws the plot's `dataRef`.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "description": "`id` of the plot, or its `dataRef` when it has no id.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "description": "`id` of the map that highlights.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "type": "object"
+    },
+    "MapLayerSpec": {
+      "description": "One layer drawn by a map.",
+      "if": {
+        "type": "object"
+      },
+      "properties": {
+        "buildingsZeroHeight": {
+          "description": "Draw the parts of a buildings layer that have no height, each with a random height of 3 to 7 floors of 3.4 m (10.2 to 23.8 m), rather than leave them out: autk-map's `buildingsZeroHeight`. A part has no height when it has none of `height`, `building:height`, `levels` and `building:levels`; a part with one of them whose height is not above its minimum, such as `0`, is still left out. The heights change at each run. Read by the Autark adapter for buildings layers; other layers and the deck.gl adapter ignore it.",
+          "type": "boolean"
+        },
+        "catchAllCategory": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the layer, as `#rrggbb`. A layer with a color is drawn in it rather than by its `getFnv` value, unless `isColorMap` is `true`. Raster layers are always colored by value. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapCenter": {
+          "description": "Value at the middle of a raster layer's color scale, so a diverging scheme's middle color marks it. With `colorMapRange`, the scale runs from the range's low through this value to its high (a sequential scheme keeps only the ends); without it, from this value less the farthest value's distance to it, to this value plus that distance. Read by the Autark adapter for raster layers; other layers and the deck.gl adapter ignore it.",
+          "type": "number"
+        },
+        "colorMapDomain": {
+          "description": "Allowed category values; anything else is drawn as the catch-all category. Only used when `getFnvType` is `categorical`. Not with `colorMapRange`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ColorMapInterpolator",
+          "description": "Color scheme used when `isColorMap` is set."
+        },
+        "colorMapLabels": {
+          "description": "Legend labels. Neither adapter reads it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapRange": {
+          "description": "Ends of the layer's color scale, as `[low, high]` with low less than high. The layer is colored over this range instead of its own lowest and highest values, so layers that set the same range color the same value alike, in one map or in maps side by side. On a raster layer, `colorMapCenter` and `colorMapReverse` apply within it, and a `transferFunction` still sets opacity from the layer's own values. A categorical scheme ignores it, and it cannot be set with `colorMapDomain`. Read by the Autark adapter for raster and vector layers; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "colorMapReverse": {
+          "description": "Run a raster layer's color scale from its highest value to its lowest, so the scheme's first color marks the highest value; with `colorMapRange`, from the range's high to its low. Read by the Autark adapter for raster layers; other layers and the deck.gl adapter ignore it.",
+          "type": "boolean"
+        },
+        "dataRef": {
+          "description": "Name of the table to draw, as produced by a data source or a compute pass.",
+          "type": "string"
+        },
+        "defaultFnv": {
+          "description": "Value used for features where `getFnv` resolves to nothing. Read by the deck.gl adapter; the Autark adapter ignores it.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "getFnv": {
+          "description": "Dot path to the thematic value, relative to `feature.properties` (for example `tags.highway` or `compute.result`). On a raster layer, the band to draw, by its id (`band_1`, ...) or its label (`count.noise` for a heatmap band labeled `count_noise`), the first band without it; on a raster of several bands, one that names none of them is refused.",
+          "type": "string"
+        },
+        "getFnvType": {
+          "description": "`categorical` reads the value as a string for discrete palettes; `quantitative` reads it as a number for continuous scales. Read by the deck.gl adapter; the Autark adapter ignores it.",
+          "enum": [
+            "categorical",
+            "quantitative"
+          ],
+          "type": "string"
+        },
+        "isColorMap": {
+          "description": "Color the layer by the value read with `getFnv`.",
+          "type": "boolean"
+        },
+        "isPick": {
+          "description": "Allow picking features on this layer. autk-map lets one layer of a map pick: the last layer that sets it, unless a link or a plot's `mapRef` makes another layer of the map pick.",
+          "type": "boolean"
+        },
+        "isSkip": {
+          "description": "Load the layer without drawing it.",
+          "type": "boolean"
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How the map draws the layer's table, in place of the table's own type, among the types of its kind of geometry: a table of polygons as `polygons`, `surface`, `parks`, `water` or `buildings` (raised by its heights), a table of lines as `polylines` or `roads`, a table of points as `points`, and a raster as `raster`. autk-map draws surface, parks, water and roads layers below the others, in that order, whatever the order of `layerRefs`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "legend": {
+          "description": "Show this layer's color scale in the map's legend, which otherwise shows the last layer whose colors autk-map set, about the last layer colored by value. One layer of a map at most; a layer colored by value, or a raster, whose legend it shows; and a map that shows its controls. The layers pick as their `isPick` says. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "type": "boolean"
+        },
+        "normalization": {
+          "description": "How values are rescaled before coloring.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "opacity": {
+          "description": "Layer opacity, from 0 to 1.",
+          "type": "number"
+        },
+        "osmElements": {
+          "description": "Draw an OpenStreetMap layer table as one feature per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` as its properties (and `building_id` in a buildings table, whose parts are elements of their own), rather than one feature per row. A compute pass that changes the table in place leaves its elements as they were: they are drawn without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are drawn row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "pickedComps": {
+          "description": "Features drawn as picked from the start, in the map's highlight color, as if the user had picked them: their positions among the features the layer draws, as `map:picking` events give them. autk-map draws picked features only on the layer of a map that picks, so the layer sets `isPick: true`, and no later layer of its map sets it, nor does a link or a plot's `mapRef` make another layer of its map pick. The plots linked to the layer select the same rows. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "pointSize": {
+          "description": "Radius of each point of a points layer, in meters on the ground. The Autark adapter converts it to the workspace's planar units at the middle of the layer's extent, where World Mercator, the default, stretches a meter by about 1.34 at Chicago, and passes it as autk-map's `pointSize`. Without it, autk-map's radius of 64 planar units applies. Other layers and the deck.gl adapter ignore it.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a pick on this layer selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `map:picking` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "skippedComps": {
+          "description": "Features the layer hides, by their positions among the features it draws, as `map:picking` events give them. A hidden feature of a polygons or buildings layer can still be picked with autk-map 4.1.1. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "stroke": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HexColor"
+            },
+            {
+              "const": false,
+              "type": "boolean"
+            }
+          ],
+          "description": "Outline of a polygon layer: its color, as `#rrggbb`, or `false` to draw no outline. Read by the Autark adapter, which outlines polygon layers only; the deck.gl adapter ignores it."
+        },
+        "title": {
+          "description": "Name of the layer, shown as its legend's title. It becomes the layer's id in the map, so two layers of one map cannot have the same title, and a title cannot be another layer's `dataRef` in that map. Without it, the layer's id is its `dataRef`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "transferFunction": {
+          "$ref": "#/definitions/RasterTransferFunction",
+          "description": "How opaque a raster layer's cells are by value, as autk-map's transfer function: for example `{ opacityMin: 1, opacityMax: 1 }` draws every cell with a value fully opaque. Read by the Autark adapter for raster layers; other layers and the deck.gl adapter ignore it."
+        },
+        "width": {
+          "description": "Width of the lines of a polylines or roads layer, in the map's planar units (about meters). It replaces the widths a roads layer gives each kind of road. Not with `widthBy`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "widthBy": {
+          "description": "Dot path to the width of each line of a roads layer, relative to `feature.properties`, in the map's planar units (about meters), as `width` gives every line one: autk-map's widths by feature. A line without a positive number there keeps the width of its kind of road. autk-map draws every line of a polylines layer at one width, so a table of lines takes it drawn as roads, with `layerType: 'roads'`. Not with `width`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataRef"
+      ],
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "colorMapRange"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "colorMapDomain"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "pickedComps"
+              ]
+            },
+            "then": {
+              "not": {
+                "properties": {
+                  "isPick": {
+                    "const": false
+                  }
+                }
+              },
+              "required": [
+                "isPick"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "widthBy"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "width"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "type": "object"
+    },
+    "MapSpec": {
+      "description": "A map view.",
+      "properties": {
+        "camera": {
+          "$ref": "#/definitions/CameraSpec",
+          "description": "Where the map looks from."
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "The color of the features the map draws as picked, by the user, a layer's `pickedComps`, a link or a call such as `highlightOnMap`, `#rrggbb`. Each map has its own; autk-map's is `#5dade2`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the map, which a link in `links` uses as its `target`. Unique among the ids of the maps and plots.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "invalidValueColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "The color of the features of a layer colored by value whose value autk-map cannot color: one without a value, or with one that is not on the layer's scale, `#rrggbb`. Each map has its own; autk-map's is `#ffffff`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "layerRefs": {
+          "description": "Layers to draw, bottom first. Each names a table with `dataRef`.",
+          "items": {
+            "$ref": "#/definitions/MapLayerSpec"
+          },
+          "type": "array"
+        },
+        "showUi": {
+          "description": "Whether autk-map shows its floating controls on the map: the menu of its layers and the legend. `false` hides them, and the \"made with autark\" credit stays. Defaults to `true`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "type": "boolean"
+        },
+        "style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/MapStyleColors"
+            }
+          ],
+          "description": "Map style: the name of one of autk-map's styles, such as `apple`, its default, or `light` (a name autk-map does not know draws in `apple`), or the colors of a style of the spec's own. A layer with a `color` is drawn in it instead, and a layer colored by value in its scheme. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "terrain": {
+          "$ref": "#/definitions/TerrainSpec",
+          "description": "A 3D ground from an elevation raster: autk-map raises the ground the raster covers to its heights, drapes the map's flat layers over it, stands its buildings on it, and fits the view to it, from which `camera` moves. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the map reads its layers' tables from."
+        }
+      },
+      "required": [
+        "layerRefs"
+      ],
+      "type": "object"
+    },
+    "MapStyleColors": {
+      "description": "The colors of a map style of the spec's own, each `#rrggbb`: the background, and the color of each kind of layer drawn in one color. autk-map takes a style only whole, so each of the nine is given. Read by the Autark adapter; the deck.gl adapter ignores it.",
+      "properties": {
+        "background": {
+          "$ref": "#/definitions/HexColor",
+          "description": "The map's background, where no layer is drawn."
+        },
+        "buildings": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Buildings layers."
+        },
+        "parks": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Parks layers."
+        },
+        "points": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Points layers."
+        },
+        "polygons": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Polygons layers."
+        },
+        "polylines": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Polylines layers."
+        },
+        "roads": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Roads layers."
+        },
+        "surface": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Surface layers: the ground of an area."
+        },
+        "water": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Water layers."
+        }
+      },
+      "required": [
+        "background",
+        "surface",
+        "parks",
+        "water",
+        "roads",
+        "buildings",
+        "points",
+        "polylines",
+        "polygons"
+      ],
+      "type": "object"
+    },
+    "MultiLineString": {
+      "description": "MultiLineString geometry object. https://tools.ietf.org/html/rfc7946#section-3.1.5",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "items": {
+            "items": {
+              "$ref": "#/definitions/Position"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "MultiLineString",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "MultiPoint": {
+      "description": "MultiPoint geometry object.  https://tools.ietf.org/html/rfc7946#section-3.1.3",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "items": {
+            "$ref": "#/definitions/Position"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "MultiPoint",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "MultiPolygon": {
+      "description": "MultiPolygon geometry object. https://tools.ietf.org/html/rfc7946#section-3.1.7",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "items": {
+            "items": {
+              "items": {
+                "$ref": "#/definitions/Position"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "MultiPolygon",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "NormalizationMode": {
+      "description": "How values are rescaled before coloring.",
+      "enum": [
+        "minMax",
+        "percentile"
+      ],
+      "type": "string"
+    },
+    "OsmBoundingBoxArea": {
+      "description": "An area given as a box instead of boundary names. The box is the whole area: no boundary is read.",
+      "properties": {
+        "areas": {
+          "description": "Not with `bbox`.",
+          "not": {}
+        },
+        "bbox": {
+          "description": "The box as `[west, south, east, north]` in degrees (WGS84), with west less than east and south less than north. A box across the antimeridian is not supported. The Autark adapter cuts each layer to the box, but keeps or drops each building whole.",
+          "items": [
+            {
+              "description": "A longitude in degrees (WGS84).",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "west",
+              "type": "number"
+            },
+            {
+              "description": "A latitude in degrees (WGS84).",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "south",
+              "type": "number"
+            },
+            {
+              "description": "A longitude in degrees (WGS84).",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "east",
+              "type": "number"
+            },
+            {
+              "description": "A latitude in degrees (WGS84).",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "north",
+              "type": "number"
+            }
+          ],
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "geocodeArea": {
+          "description": "Not with `bbox`.",
+          "not": {}
+        }
+      },
+      "required": [
+        "bbox"
+      ],
+      "type": "object"
+    },
+    "OsmDataSourceSpec": {
+      "description": "Loads OpenStreetMap data for a named area or a box, from Overpass or from a PBF extract.",
+      "if": {
+        "required": [
+          "pbfFileUrl"
+        ]
+      },
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "autoLoadLayers": {
+          "description": "Split the raw OSM table into one table per layer, named `<outputTableName>_<layer>`.",
+          "properties": {
+            "coordinateFormat": {
+              "description": "CRS of the OpenStreetMap data's coordinates, as an EPSG string. Defaults to `'EPSG:4326'`, the degrees the Overpass API and OpenStreetMap's extracts give. The layers and the tag sets are read in it. Read by the Autark adapter only.",
+              "type": "string"
+            },
+            "dropOsmTable": {
+              "description": "Currently ignored by both adapters.",
+              "type": "boolean"
+            },
+            "layers": {
+              "items": {
+                "$ref": "#/definitions/LayerType"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "layers"
+          ],
+          "type": "object"
+        },
+        "forceRefresh": {
+          "description": "Query the Overpass API again rather than read the answer the browser cached for this area, its layers and its tag sets, which autk-db keeps for 24 hours. A source with `pbfFileUrl` reads its file each time and ignores it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "pbfFileUrl": {
+          "description": "URL of a local or remote `.osm.pbf` extract to read instead of querying Overpass.",
+          "type": "string"
+        },
+        "queryArea": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OsmNamedArea"
+            },
+            {
+              "$ref": "#/definitions/OsmBoundingBoxArea"
+            }
+          ],
+          "description": "Area to load: sub-areas inside a geocoded region (`geocodeArea` with `areas`), or a box (`bbox`), not both."
+        },
+        "tagSets": {
+          "description": "Features chosen by their tags, each set as a table of its own, `<outputTableName>_<name>_<type>`, cut to the area. A set that matches no feature in the area makes no table. Read from the Overpass API only: a source with `pbfFileUrl` cannot take them. Read by the Autark adapter only.",
+          "items": {
+            "$ref": "#/definitions/OsmTagSet"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "type": {
+          "const": "osm",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "outputTableName",
+        "queryArea",
+        "type"
+      ],
+      "then": {
+        "not": {
+          "properties": {
+            "tagSets": {
+              "minItems": 1
+            }
+          },
+          "required": [
+            "tagSets"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "OsmNamedArea": {
+      "description": "An area named by OpenStreetMap boundaries: sub-areas inside a geocoded region.",
+      "properties": {
+        "areas": {
+          "description": "Sub-areas inside the region, for example neighborhood names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "bbox": {
+          "description": "Not with `geocodeArea` and `areas`.",
+          "not": {}
+        },
+        "geocodeArea": {
+          "description": "Region to geocode, for example a city name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "geocodeArea",
+        "areas"
+      ],
+      "type": "object"
+    },
+    "OsmTagFilter": {
+      "description": "An OpenStreetMap tag a tag set matches: the tag `key` with the value `value`, or with any value when `value` is omitted.",
+      "properties": {
+        "key": {
+          "description": "The tag's key, such as `amenity` or `addr:street`: letters, digits, `_`, `:`, `.` and `-`, starting with a letter or a digit.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_:.-]{0,254}$",
+          "type": "string"
+        },
+        "value": {
+          "description": "The tag's value, such as `cafe`. Without it, the key with any value matches.",
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "OsmTagSet": {
+      "description": "OpenStreetMap features chosen by their tags, as one table of one geometry type.",
+      "properties": {
+        "name": {
+          "description": "Names the set's table, `<outputTableName>_<name>_<type>`: a lowercase letter, then up to 31 lowercase letters, digits or `_`. No two sets of a source share a name.",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "tags": {
+          "description": "The tags a feature is chosen by: it is in the set when it has any one of them.",
+          "items": {
+            "$ref": "#/definitions/OsmTagFilter"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "type": "array"
+        },
+        "type": {
+          "description": "The geometry the table holds: `points`, the tagged nodes; `polylines`, the open ways and the ways tagged as lines (`highway`, `barrier`, `railway`, `waterway`, or `area=no`); `polygons`, the other closed ways and the multipolygon relations.",
+          "enum": [
+            "points",
+            "polylines",
+            "polygons"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "tags"
+      ],
+      "type": "object"
+    },
+    "ParallelCoordinatesPlotSpec": {
+      "description": "Parallel coordinates over the plotted columns.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least one is required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "const": "parallel-coordinates",
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark"
+      ],
+      "type": "object"
+    },
+    "PlotEvent": {
+      "description": "Interaction a plot emits.",
+      "enum": [
+        "click",
+        "brush",
+        "brushY",
+        "brushX"
+      ],
+      "type": "string"
+    },
+    "PlotSpec": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "scatter",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/ScatterPlotSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "bar",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/BarPlotSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "enum": [
+                  "line",
+                  "linechart"
+                ],
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/LinePlotSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "parallel-coordinates",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/ParallelCoordinatesPlotSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "table",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/TablePlotSpec"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "heatmatrix",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/HeatmatrixPlotSpec"
+          }
+        }
+      ],
+      "description": "A plot view. The `mark` field selects which transforms apply.",
+      "if": {
+        "required": [
+          "colorMapRange"
+        ]
+      },
+      "properties": {
+        "mark": {
+          "enum": [
+            "scatter",
+            "bar",
+            "line",
+            "linechart",
+            "parallel-coordinates",
+            "table",
+            "heatmatrix"
+          ]
+        }
+      },
+      "required": [
+        "mark"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "colorMapDomain"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "PlotTransformPreset": {
+      "description": "Transform presets a plot accepts.",
+      "enum": [
+        "binning-1d",
+        "binning-2d",
+        "binning-events",
+        "reduce-series",
+        "sort"
+      ],
+      "type": "string"
+    },
+    "PlotTransformSpec": {
+      "description": "Reshapes the table before plotting.",
+      "properties": {
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "preset": {
+          "$ref": "#/definitions/PlotTransformPreset"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "PlotTransformSpec<\"binning-1d\">": {
+      "description": "Reshapes the table before plotting.",
+      "properties": {
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "preset": {
+          "const": "binning-1d",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "PlotTransformSpec<\"binning-2d\">": {
+      "description": "Reshapes the table before plotting.",
+      "properties": {
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "preset": {
+          "const": "binning-2d",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "PlotTransformSpec<\"sort\">": {
+      "description": "Reshapes the table before plotting.",
+      "properties": {
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "preset": {
+          "const": "sort",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "PlotTransformSpec<(\"reduce-series\"|\"binning-events\")>": {
+      "description": "Reshapes the table before plotting.",
+      "properties": {
+        "options": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "preset": {
+          "enum": [
+            "reduce-series",
+            "binning-events"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "Point": {
+      "description": "Point geometry object. https://tools.ietf.org/html/rfc7946#section-3.1.2",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "$ref": "#/definitions/Position"
+        },
+        "type": {
+          "const": "Point",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Polygon": {
+      "description": "Polygon geometry object. https://tools.ietf.org/html/rfc7946#section-3.1.6",
+      "properties": {
+        "bbox": {
+          "$ref": "#/definitions/BBox",
+          "description": "Bounding box of the coordinate range of the object's Geometries, Features, or Feature Collections. The value of the bbox member is an array of length 2*n where n is the number of dimensions represented in the contained geometries, with all axes of the most southwesterly point followed by all axes of the more northeasterly point. The axes order of a bbox follows the axes order of geometries. https://tools.ietf.org/html/rfc7946#section-5"
+        },
+        "coordinates": {
+          "items": {
+            "items": {
+              "$ref": "#/definitions/Position"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "Polygon",
+          "description": "Specifies the type of GeoJSON object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Position": {
+      "description": "A Position is an array of coordinates. https://tools.ietf.org/html/rfc7946#section-3.1.1 Array should contain between two and three elements. The previous GeoJSON specification allowed more elements (e.g., which could be used to represent M values), but the current specification only allows X, Y, and (optionally) Z to be defined.\n\nNote: the type will not be narrowed down to `[number, number] | [number, number, number]` due to marginal benefits and the large impact of breaking change.\n\nSee previous discussions on the type narrowing:\n-  {@link  https://github.com/DefinitelyTyped/DefinitelyTyped/pull/21590 Nov 2017 } \n-  {@link  https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/67773 Dec 2023 } \n-  {@link  https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/71441 Dec 2024 } \n\nOne can use a  {@link  https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates user-defined type guard that returns a type predicate }  to determine if a position is a 2D or 3D position.",
+      "items": {
+        "type": "number"
+      },
+      "type": "array"
+    },
+    "RasterTransferFunction": {
+      "description": "How opaque a raster layer's cells are by value: autk-map's transfer function. A cell with no value is clear.",
+      "properties": {
+        "gamma": {
+          "description": "Exponent applied to a cell's place between the lowest and highest opacity. Defaults to 1.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "mode": {
+          "description": "`far-zero`: cells farther from `zeroCenter` are more opaque (autk-map's default). `near-zero`: cells closer to `zeroCenter` are more opaque. `linear`: opacity grows from the lowest value to the highest.",
+          "enum": [
+            "near-zero",
+            "far-zero",
+            "linear"
+          ],
+          "type": "string"
+        },
+        "opacityMax": {
+          "description": "Highest opacity, from 0 to 1. Defaults to 1.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "opacityMin": {
+          "description": "Lowest opacity, from 0 to 1. Defaults to 0.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "zeroCenter": {
+          "description": "Value the `far-zero` and `near-zero` modes measure from. Defaults to 0.",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "RenderComputeSpec": {
+      "description": "A render-based compute pass: from each viewpoint of a table it renders the layers in several directions on the GPU and counts what each frame shows (a visibility or sky-view metric). The result, the viewpoints table's features (one point per window with the `building-windows` strategy) with the metrics in `feature.properties.compute.render`, is stored as the table `outputTableName`. Read by the Autark adapter only.",
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "properties": {
+                "backgroundLayerType": {
+                  "description": "Name of that class. Defaults to `background`, and it must not be the type of a rendered layer.",
+                  "type": "string"
+                },
+                "includeBackground": {
+                  "description": "Also count the pixels where no layer is drawn, such as the sky, as one more class.",
+                  "type": "boolean"
+                },
+                "type": {
+                  "const": "classes",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "objects",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            }
+          ],
+          "description": "What each feature of the result receives: `classes`, the share of its frames' pixels each layer type covers, from 0 to 1; `objects`, for each object seen, the share of its frames that show it."
+        },
+        "camera": {
+          "description": "The lens of the frames each viewpoint renders. Unlike a map's `camera`, which sets where a map view looks from, it sets no position or direction: `viewpoints` does.",
+          "properties": {
+            "clip": {
+              "description": "How near and how far from the viewpoint the frames show the layers, in workspace units.",
+              "properties": {
+                "far": {
+                  "description": "Farthest distance drawn. Defaults to 5000.",
+                  "type": "number"
+                },
+                "near": {
+                  "description": "Nearest distance drawn. Defaults to 1.",
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "fov": {
+              "description": "Field of view of each square frame, in degrees. Defaults to 90.",
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How the map draws the new table. Defaults to the type of the viewpoints table, or to `points` with the `building-windows` strategy, whose result holds one point per window."
+        },
+        "layers": {
+          "description": "Layers to render.",
+          "items": {
+            "$ref": "#/definitions/RenderLayerSpec"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "outputTableName": {
+          "description": "Name of the table that receives the result. Later passes, maps and plots read it by this name.",
+          "type": "string"
+        },
+        "tileSize": {
+          "description": "Frame size in pixels.",
+          "minimum": 8,
+          "multipleOf": 8,
+          "type": "number"
+        },
+        "type": {
+          "const": "render",
+          "description": "Selects a render pass.",
+          "type": "string"
+        },
+        "viewpoints": {
+          "description": "Where the frames are rendered from: the features of a table, and the directions each one looks in.",
+          "properties": {
+            "dataRef": {
+              "description": "Name of the table whose features are the viewpoints.",
+              "type": "string"
+            },
+            "sampling": {
+              "description": "The directions each viewpoint looks in, around the horizon. Read with the `centroid` strategy only.",
+              "properties": {
+                "azimuthOffsetDeg": {
+                  "description": "Angle of the first direction, in degrees counterclockwise from east (0 looks east, 90 north); the others follow every 360 / `directions` degrees. Defaults to 0.",
+                  "type": "number"
+                },
+                "directions": {
+                  "description": "Directions sampled around each viewpoint, evenly spaced. Defaults to 1.",
+                  "type": "number"
+                },
+                "pitchDeg": {
+                  "description": "Angle of every direction above the horizontal, in degrees: up when positive, down when negative. Defaults to 0.",
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "strategy": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "type": {
+                      "const": "centroid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "floors": {
+                      "description": "Rows of windows on each facade, spread evenly up the building's height.",
+                      "type": "number"
+                    },
+                    "type": {
+                      "const": "building-windows",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "floors"
+                  ],
+                  "type": "object"
+                }
+              ],
+              "description": "Where the viewpoints are: each feature's centroid (the default), looking in the directions `sampling` sets, or `building-windows`: windows along each building's facades, each looking out from the facade and 30 degrees to either side. The result then holds one point per window instead of the table's features."
+            }
+          },
+          "required": [
+            "dataRef"
+          ],
+          "type": "object"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the tables the pass reads and writes."
+        },
+        "writeBack": {
+          "description": "Also keep the result in autk-db as the table `outputTableName`, in the pass's workspace. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "outputTableName",
+        "layers",
+        "viewpoints",
+        "aggregation"
+      ],
+      "type": "object"
+    },
+    "RenderLayerSpec": {
+      "description": "A table drawn into the frames a render pass samples.",
+      "properties": {
+        "dataRef": {
+          "description": "Name of the table to draw.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Name given to the layer in the pass. Letters, digits and underscores, not starting with a digit.",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "type": "string"
+        },
+        "objectIdProperty": {
+          "description": "Property that holds the object's id, for `aggregation.type` `objects`.",
+          "type": "string"
+        },
+        "type": {
+          "description": "How the layer is drawn into the frames. A render pass draws no points.",
+          "enum": [
+            "surface",
+            "parks",
+            "water",
+            "roads",
+            "buildings",
+            "polygons",
+            "polylines"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "dataRef",
+        "type"
+      ],
+      "type": "object"
+    },
+    "ScatterPlotSpec": {
+      "description": "A scatterplot of two or more columns.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least two are required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "const": "scatter",
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark"
+      ],
+      "type": "object"
+    },
+    "SourcePhase": {
+      "const": "compute",
+      "description": "When a source runs: `'compute'` runs it once every compute pass has run, instead of before them, so it reads the tables passes kept in autk-db with `writeBack`. The sources with it run in the order of `data`, after those without it. A run refuses a source after compute that reads a table a compute pass writes without `writeBack`, since autk-db holds that table without the pass's result. Read by the Autark adapter only.",
+      "type": "string"
+    },
+    "SqlSourceSpec": {
+      "description": "Saves the rows of a SQL query over the workspace's tables as a new table. Read by the Autark adapter only.",
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the source after the compute passes."
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How a map draws the new table, whose geometry must then be in a column named `geometry`, in the workspace's CRS, as the workspace's tables hold it. Without it, the table has no layer type: a plot draws its rows, while a map does not draw it and `AutkGrammar.data` does not list it."
+        },
+        "outputTableName": {
+          "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
+          "type": "string"
+        },
+        "query": {
+          "description": "A `SELECT`, or a `WITH` query that ends in one, in DuckDB's SQL, over the tables of the source's workspace by their names. autk-db refuses any other statement, and any query in which `insert`, `update`, `delete`, `create`, `alter`, `drop`, `truncate` or `replace` appears as a word, even inside a string.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": {
+          "const": "sql",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is created in."
+        }
+      },
+      "required": [
+        "outputTableName",
+        "query",
+        "type"
+      ],
+      "type": "object"
+    },
+    "TablePlotSpec": {
+      "description": "A table. A transform, when given, must be `sort`.",
+      "properties": {
+        "axis": {
+          "description": "Columns to plot, in axis order. At least one is required.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "axisLabels": {
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "categoricalColorMapInterpolator": {
+          "$ref": "#/definitions/CategoricalColorMapInterpolator",
+          "description": "Color scheme of marks colored by categories: a categorical `scheme*` scheme, `schemeObservable10` by default. The categories take the scheme's colors in the order they first appear, or in `colorMapDomain`'s order, and those past the scheme's last color take that one. A sequential or diverging `interpolate*` name is refused. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "color": {
+          "description": "Column whose values color the marks: a scatter plot's points, a bar chart's bars, and the lines of parallel coordinates, which a click on an axis's title colors by that axis instead. When every value is a number, or a string that reads as one, the marks take `colorMapInterpolator`'s scheme; otherwise the values are categories, and take `categoricalColorMapInterpolator`'s. A heat matrix colors its cells by their values, which `@transform` names. Line charts and tables color no mark by value.",
+          "type": "string"
+        },
+        "colorMapDomain": {
+          "description": "Categories the plot is colored over, in order: the first takes the categorical scheme's first color, and so on. The values are read as categories, numbers too, and a mark whose value is not among them is drawn in the mark color. It cannot be set with `colorMapRange`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "colorMapInterpolator": {
+          "$ref": "#/definitions/ContinuousColorMapInterpolator",
+          "description": "Color scheme of marks colored by numbers: a sequential or diverging `interpolate*` scheme, `interpolateReds` by default. The scale's low end takes the scheme's first color and its high end its last: the lowest and highest values, unless `colorMapRange` or `normalization` sets them. A categorical `scheme*` name is refused, since categories take `categoricalColorMapInterpolator`. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "colorMapRange": {
+          "description": "Ends of the color scale of numbers, as `[low, high]` with low less than high. The plot is colored over this range instead of its lowest and highest values, so plots and map layers that set the same range color the same value alike. Values that are categories ignore it, as a layer with a categorical scheme does, and it cannot be set with `colorMapDomain`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "title": "low",
+              "type": "number"
+            },
+            {
+              "title": "high",
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "dataRef": {
+          "description": "Name of the table to plot.",
+          "type": "string"
+        },
+        "events": {
+          "description": "Interactions the plot emits.",
+          "items": {
+            "$ref": "#/definitions/PlotEvent"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "highlightColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the selected marks, and of a table's selected rows, as `#rrggbb`: `#5dade2` by default. autk-plot keeps one highlight color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "id": {
+          "description": "Name of the plot, which a link in `links` uses as its `source`. Unique among the ids of the maps and plots. Without it a plot is known by its `dataRef`, so two plots of one table need ids: a run refuses two plots known by one name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mapRef": {
+          "description": "`dataRef` of the map layer this plot links its selection to. A shorthand for a link in `links`.",
+          "type": "string"
+        },
+        "margins": {
+          "properties": {
+            "bottom": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "type": "object"
+        },
+        "mark": {
+          "const": "table",
+          "type": "string"
+        },
+        "markColor": {
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the marks that are neither colored by value nor selected, as `#rrggbb`: `#bfbfbf` by default. autk-plot keeps one mark color for the page, so every plot it draws there takes it: a run refuses two plots that set different ones, and a run whose plots set none gives back autk-plot's. Read by the Autark adapter; the deck.gl adapter ignores it."
+        },
+        "normalization": {
+          "description": "How the ends of the color scale of numbers are found: `minMax`, the default, takes the lowest and highest values; `percentile` takes the values at the `lowerPercentile` and `upperPercentile` percentiles, 2 and 98 when it gives neither, else 0 and 100 for the one it leaves out. Categories ignore it. A map layer's `normalization` reads the same way. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "properties": {
+            "lowerPercentile": {
+              "type": "number"
+            },
+            "mode": {
+              "$ref": "#/definitions/NormalizationMode"
+            },
+            "upperPercentile": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        "osmElements": {
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        },
+        "selectFields": {
+          "description": "Columns whose values name the rows a selection in this plot selects, so an app can link the selection to other tables that hold those columns. Neither adapter reads it: the Autark adapter's `plot:selection` events still report feature ids.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "selection": {
+          "description": "Rows selected when the plot is drawn, by their positions among the rows it draws, as `plot:selection` events and `setPlotSelection` name them. The plot draws them in its highlight color (a binned plot, the bins that hold them), and the map layers it is linked to, by `mapRef` or `links`, highlight the same rows, as after `setPlotSelection`. No `plot:selection` event reports it. A run refuses a position past the plot's last row. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "tickFormats": {
+          "description": "d3-format specifiers of the tick labels of the plot's axes, `[x, y]`: a scatter plot's x and y axes; a bar or line chart's x axis, for labels that read as numbers, and its y axis; and every axis of numbers of parallel coordinates, which read only the first. Heat matrices and tables ignore it. Without it, `['~s', '~s']`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": [
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "x",
+              "type": "string"
+            },
+            {
+              "description": "A d3-format specifier, such as `~s`, `,d`, `.2f` or `.0%`: d3-format's `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.",
+              "pattern": "^(?:.?[<>=^])?[-+( ]?[$#]?0?\\d*,?(?:\\.\\d+)?~?[a-zA-Z%]?$",
+              "title": "y",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transform": {
+          "$ref": "#/definitions/PlotTransformSpec%3C%22sort%22%3E"
+        },
+        "width": {
+          "type": "number"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace the table is read from."
+        }
+      },
+      "required": [
+        "axis",
+        "dataRef",
+        "mark"
+      ],
+      "type": "object"
+    },
+    "TerrainSpec": {
+      "description": "The ground of a map in 3D, raised to the heights a raster band gives. Read by the Autark adapter; the deck.gl adapter ignores it.",
+      "properties": {
+        "band": {
+          "description": "The band of heights, by its id (`band_1`, ...) or its label, as a raster layer's `getFnv` names one. Defaults to the first band. On a raster of several bands, a band that names none of them is refused.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "dataRef": {
+          "description": "Name of the raster table whose band gives the ground's height in each of its cells, in the workspace's units, such as a `geotiff` source of an elevation model in meters. It is a table of the map's workspace. A cell without a value lies at height 0.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataRef"
+      ],
+      "type": "object"
+    },
+    "UpdateSourceSpec": {
+      "description": "Replaces or changes the rows of a table already loaded, with rows given inline: a FeatureCollection for a table with a geometry, an array of objects for a table without one. Read by the Autark adapter only.",
+      "else": {
+        "if": {
+          "properties": {
+            "strategy": {
+              "const": "update"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        },
+        "required": [
+          "jsonObject"
+        ],
+        "then": {
+          "required": [
+            "idColumn"
+          ]
+        }
+      },
+      "if": {
+        "required": [
+          "geojsonObject"
+        ]
+      },
+      "properties": {
+        "after": {
+          "$ref": "#/definitions/SourcePhase",
+          "description": "Run the update after the compute passes."
+        },
+        "dataRef": {
+          "description": "The table to change.",
+          "type": "string"
+        },
+        "geojsonObject": {
+          "$ref": "#/definitions/InlineFeatureCollection",
+          "description": "The rows of a table with a geometry. autk-db stores their coordinates as they come, so they are in the workspace's CRS, as `AutkGrammar.data` gives a table's features."
+        },
+        "idColumn": {
+          "description": "With `update`, the column that matches a given row to the table's rows: a column such as `month`, or a feature property as `properties.<name>`, such as `properties.parcel_id`.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "jsonObject": {
+          "description": "The rows of a table without a geometry, such as a CSV or JSON table loaded without `geometryColumns`.",
+          "items": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "strategy": {
+          "description": "`replace` swaps every row of the table for the given rows. `update` changes the rows whose `idColumn` value a given row has: in a table with a geometry, each takes the given row's geometry and properties, and no row is added; in a table without one, the given rows replace them, and those that match no row are added.",
+          "enum": [
+            "replace",
+            "update"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "update",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the table."
+        }
+      },
+      "required": [
+        "type",
+        "dataRef",
+        "strategy"
+      ],
+      "then": {
+        "if": {
+          "properties": {
+            "strategy": {
+              "const": "update"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        },
+        "not": {
+          "required": [
+            "jsonObject"
+          ]
+        },
+        "then": {
+          "required": [
+            "idColumn"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "UrbanSpec": {
+      "description": "An Autark grammar specification. It names at least one of `data`, `compute`, `map` or `plot`.",
+      "properties": {
+        "$schema": {
+          "description": "URL of the JSON Schema this specification follows.",
+          "type": "string"
+        },
+        "compute": {
+          "description": "Compute passes, run in order once the data sources without `after` are loaded.",
+          "items": {
+            "$ref": "#/definitions/ComputeSpec"
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "Tables to load, in order: those without `after` before the compute passes, those with `after: 'compute'` after them.",
+          "items": {
+            "$ref": "#/definitions/DataSourceSpec"
+          },
+          "type": "array"
+        },
+        "layout": {
+          "$ref": "#/definitions/LayoutSpec",
+          "description": "How the host arranges the maps and plots."
+        },
+        "links": {
+          "description": "Links between plots and map layers. The engine does not read them; the adapter wires them once the maps and plots exist.",
+          "items": {
+            "$ref": "#/definitions/LinkSpec"
+          },
+          "type": "array"
+        },
+        "map": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/definitions/MapSpec"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/definitions/MapSpec"
+            }
+          ],
+          "description": "One map, or several."
+        },
+        "plot": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/definitions/PlotSpec"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/definitions/PlotSpec"
+            }
+          ],
+          "description": "One plot, or several."
+        },
+        "workspaces": {
+          "description": "How workspaces store their tables, one entry per workspace, set before the first source loads. A workspace without an entry keeps autk-db's CRS and grid. Read by the Autark adapter only.",
+          "items": {
+            "$ref": "#/definitions/WorkspaceSpec"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "WindowsComputeSpec": {
+      "description": "Buildings' windows as a table of their own: one point a window, placed along each building's facades as a render pass's `building-windows` viewpoints are, at the middle of the window. Each point is a feature whose id is the window's, with `properties` that name its building (`sourceFeatureIndex`, the building's row in `dataRef`), its facade, its floor (`floorIndex`, from 0 at the bottom) and its size. Runs on the CPU. Read by the Autark adapter only.",
+      "properties": {
+        "dataRef": {
+          "description": "Name of the buildings table whose windows the pass places.",
+          "type": "string"
+        },
+        "floors": {
+          "description": "Rows of windows on each facade, spread evenly up the building's height.",
+          "type": "number"
+        },
+        "layerType": {
+          "$ref": "#/definitions/LayerType",
+          "description": "How the map draws the new table. Defaults to `points`."
+        },
+        "outputTableName": {
+          "description": "Name of the table that receives the windows. Later passes, maps and plots read it by this name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "windows",
+          "description": "Selects a windows pass.",
+          "type": "string"
+        },
+        "workspace": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "Workspace of the tables the pass reads and writes."
+        },
+        "writeBack": {
+          "description": "Also keep the windows in autk-db as the table `outputTableName`, in the pass's workspace. autk-db keeps every window, each position on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read them there. Later passes, maps and plots read the windows as they do without it. Read by the Autark adapter only.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "dataRef",
+        "floors",
+        "outputTableName"
+      ],
+      "type": "object"
+    },
+    "WktGeometryColumns": {
+      "description": "Geometry from one column holding WKT text such as `POLYGON((...))`. Read by the Autark adapter only.",
+      "properties": {
+        "coordinateFormat": {
+          "description": "CRS of the geometry, as an EPSG string. Defaults to `'EPSG:4326'`.",
+          "type": "string"
+        },
+        "wktColumnName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "wktColumnName"
+      ],
+      "type": "object"
+    },
+    "WorkspaceName": {
+      "description": "Name of a workspace: an isolated set of tables with its own extent. The first source loaded into a workspace sets its extent and later sources are cut to it, so two areas that must not clip each other go in two workspaces. A table is found by its name inside its workspace, so two workspaces may hold tables of the same name. Entries without a workspace use the default one. Read by the Autark adapter only.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "WorkspaceSpec": {
+      "description": "How a workspace stores its tables: the coordinate system they are kept in, and the grid their coordinates are rounded to. Read by the Autark adapter only.",
+      "properties": {
+        "coordinateFormat": {
+          "description": "CRS the workspace stores its tables in, as an EPSG string such as `'EPSG:3857'`. Each source is transformed to it as it loads, its maps draw in its units, and so are the lengths given in workspace units, such as a join's `near.distance`. autk-db's default is `'EPSG:3395'`, World Mercator, in meters.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/definitions/WorkspaceName",
+          "description": "The workspace, by the name sources, compute passes, maps and plots give as their `workspace`. Without it, the default workspace."
+        },
+        "precisionGrid": {
+          "description": "Grid every stored coordinate is rounded to, in the CRS's units. autk-db's default is `0.01`, a centimeter in World Mercator. A geometry the grid collapses is refused as it loads.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "coordinateFormat",
+        "precisionGrid"
+      ],
+      "type": "object"
+    }
+  }
+}

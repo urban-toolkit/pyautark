@@ -1,6 +1,6 @@
 # Autark Python API
 
-Declarative Python API for creating urban visual analytics specifications.
+Declarative Python API for creating urban visual analytics views. You describe the data, the tables derived from it, the maps and the plots with Python objects. Each object writes its part of an **UrbanSpec**, the JSON specification of [autk-grammar](https://github.com/urban-toolkit/autk-grammar), and a bundled browser runtime runs that spec with the Autark modules.
 
 ## Quick Example
 
@@ -12,30 +12,31 @@ neighborhoods = ak.GeoJSON(
     "neighborhoods",
     url="/data/neighborhoods.geojson",
     coordinate_format="EPSG:4326",
-    layer_type="polygons"
 )
 
 # Create a map with styled layers
 spec = ak.Spec(
     metadata=ak.Metadata(title="Neighborhood Map"),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=12),
             layers=[
-                ak.Layer(neighborhoods, type="polygons")
+                ak.Layer(neighborhoods)
                     .style(color="#3498db", opacity=0.7)
             ]
         )
     ]
 )
 
+# The UrbanSpec, as plain Python
+spec.to_dict()
+
 # Export
 spec.save_json("spec.json")
 spec.save_html("map.html")
 
-# Validate
+# Validate against schema/urbanspec.json (requires autark[validation])
 spec.validate()
 
 # Display in Jupyter without any local server (requires autark[widget])
@@ -48,12 +49,12 @@ spec.window(height="760px")
 
 ## Features
 
-- **Declarative specs** - Python objects to JSON to TypeScript runtime
-- **Data sources** - GeoJSON, CSV, OpenStreetMap, plus Python builders for JSON and GeoTIFF
-- **Spatial operations** - Spatial joins and heatmaps
-- **Compute transforms** - GPGPU and render-compute spec builders
-- **Interactive visualizations** - Maps, histograms, scatterplots, tables, linked selections
-- **Jupyter integration** - HTML display and bundled anywidget rendering
+- **Declarative specs** - Python objects that serialize as an UrbanSpec, which the browser bundle runs as it is
+- **Data sources** - `GeoJSON`, `CSV` and `JSON` (latitude/longitude or WKT geometry), `OSM` (a place or a `bbox`, from Overpass or a PBF extract) and `GeoTIFF`
+- **Spatial operations** - `SpatialJoin` and `Heatmap`
+- **Compute transforms** - `Compute.gpgpu` (a WGSL function per feature) and `Compute.render` (render-based analysis such as sky exposure)
+- **Interactive visualizations** - `Map`; plots (`Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries`); and linked selections
+- **Jupyter integration** - bundled anywidget rendering
 - **Script window display** - Open the bundled runtime in a native window via pywebview
 - **Selections back in Python** - observe `widget.selections` for brushes
 - **pandas/GeoPandas input** - `GeoJSON.from_dataframe()` / `from_geopandas()`
@@ -76,30 +77,61 @@ Package builds use Hatch and `hatch-jupyter-builder` to run
 
 ### Displaying specs in Jupyter
 
-Two options:
+`spec.widget()` renders with the runtime bundled inside the Python package. No local server needed; works in Jupyter, JupyterLab, VS Code, and Colab. DuckDB sidecar assets are packaged next to the widget bundle and used when the host exposes sibling files. Data sources must use absolute URLs or inline `values` (in JupyterLab started from a folder, `/files/<path>` URLs also work).
 
-1. **Widget (recommended)** - `spec.widget()` renders with the runtime bundled
-   inside the Python package. No local server needed; works in Jupyter,
-   JupyterLab, VS Code, and Colab. DuckDB sidecar assets are packaged next to
-   the widget bundle and used when the host exposes sibling files. Data
-   sources must use absolute URLs or inline `values`.
+Plot selections sync back to the kernel, keyed by plot id (the name of the plot's selection):
 
-   Plot selections sync back to the kernel:
+```python
+brush = ak.interval("latitude_brush")
+w = spec.widget()
+w  # display; brush the plot, then:
+w.selections  # {'latitude_brush': [0, 2]}
+w.observe(lambda change: print(change["new"]), names="selections")
+```
 
-   ```python
-   w = spec.widget()
-   w  # display; brush the histogram, then:
-   w.selections  # {'latitude_brush': [0, 2]}
-   w.observe(lambda change: print(change["new"]), names="selections")
-   ```
+DataFrames can be passed directly as inline data:
 
-   DataFrames can be passed directly as inline data:
+```python
+trees = ak.GeoJSON.from_dataframe("trees", df, latitude="lat", longitude="lon")
+neighborhoods = ak.GeoJSON.from_geopandas("neighborhoods", gdf)  # reprojects to EPSG:4326
+```
 
-   ```python
-   trees = ak.GeoJSON.from_dataframe("trees", df, latitude="lat", longitude="lon")
-   neighborhoods = ak.GeoJSON.from_geopandas("neighborhoods", gdf)  # reprojects to EPSG:4326
-   ```
+A notebook kernel keeps the widget bundle it loaded. After rebuilding the bundle, restart the kernel and reload the page.
 
+## Names and rules
+
+Python keeps its own words, and each builder writes the UrbanSpec fields:
+
+| Python | UrbanSpec |
+|---|---|
+| a source's `name` | `outputTableName` |
+| a source's `url` / `values` | `geojsonFileUrl` / `geojsonObject` (`csvFileUrl`, `csvObject`, `jsonFileUrl`, ...) |
+| `ak.latlng(lat, lon)`, `ak.wkt(col)` | `geometryColumns` |
+| `OSM(area=..., layers=[...])`, `OSM(bbox=...)` | `queryArea`, `autoLoadLayers` |
+| a layer's source (name or object) | `dataRef` |
+| `Layer(id=...)` | `title` |
+| `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
+| `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke`, `width`, `pointSize` |
+| `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
+| `Heatmap(source, output)` | a `heatmap` entry of `data`: `joinDataRef`, `outputTableName` |
+| `Compute.gpgpu(source, variable_mapping, wgsl_body, result_field)` | an entry of `compute`: `dataRef`, `attributes`, `wgslFunction`, `outputColumnName` |
+| `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
+| `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
+| `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
+| `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` |
+
+Rules worth knowing:
+
+- **The first source sets the workspace.** Autark cuts every later source to the extent of the first one, so a table that lies outside it comes out empty. Put the source that covers the area of interest first.
+- **Workspaces keep areas apart.** `workspace="name"` on a source, a join, a heatmap, a compute pass, a map or a plot puts it in a named workspace, with its own extent; the entries without one share the default workspace. Two areas that must not clip each other go in two workspaces, and each workspace may hold a table of the same name (see `examples/python/osm_layers_workspaces.py`).
+- **A table is drawn from its geometry** (points, lines or polygons); a layer does not say. A collection that mixes types goes in as one source per type.
+- **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id`, and an unnamed map gets `map1`, `map2`, ... when a link needs it.
+- **Joins and heatmaps run before compute passes.** A `SpatialJoin` or `Heatmap` that reads a table a compute pass wrote is refused.
+- **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
+- **Links highlight.** Other actions are refused.
+- **Give plots in a grid a `width` and `height`** (pixels) so they fit their cells.
+- **What the grammar has no field for is reported with a `UserWarning` and left out**, for example `strokeWidth`, or sizing or opacity driven by a field.
+- `metadata` (title, ...) is for the page that shows the spec and is not serialized.
 
 ## Example styles
 
@@ -117,8 +149,8 @@ import autark as ak
 spec = ak.Spec(
     data=[ak.OSM("osm", geocode_area="New York", area="Financial District",
                  layers=["roads", "buildings"])],
-    views=[ak.Map(layers=[ak.Layer("osm_roads", type="roads"),
-                          ak.Layer("osm_buildings", type="buildings")])],
+    views=[ak.Map(layers=[ak.Layer("osm_roads"),
+                          ak.Layer("osm_buildings")])],
 )
 
 if __name__ == "__main__":
@@ -142,9 +174,9 @@ Resulting CLI:
 
 ```bash
 python ex.py                       # opens a window (same as Style A)
-python ex.py --output spec.json    # write JSON
+python ex.py --output spec.json    # write the UrbanSpec as JSON
 python ex.py --html out.html       # write standalone HTML
-python ex.py --validate            # validate against the bundled schema
+python ex.py --validate            # validate against schema/urbanspec.json
 python ex.py --json                # print JSON to stdout
 python ex.py --height 800px        # override window/HTML height
 ```
@@ -154,22 +186,22 @@ or `--html`.
 
 ## Documentation
 
-- **[QUICKSTART.md](QUICKSTART.md)** - Quick start guide
-- **[../PYTHON_API.md](../PYTHON_API.md)** - Full API guide and current status
-- **[examples/](examples/)** - Working examples
+- **[examples/](../examples/)** - Working examples
   - [simple_geojson_map.py](../examples/python/simple_geojson_map.py) - Basic map
   - [csv_points_map.py](../examples/python/csv_points_map.py) - CSV points + histogram
   - [spatial_join.py](../examples/python/spatial_join.py) - Spatial join workflow
   - [geopandas_workflow.py](../examples/python/geopandas_workflow.py) - GeoPandas workflow
-- **[../PYTHON_API_IMPLEMENTATION.md](../PYTHON_API_IMPLEMENTATION.md)** - Implementation tracker
+  - [specs/](../examples/specs/) - the same kind of views as UrbanSpec JSON files
+- The **pyautark tutorial** (https://github.com/ctsilva/pyautark-tutorial): six notebooks, from data formats to GPU computing
+- The UrbanSpec itself: [autk-grammar](https://github.com/urban-toolkit/autk-grammar)
 
 ## Design
 
 The Autark Python API follows the Vega-Lite/Altair pattern:
 
 1. Python authors **structured specifications**
-2. Specifications **serialize to JSON**
-3. TypeScript runtime **executes specs in browser**
+2. Specifications **serialize to an UrbanSpec** (JSON)
+3. The browser bundle **runs the UrbanSpec with `AutkGrammar`** (autk-db, autk-compute, autk-map, autk-plot)
 4. All rendering/compute happens in **WebGPU/DuckDB-WASM**
 
 Benefits:
@@ -177,18 +209,7 @@ Benefits:
 - Jupyter-friendly
 - LLM/agent-friendly
 - No Python runtime needed for visualization
-
-## Current Status
-
-Core features implemented:
-- Data: GeoJSON, CSV, OSM
-- Python builders: JSON, GeoTIFF
-- Views: Map, Histogram, Scatterplot, Table
-- Transforms: Spatial join, Heatmap, GPGPU compute, Render compute
-- Interactions: Highlight linking
-- Export: JSON, HTML, Jupyter widget, native window
-
-See [PYTHON_API.md](../PYTHON_API.md) for usage and current limitations.
+- One specification and one engine: the UrbanSpec runs in any autk-grammar host
 
 ## Testing
 

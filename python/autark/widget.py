@@ -1,7 +1,6 @@
 """anywidget-based Jupyter display for Autark specs.
 
-Unlike :func:`autark.display.to_html` (which loads the runtime from a local
-dev server), the widget ships a bundled runtime inside the Python package, so
+The widget ships a bundled runtime inside the Python package, so
 it works in Jupyter, JupyterLab, VS Code, and Colab without any local server.
 DuckDB sidecar assets are packaged next to the widget bundle and may be
 resolved by hosts that expose sibling files; otherwise autk-db falls back to
@@ -53,10 +52,10 @@ def _build_widget_class() -> type:
         """Jupyter widget that renders an Autark spec with the bundled runtime.
 
         Attributes:
-            spec: The Autark spec dict being rendered (re-renders on change).
+            spec: The UrbanSpec dict being rendered (re-renders on change).
             height: CSS height of the widget container.
             selections: Updated by the frontend whenever a plot selection
-                changes: ``{selection_name: [component_id, ...]}``. Observe it
+                changes: ``{plot_id: [feature_id, ...]}`` (a plot's id is its selection's name). Observe it
                 with ``widget.observe(handler, names="selections")``.
         """
 
@@ -73,8 +72,13 @@ def _warn_on_relative_urls(spec_dict: dict[str, Any]) -> None:
     if not isinstance(data, list):
         return
     for entry in data:
-        url = entry.get("url") if isinstance(entry, dict) else None
-        if isinstance(url, str) and url.startswith("/") and not url.startswith("//"):
+        if not isinstance(entry, dict):
+            continue
+        for key, url in entry.items():
+            if not key.endswith("FileUrl") or not isinstance(url, str):
+                continue
+            if not url.startswith("/") or url.startswith("//"):
+                continue
             warnings.warn(
                 f"Data source URL {url!r} is root-relative. The widget has no local "
                 "server to resolve it against; use an absolute URL or inline values.",

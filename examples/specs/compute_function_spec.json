@@ -1,58 +1,35 @@
 {
-  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Compute Function - Neighborhood Compactness",
-    "description": "Port of gallery/src/autk-map/compute-function.ts. Computes an isoperimetric quotient from Manhattan neighborhood area and perimeter using a WGSL GPGPU transform, then colors polygons by the computed result.",
-    "created": "2026-06-15"
-  },
-  "workspace": {
-    "name": "compute_function_demo"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "neighborhoods",
-      "layerType": "polygons"
+      "outputTableName": "neighborhoods",
+      "geojsonFileUrl": "/examples/data/mnt_neighs.geojson"
     }
   ],
-  "transforms": [
+  "compute": [
     {
-      "type": "gpgpuCompute",
-      "source": "neighborhoods",
-      "output": "computed_neighborhoods",
-      "layerType": "polygons",
-      "variableMapping": {
+      "dataRef": "neighborhoods",
+      "attributes": {
         "x": "properties.shape_area",
         "y": "properties.shape_leng"
       },
-      "wgslBody": "return (4.0 * 3.1415927 * x) / (y * y);",
-      "resultField": "result"
+      "wgslFunction": "return (4.0 * 3.1415927 * x) / (y * y);",
+      "outputColumnName": "result"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "compactness_map",
-      "layers": [
-        {
-          "source": "computed_neighborhoods",
-          "id": "neighborhoods_layer",
-          "type": "polygons",
-          "encoding": {
-            "color": {
-              "field": "properties.compute.result",
-              "scale": {
-                "type": "quantile",
-                "scheme": "spectral"
-              }
-            }
-          }
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "neighborhoods",
+        "title": "neighborhoods_layer",
+        "getFnv": "compute.result",
+        "isColorMap": true,
+        "colorMapInterpolator": "interpolateSpectral",
+        "normalization": {
+          "mode": "percentile"
         }
-      ]
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+      }
+    ]
   }
 }

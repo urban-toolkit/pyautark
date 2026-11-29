@@ -27,7 +27,6 @@ roads = ak.GeoJSON("roads", values=roads_data, layer_type="polylines")
 roads_layer = ak.Layer(
     roads,
     id="roads_layer",
-    type="polylines",
     encoding=ak.Encoding(
         color=ak.field(
             "properties.compute.highwayGroup",

@@ -33,17 +33,15 @@ spec = ak.Spec(
         title="Simple GeoJSON Map",
         description="Neighborhood polygons with custom styling.",
     ),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[neighborhoods],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=13),
             layers=[
-                ak.Layer(neighborhoods, id="neighborhoods_layer", type="polygons").style(
+                ak.Layer(neighborhoods, id="neighborhoods_layer").style(
                     color="#3498db",
                     opacity=0.7,
                     strokeColor="#2c3e50",
-                    strokeWidth=2,
                 )
             ],
         )

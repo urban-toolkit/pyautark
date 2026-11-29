@@ -44,7 +44,6 @@ spec = ak.Spec(
                 ak.Layer(
                     "computed_neighborhoods",
                     id="neighborhoods_layer",
-                    type="polygons",
                     encoding=ak.Encoding(
                         color=ak.field(
                             "properties.compute.result",

@@ -1,72 +1,44 @@
 {
-  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "CSV Points - Trees with Histogram",
-    "description": "Loads point data from a CSV file using lat/lng geometry columns and links a map with a latitude histogram.",
-    "created": "2026-06-10"
-  },
-  "workspace": {
-    "name": "csv_points_demo",
-    "coordinateFormat": "EPSG:4326"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "csv",
-      "name": "trees",
-      "url": "/examples/data/trees.csv",
-      "geometry": {
-        "type": "latlng",
-        "latitude": "latitude",
-        "longitude": "longitude",
+      "outputTableName": "trees",
+      "csvFileUrl": "/examples/data/trees.csv",
+      "geometryColumns": {
+        "latColumnName": "latitude",
+        "longColumnName": "longitude",
         "coordinateFormat": "EPSG:4326"
       }
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "trees_map",
-      "camera": {
-        "pitch": 0,
-        "bearing": 0,
-        "zoom": 13
-      },
-      "layers": [
-        {
-          "source": "trees",
-          "id": "trees_layer",
-          "type": "points",
-          "style": {
-            "color": "#228B22",
-            "size": 5,
-            "opacity": 0.8
-          }
-        }
-      ]
-    },
-    {
-      "type": "histogram",
-      "name": "latitude_histogram",
-      "source": "trees",
-      "x": {
-        "field": "latitude"
-      },
-      "bins": 20,
-      "selection": {
-        "name": "latitude_brush",
-        "type": "interval"
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "trees",
+        "title": "trees_layer",
+        "color": "#228B22",
+        "opacity": 0.8
       }
-    }
-  ],
-  "links": [
-    {
-      "selection": "latitude_brush",
-      "target": "trees_layer",
-      "action": "highlight"
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+    ]
+  },
+  "plot": {
+    "dataRef": "trees",
+    "mark": "bar",
+    "axis": [
+      "latitude",
+      "@transform"
+    ],
+    "transform": {
+      "preset": "binning-1d",
+      "options": {
+        "bins": 20
+      }
+    },
+    "events": [
+      "brushX"
+    ],
+    "title": "latitude_histogram",
+    "mapRef": "trees"
   }
 }

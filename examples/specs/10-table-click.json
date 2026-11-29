@@ -1,62 +1,43 @@
 {
-  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Table Click - Neighborhoods",
-    "description": "Declarative spec version of the gallery table-click example. Loads projected neighborhood polygons, renders a linked map and table, and uses point selection to highlight map features.",
-    "created": "2026-06-12"
-  },
-  "workspace": {
-    "name": "table_click_demo"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "neighborhoods",
-      "url": "/gallery/public/data/mnt_neighs_proj.geojson",
-      "layerType": "polygons"
+      "outputTableName": "neighborhoods",
+      "geojsonFileUrl": "/examples/data/mnt_neighs_proj.geojson",
+      "coordinateFormat": "EPSG:3395"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "neighborhoods_map",
-      "layers": [
-        {
-          "source": "neighborhoods",
-          "id": "neighborhoods_layer",
-          "type": "polygons",
-          "style": {
-            "opacity": 0.8,
-            "color": "#4a90e2",
-            "strokeColor": "#2c5aa0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "table",
-      "name": "neighborhoods_table",
-      "source": "neighborhoods",
-      "columns": [
-        { "field": "ntaname" },
-        { "field": "shape_area" },
-        { "field": "shape_leng" }
-      ],
-      "selection": {
-        "name": "table_click",
-        "type": "point"
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "neighborhoods",
+        "title": "neighborhoods_layer",
+        "color": "#4a90e2",
+        "opacity": 0.8,
+        "stroke": "#2c5aa0"
       }
-    }
-  ],
-  "links": [
-    {
-      "selection": "table_click",
-      "target": "neighborhoods_layer",
-      "action": "highlight"
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+    ]
+  },
+  "plot": {
+    "dataRef": "neighborhoods",
+    "mark": "table",
+    "axis": [
+      "ntaname",
+      "shape_area",
+      "shape_leng"
+    ],
+    "transform": {
+      "preset": "sort",
+      "options": {
+        "column": "ntaname",
+        "direction": "asc"
+      }
+    },
+    "events": [
+      "click"
+    ],
+    "title": "neighborhoods_table",
+    "mapRef": "neighborhoods"
   }
 }

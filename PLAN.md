@@ -1,128 +1,143 @@
 # pyautark Migration Plan
 
-Tracking the migration of legacy examples (under `.todo/`) into the main repo,
-plus a curated port of the upstream `@urban-toolkit/autk` gallery to the
-declarative Python API.
+Tracking the retirement of spec v0.1 (Phase 0), the migration of legacy examples (under `.todo/`), and a curated port of
+the upstream `@urban-toolkit/autk` gallery to the declarative Python API.
 
-Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped.
+Status legend: `[ ]` todo · `[~]` in progress or covered elsewhere · `[x]` done · `[-]` dropped.
+
+## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
+
+**Done** (branch `feat/urbanspec`, pushed to `urban-toolkit/pyautark`; the grammar changes were merged in autk-grammar
+#20, #21 and #22 and released as `@urban-toolkit/autk-grammar` 5.0.0; pyautark now depends on `^5.6.0`)
+- The Python builders emit an UrbanSpec (`AutarkSpec.to_dict()`); the widget runs it with `AutkGrammar`. Spec v0.1, its
+  runtime, its schema and the throwaway compiler are deleted. `schema/urbanspec.json` is the grammar's generated schema.
+- Grammar additions that pyautark needed: `layout`, `camera`, ids and `links[]`, a list of plot targets, `geotiff` and
+  `layerType`, render compute and `outputTableName`, `useCentroid` on heatmaps, `pointSize`, `workspace`, `AutkGrammar.destroy()`;
+  and the renames `wgslFunction` and `dataRef` / `joinDataRef` (breaking).
+- Dropped from the Python API because the grammar has no field for them: `Workspace`, `JSON.flatten`, `GeoTIFF.band`,
+  `OSM.coordinate_format`, `Aggregation.as_`, `Layer.type`, the `coordinate_format` of compute passes, `Histogram.y`,
+  `to_html` and `runtime_url`. Stroke width has no autk-map support, so `strokeWidth` is reported and left out.
+- Examples (`examples/specs`, `examples/python`, `examples/jupyter`) converted and fixed; they validate against the schema.
+- The Python-to-UrbanSpec naming table is in `python/README.md`; the analysis notes were removed (see the git history).
+- Two things found while writing the tutorial: the camera now turns around the point it looks at, and canvas ids are
+  random per run (before, several widgets in one notebook drew into the first canvas).
+
+**Open**
+1. [x] **Release of the grammar.** Merged and released as 5.0.0; `autk-runtime/package.json` depends on `^5.6.0`, the latest
+   release (5.1 to 5.6 only add options), and `schema/urbanspec.json` is its schema.
+   5.0.0 refuses two plots known by one name (a plot without an id is known by its table), so `examples/specs/07-json-data.json`
+   gives its plots ids and `AutarkSpec.to_dict()` raises the same error, asking for `name=`.
+2. [x] **A browser smoke test in this repo**: `npm test` (Playwright, system Chrome with WebGPU) builds the UrbanSpec of every
+   Python example and draws them and `examples/specs/*.json` (46 tests, about 4 minutes), fails on a console or page
+   error or a blank map, draws several widgets in one page (the canvas-id regression), and brushes the histogram of
+   `14-linked-map-histogram.json` with the real mouse, checking that the selection reaches the model and the same ids
+   are highlighted on the map. The two Overpass examples are skipped. It found five examples with broken data paths
+   (`/gallery/public/data/...`), a GeoTIFF example that fetched example.com, and a JSON example with no geometry; fixed.
+   Since 5.x refuses a raster `getFnv` that names none of the bands, `geotiff_raster_example.py` now draws `band_24`
+   (the summer of 2024; it had asked for a `value` band the file does not have). 48 tests pass.
+3. [x] **Named areas in the OSM examples.** Only the Overpass examples need the network. `osm_pbf.py` names its area
+   ("Financial District", "New York") on purpose, and autk-db finds it among the boundaries of the PBF, offline.
+4. [~] **Exercised:** the native window (`make python EXAMPLE=layer_opacity.py` and `scatterplot_click.py`, checked by
+   hand) and clicking a plot's marks (`npm test` clicks a scatter plot's point and a table's row, checks the selection
+   that reaches Python and the features highlighted on the map, and clicks again to clear it). Clicking on the map is not
+   reported to Python yet. **Open:** the two Overpass examples. `AUTARK_NETWORK=1 npm test` runs them; on 2026-11-21
+   overpass-api.de answered "at capacity" until autk-db's retries ran out.
 
 ## Phase 1 — Loose scripts in `.todo/`
 
-Migrate the modern scripts to `examples/python/`, normalize data paths
-(`examples/data/...`), reconcile with existing examples, and decide on the
-canonical CLI-vs-`spec.window()` style.
+Migrate the modern scripts to `examples/python/`, normalize data paths (`examples/data/...`), reconcile with existing
+examples, and decide on the canonical CLI-vs-`spec.window()` style.
 
-**Canonical style decision** — Style A (terse `spec.window()`) is the default for
-all examples. A small Style B (CLI flags + `build_spec()`) subset stays as a
-teaching reference for users who want to generate JSON/HTML or validate from the
-command line. Reusable `ak.cli(spec)` helper centralizes the CLI handling so
-Style B examples stay short.
+**Canonical style decision** — Style A (terse `spec.window()`) is the default for all examples. A small Style B (CLI flags
++ `build_spec()`) subset stays as a teaching reference for users who want to generate JSON/HTML or validate from the
+command line. The reusable `ak.cli(spec)` helper centralizes the CLI handling.
 
 - [x] Decide canonical example style — Style A default, Style B subset for teaching
-- [x] Add `ak.cli(spec)` helper to `python/autark/` (dispatches `--output` / `--html` / `--validate` / default `window()`)
+- [x] Add `ak.cli(spec)` helper to `python/autark/`
 - [x] Document the two styles in `python/README.md`
-- [x] `simple_geojson_map.py` → `examples/python/` **(Style B — teaching reference)**
-- [x] `csv_points_map.py` → `examples/python/` (Style A)
-- [x] `spatial_join.py` → `examples/python/` (Style A; sjoin + linked histogram brush)
-- [x] `geopandas_workflow.py` → `examples/python/` (Style A; requires `geopandas`/`pandas`)
-- [x] `osmnx_autark_workflow.py` → `examples/python/` **(Style B — requires `osmnx`/`geopandas`)**
-- [x] `osm_jupyter_example.ipynb` → `examples/jupyter/`
-- [x] Rewrite `json_data_example.py` against current declarative API (Style A)
-- [x] Rewrite `geotiff_raster_example.py` (Style A; spec validates — runtime rendering unverified, Gap 1)
+- [x] `simple_geojson_map.py` (Style B), `csv_points_map.py`, `spatial_join.py`, `geopandas_workflow.py`,
+      `osmnx_autark_workflow.py` (Style B), `osm_jupyter_example.ipynb`
+- [x] Rewrite `json_data_example.py` and `geotiff_raster_example.py` against the current API
 - [-] `test_html_output.py` — drop (hardcoded paths, superseded by smoke tests)
 
 ## Phase 2 — Port curated gallery TS examples to Python
 
-### Map examples (portable)
+`[x]` has an example script in `examples/python/`, built, validated and drawn in Chrome (the OSM ones read the local PBF,
+so they need no network). `[~]` marks what the pyautark tutorial (`ctsilva/pyautark-tutorial`) already shows, with no
+standalone script yet.
 
-- [ ] `geojson-vis`
+### Map examples
+
+- [~] `geojson-vis` (tutorial 01, 02)
 - [ ] `geojson-boundaries-vis`
-- [ ] `geojson-lines-vis`
-- [ ] `csv-wkt-vis`
-- [ ] `json-wkt-vis`
-- [ ] `layer-opacity`
-- [ ] `osm-layers-api` (single area)
-- [ ] `osm-layers-api-chicago`
-- [ ] `osm-layers-api-niteroi`
-- [ ] `osm-layers-api-paris`
-- [ ] `osm-layers-api-multi`
-- [ ] `osm-layers-api-workspaces`
-- [ ] `osm-layers-pbf`
-- [ ] `spatial-join`
-- [ ] `spatial-join-near`
-- [ ] `spatial-join-multi`
-- [ ] `spatial-join-buildings`
-- [ ] `heatmap-vis`
-- [ ] `heatmap-vis-geojson`
-- [ ] `compute-osm-function`
-- [ ] `standalone-geojson-vis`
-- [ ] `standalone-points-geojson-vis`
+- [x] `geojson-lines-vis` → `geojson_lines_vis.py`
+- [~] `csv-wkt-vis` (tutorial 02)
+- [ ] `json-wkt-vis` (see `examples/specs/13`)
+- [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, neighborhoods at 75%)
+- [-] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi` — skipped for now: they query Overpass, which cannot be checked offline (the `bbox` and PBF route is in `osm_layers_workspaces.py` and the tutorial)
+- [x] `osm-layers-api-workspaces` → `osm_layers_workspaces.py` (two areas from the PBF, one workspace and one map each; the
+      grammar gained `workspace`)
+- [~] `osm-layers-pbf` (tutorial 02, 04)
+- [~] `spatial-join` (tutorial 03, 04); [x] `spatial-join-near` → `spatial_join_near.py`; `spatial-join-multi` → `spatial_join_multi.py` (two maps side by side, one per count); `spatial-join-buildings` → `spatial_join_buildings.py`
+- [~] `heatmap-vis` (tutorial 03, 04); [x] `heatmap-vis-geojson` → `heatmap_geojson.py`
+- [x] `compute-osm-function` → `compute_osm_function.py`
+- [x] `standalone-geojson-vis` → `standalone_geojson_vis.py`; `standalone-points-geojson-vis` → `standalone_points_geojson_vis.py`
 
-### Plot examples (portable)
+### Plot examples
 
-- [ ] `scatterplot-brush`
-- [ ] `scatterplot-click`
-- [ ] `histogram-brush`
-- [ ] `histogram-brush-landuse`
-- [ ] `histogram-rebuild`
-- [ ] `barchart-click`
-- [ ] `table-click`
+- [~] `scatterplot-brush`, `histogram-brush` (tutorial 05)
+- [x] `scatterplot-click` → `scatterplot_click.py`; `table-click` → `table_click.py`
+- [x] `histogram-brush-landuse` → `histogram_brush_landuse.py`; `barchart-click` → `barchart_click.py`
+- [-] `histogram-rebuild` — rebuilds a plot imperatively (new bins at runtime); a spec declares its bins
 
-### Deferred (blocked on API/runtime gaps)
+### Compute examples (unblocked: `Compute.render` takes the layer, viewpoint and sampling options)
 
-- [ ] `compute-render-osm-visibility` — needs Gap 2
-- [ ] `compute-render-osm-sky-exposure` — needs Gap 2
-- [ ] `compute-render-osm-view-score` — needs Gap 2
-- [ ] `heatmatrix-click` — needs Gap 3 (heatmatrix view)
-- [ ] `parallel-coordinates` — needs Gap 3 (parallel-coordinates view)
-- [ ] `timeseries-click` — needs Gap 3 (barchart/timeseries view)
-- [ ] `temporal-events-click` — needs Gap 3 (linechart view)
+- [x] `compute-render-osm-sky-exposure` → `sky_exposure.py` (and tutorial 06)
+- [-] `compute-render-osm-visibility`, `compute-render-osm-view-score` — both are interactive pipelines: picking a building
+      runs a render pass from it, and JavaScript then sums the per-object results into a score and recolors the layer
+      (the view score also builds a window layer and a summary panel). A spec has no trigger on a pick and no step that
+      combines the per-object results (`compute.render.objects` is an object keyed `layer:id`, which a layer cannot
+      color by). What a spec can do is the sky-exposure example. Seen while checking: `building-windows` viewpoints failed
+      on the PBF extract ("unsupported part geometry Point"), so that strategy is untested.
+
+### Plots the grammar has and Python now builds
+
+`Barchart`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries` (events bucketed in time) and `Timeseries` (a series per
+feature, reduced across features) join `Histogram`, `Scatterplot` and `Table`.
+
+- [x] `heatmatrix-click` → `heatmatrix_click.py`; `parallel-coordinates` → `parallel_coordinates.py`
+- [x] `timeseries-click` → `timeseries_click.py`; `temporal-events-click` → `temporal_events_click.py`
 
 ## Phase 3 — Data fixtures
 
 Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
-- [x] `mnt_neighs.geojson` (already present — md5 verified identical)
-- [x] `mnt_neighs_proj.geojson` (38 Manhattan neighborhoods, MultiPolygon)
-- [x] `mnt_roads.geojson` (already present — md5 verified identical)
-- [x] `mnt_pois_proj.geojson` (9 POIs, Point)
-- [x] `noise.csv` (NYC 311 noise complaints; `Latitude`/`Longitude`/`Unique Key`)
-- [x] `noise_manhattan_clean.csv` (`key`/`latitude`/`longitude`/`date`)
-- [x] `nyc_neigs.csv` (NYC neighborhoods; `the_geom` WKT column)
-- [x] `parking.csv` (NYC parking complaints; `Latitude`/`Longitude`/`Unique Key`)
-- [ ] Decide on `mnt_neighs_proj_landuse.geojson` (1.4 MB; only used by deferred `heatmatrix-click`)
+- [x] `mnt_neighs.geojson`, `mnt_neighs_proj.geojson`, `mnt_roads.geojson`, `mnt_pois_proj.geojson`, `noise.csv`,
+      `noise_manhattan_clean.csv`, `nyc_neigs.csv`, `parking.csv`, `lower_mnt.osm.pbf`, `niteroi_lst_verao_2001_2024.tif`
+- [x] `mnt_neighs_proj_landuse.geojson` (1.4 MB; used by `heatmatrix_click.py` and `histogram_brush_landuse.py`)
 - [-] `nit_buildings.geojson` — skip (71 MB)
 
 ## Phase 4 — Notebooks + tests
 
-- [ ] Add a matching `.ipynb` in `examples/jupyter/` for every migrated `.py`
+- [ ] Add a matching `.ipynb` in `examples/jupyter/` for every migrated `.py` (or point to the tutorial)
 - [ ] Extend `python/tests/test_notebooks.py` to execute new notebooks
-- [ ] Add a spec-builder unit test per migrated example
+- [x] A spec-builder unit test for the examples (`python/tests/test_examples.py` builds each one, checks that it raises no warning)
 - [ ] Wire `make verify` to run the new tests
 
 ## Phase 5 — Cleanup
 
 - [ ] Remove `.todo/` once Phases 1–4 land
-- [ ] Decide what to do with `.todo/gallery/`:
-  - [ ] Option A — drop entirely
-  - [ ] Option B — keep only the TS files used as porting references
-  - [ ] Option C — keep the full Vite app as a contrib gallery
+- [ ] Decide what to do with `.todo/gallery/`: drop it, keep only the TS files used as porting references, or keep the
+      full Vite app as a contributed gallery
 - [ ] Update `README.md` and `python/README.md` to list the new examples
 
-## API / runtime gaps
+## Known gaps
 
-1. **Raster layer styling** — `GeoTIFF` data source and `Layer(type="raster")`
-   exist in `python/autark/{data,views}.py`, and `geotiff_raster_example.py`
-   builds a valid spec. **Runtime rendering not visually verified** — open the
-   example in `make python EXAMPLE=geotiff_raster_example.py` to confirm
-   raster pixels actually paint, then document supported style options.
-2. **`Compute.render` advanced inputs** — no Python wrapper for
-   `objectIdProperty`, building-windows viewpoint strategy, sampling config.
-   Blocks the three `compute-render-osm-*` examples.
-3. **Missing view types** — `linechart`, `barchart`, `parallel-coordinates`,
-   `heatmatrix` are absent from `python/autark/views.py`. Blocks four plot
-   examples.
+1. **Raster styling** — GeoTIFF layers draw (checked in the tutorial and in `examples/specs/08`). The options the
+   grammar offers for rasters (transfer function, color range, center, reverse) are not documented for Python users.
+2. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
 
 ## Suggested order
 
-Phase 1 → Phase 3 → Phase 2 → Phase 4 → Phase 5.
+Finish Phase 0 (grammar released, smoke test, `bbox` examples), then Phase 3 → Phase 2 (plot builders first, then the
+examples) → Phase 4 → Phase 5.

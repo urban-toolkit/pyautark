@@ -1,5 +1,2 @@
-# TESTING
-
-Legacy runtime Playwright tests were removed.
-
-New tests can be added later based on the gallery and examples.
+The UrbanSpec engine is tested in autk-grammar (`npm run test:e2e` there). pyautark's Python tests are in
+`python/tests`; `npm run validate:specs` checks `examples/specs/*.json` against `schema/urbanspec.json`.

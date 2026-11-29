@@ -1,44 +1,24 @@
 {
-  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Diverging Colormap - Manhattan Neighborhoods",
-    "description": "Port of gallery/src/autk-map/colormap-diverging.ts. Loads Manhattan neighborhoods and colors them by shape_area using a spectral scheme with percentile domain.",
-    "created": "2026-06-12"
-  },
-  "workspace": {
-    "name": "colormap_diverging_demo"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "neighborhoods",
-      "layerType": "polygons"
+      "outputTableName": "neighborhoods",
+      "geojsonFileUrl": "/examples/data/mnt_neighs.geojson"
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "neighborhoods_map",
-      "layers": [
-        {
-          "source": "neighborhoods",
-          "id": "neighborhoods_layer",
-          "type": "polygons",
-          "encoding": {
-            "color": {
-              "field": "properties.shape_area",
-              "scale": {
-                "type": "quantile",
-                "scheme": "spectral"
-              }
-            }
-          }
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "neighborhoods",
+        "title": "neighborhoods_layer",
+        "getFnv": "shape_area",
+        "isColorMap": true,
+        "colorMapInterpolator": "interpolateSpectral",
+        "normalization": {
+          "mode": "percentile"
         }
-      ]
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+      }
+    ]
   }
 }

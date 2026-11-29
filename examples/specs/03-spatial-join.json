@@ -1,117 +1,77 @@
 {
-  "$schema": "https://urban-toolkit.github.io/autark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
-  "metadata": {
-    "title": "Spatial Join - Trees per Neighborhood",
-    "description": "Demonstrates spatial join between neighborhoods and tree points, aggregating tree counts and visualizing on a thematic map.",
-    "created": "2026-06-07"
-  },
-  "workspace": {
-    "name": "spatial_join_demo",
-    "coordinateFormat": "EPSG:4326"
-  },
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "geojson",
-      "name": "neighborhoods",
-      "url": "/examples/data/neighborhoods.geojson",
-      "coordinateFormat": "EPSG:4326",
-      "layerType": "polygons"
+      "outputTableName": "neighborhoods",
+      "geojsonFileUrl": "/examples/data/neighborhoods.geojson",
+      "coordinateFormat": "EPSG:4326"
     },
     {
       "type": "csv",
-      "name": "trees",
-      "url": "/examples/data/trees.csv",
-      "geometry": {
-        "type": "latlng",
-        "latitude": "latitude",
-        "longitude": "longitude",
+      "outputTableName": "trees",
+      "csvFileUrl": "/examples/data/trees.csv",
+      "geometryColumns": {
+        "latColumnName": "latitude",
+        "longColumnName": "longitude",
         "coordinateFormat": "EPSG:4326"
       }
-    }
-  ],
-  "transforms": [
+    },
     {
-      "type": "spatialJoin",
-      "root": "neighborhoods",
-      "join": "trees",
+      "type": "join",
+      "dataRef": "neighborhoods",
+      "joinDataRef": "trees",
       "groupBy": [
         {
           "column": "*",
-          "op": "count"
+          "aggregateFn": "count"
         },
         {
           "column": "species",
-          "op": "collect",
-          "as": "tree_species"
+          "aggregateFn": "collect"
         }
       ]
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "name": "neighborhood_map",
-      "camera": {
-        "pitch": 0,
-        "bearing": 0,
-        "zoom": 12
-      },
-      "layers": [
-        {
-          "source": "neighborhoods",
-          "id": "neighborhoods_layer",
-          "type": "polygons",
-          "encoding": {
-            "color": {
-              "field": "properties.sjoin.count.trees",
-              "scale": {
-                "type": "quantile",
-                "scheme": "greens",
-                "domainStrategy": "minMax"
-              }
-            }
-          },
-          "style": {
-            "opacity": 0.8,
-            "strokeColor": "#333333",
-            "strokeWidth": 1
-          }
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "neighborhoods",
+        "title": "neighborhoods_layer",
+        "getFnv": "sjoin.count.trees",
+        "isColorMap": true,
+        "colorMapInterpolator": "interpolateGreens",
+        "normalization": {
+          "mode": "percentile"
         },
-        {
-          "source": "trees",
-          "id": "trees_layer",
-          "type": "points",
-          "style": {
-            "color": "#228B22",
-            "size": 3,
-            "opacity": 0.6
-          }
-        }
-      ]
-    },
-    {
-      "type": "histogram",
-      "name": "tree_count_histogram",
-      "source": "neighborhoods",
-      "x": {
-        "field": "sjoin.count.trees"
+        "opacity": 0.8,
+        "stroke": "#333333"
       },
-      "bins": 20,
-      "selection": {
-        "name": "tree_count_brush",
-        "type": "interval"
+      {
+        "dataRef": "trees",
+        "title": "trees_layer",
+        "color": "#228B22",
+        "opacity": 0.6
       }
-    }
-  ],
-  "links": [
-    {
-      "selection": "tree_count_brush",
-      "target": "neighborhoods_layer",
-      "action": "highlight"
-    }
-  ],
-  "layout": {
-    "type": "vertical"
+    ]
+  },
+  "plot": {
+    "dataRef": "neighborhoods",
+    "mark": "bar",
+    "axis": [
+      "sjoin.count.trees",
+      "@transform"
+    ],
+    "transform": {
+      "preset": "binning-1d",
+      "options": {
+        "bins": 20
+      }
+    },
+    "events": [
+      "brushX"
+    ],
+    "title": "tree_count_histogram",
+    "mapRef": "neighborhoods"
   }
 }

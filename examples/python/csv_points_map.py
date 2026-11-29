@@ -21,14 +21,13 @@ trees = ak.CSV(
 
 spec = ak.Spec(
     metadata=ak.Metadata(title="CSV Points + Histogram"),
-    workspace=ak.Workspace(coordinate_format="EPSG:4326"),
     data=[trees],
     views=[
         ak.Map(
             camera=ak.Camera(zoom=13),
             layers=[
-                ak.Layer(trees, id="trees_layer", type="points").style(
-                    color="#27ae60", size=5, opacity=0.8
+                ak.Layer(trees, id="trees_layer").style(
+                    color="#27ae60", opacity=0.8
                 )
             ],
         ),

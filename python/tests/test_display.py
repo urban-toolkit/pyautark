@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import autark as ak
-from autark.display import _resolve_data_urls, _rewrite_file_urls
+from autark.display import _rewrite_file_urls
 from autark.widget import _WIDGET_ESM
 
 
@@ -35,25 +35,9 @@ def _inline_spec() -> ak.AutarkSpec:
     )
     return ak.Spec(
         metadata=ak.Metadata(title="Display test"),
-        workspace=ak.Workspace(coordinate_format="EPSG:4326"),
         data=[inline],
-        views=[ak.Map(layers=[ak.Layer(inline, type="polygons")])],
+        views=[ak.Map(layers=[ak.Layer(inline)])],
     )
-
-
-class ResolveDataUrlsTests(unittest.TestCase):
-    def test_rewrites_root_relative_urls_against_runtime_origin(self) -> None:
-        spec = {"data": [{"name": "n", "url": "/examples/data/x.geojson"}]}
-        out = _resolve_data_urls(spec, "http://localhost:8000/runtime.js")
-        self.assertEqual(out["data"][0]["url"], "http://localhost:8000/examples/data/x.geojson")
-        # Original is not mutated.
-        self.assertEqual(spec["data"][0]["url"], "/examples/data/x.geojson")
-
-    def test_leaves_absolute_urls_and_inline_values_alone(self) -> None:
-        spec = {"data": [{"name": "a", "url": "https://example.com/x.csv"}, {"name": "b", "values": []}]}
-        out = _resolve_data_urls(spec, "http://localhost:8000/runtime.js")
-        self.assertEqual(out["data"][0]["url"], "https://example.com/x.csv")
-        self.assertNotIn("url", out["data"][1])
 
 
 class FileUrlRewriteTests(unittest.TestCase):
@@ -93,14 +77,6 @@ class EmbeddedHtmlTests(unittest.TestCase):
             content = out.read_text(encoding="utf-8")
             self.assertIn("<!DOCTYPE html>", content)
             self.assertNotIn("autk-runtime/dist/autk-runtime.js", content)
-
-    def test_save_html_with_runtime_url_uses_dev_server_mode(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "viz.html"
-            _inline_spec().save_html(out, runtime_url="http://localhost:8000/autk-runtime/dist/autk-runtime.js")
-            content = out.read_text(encoding="utf-8")
-            self.assertIn("autk-runtime/dist/autk-runtime.js", content)
-            self.assertLess(len(content), 100_000)
 
     @patch("autark.display._copy_window_assets")
     @patch("autark.display._window_origin")

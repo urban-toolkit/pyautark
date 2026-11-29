@@ -1,40 +1,44 @@
 {
-  "$schema": "https://urban-toolkit.github.io/pyautark/schema/autark-spec-v0.1.json",
-  "version": "0.1",
+  "$schema": "https://autarkjs.org/schema/autk-grammar/v1.json",
   "data": [
     {
       "type": "osm",
-      "name": "osm",
-      "geocodeArea": "New York",
-      "area": "Financial District",
-      "layers": ["surface", "parks", "water", "roads", "buildings"]
+      "outputTableName": "osm",
+      "queryArea": {
+        "geocodeArea": "New York",
+        "areas": [
+          "Financial District"
+        ]
+      },
+      "autoLoadLayers": {
+        "layers": [
+          "surface",
+          "parks",
+          "water",
+          "roads",
+          "buildings"
+        ]
+      }
     }
   ],
-  "views": [
-    {
-      "type": "map",
-      "layers": [
-        {
-          "source": "osm_surface",
-          "id": "surface_layer",
-          "type": "surface"
-        },
-        {
-          "source": "osm_water",
-          "id": "parks_layer",
-          "type": "water"
-        },
-        {
-          "source": "osm_parks",
-          "id": "water_layer",
-          "type": "parks"
-        },
-        {
-          "source": "osm_roads",
-          "id": "roads_layer",
-          "type": "roads"
-        }
-      ]
-    }
-  ]
+  "map": {
+    "layerRefs": [
+      {
+        "dataRef": "osm_surface",
+        "title": "surface_layer"
+      },
+      {
+        "dataRef": "osm_water",
+        "title": "parks_layer"
+      },
+      {
+        "dataRef": "osm_parks",
+        "title": "water_layer"
+      },
+      {
+        "dataRef": "osm_roads",
+        "title": "roads_layer"
+      }
+    ]
+  }
 }
