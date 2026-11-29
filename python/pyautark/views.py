@@ -21,6 +21,8 @@ class Layer(Serializable):
     id: str | None = None
     encoding: Encoding | None = None
     style_values: dict[str, Any] | None = dataclass_field(default=None, metadata={"json": "style"})
+    #: ``False`` loads the layer without drawing it (UrbanSpec's ``isSkip``); the map's layer list can turn it on.
+    visible: bool = True
 
     def encode(
         self,
@@ -51,6 +53,8 @@ class Layer(Serializable):
         out: dict[str, Any] = {"dataRef": ref_name(self.source)}
         if self.id is not None:
             out["title"] = self.id
+        if not self.visible:
+            out["isSkip"] = True
         encoding = to_plain(self.encoding) if self.encoding is not None else {}
         style = to_plain(self.style_values) if self.style_values else {}
 
