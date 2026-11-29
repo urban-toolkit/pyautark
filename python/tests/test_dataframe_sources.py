@@ -4,8 +4,8 @@ import json
 import unittest
 from typing import Any
 
-import autark as ak
-from autark.data import _jsonable
+import pyautark as ak
+from pyautark.data import _jsonable
 
 
 class _NumpyLikeScalar:

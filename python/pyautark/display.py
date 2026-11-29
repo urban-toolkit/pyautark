@@ -242,7 +242,7 @@ def open_window(
 ) -> Path:
     """Write standalone HTML for a spec and open it in a native webview window.
 
-    Requires the ``desktop`` extra (``pip install autark[desktop]``).
+    Requires the ``desktop`` extra (``pip install pyautark[desktop]``).
 
     @param spec: An AutarkSpec (or an UrbanSpec dict).
     @param height: CSS height of the visualization container.
@@ -254,7 +254,7 @@ def open_window(
         import webview
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "Autark window() requires pywebview. Install it with: pip install autark[desktop]"
+            "Autark window() requires pywebview. Install it with: pip install pyautark[desktop]"
         ) from exc
 
     spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec

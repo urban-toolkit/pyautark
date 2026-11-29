@@ -148,7 +148,7 @@ class AutarkSpec(Serializable):
             import jsonschema
         except ModuleNotFoundError as exc:
             raise RuntimeError(
-                "Install autark[validation] or jsonschema to validate Autark specs"
+                "Install pyautark[validation] or jsonschema to validate Autark specs"
             ) from exc
 
         path = Path(schema_path) if schema_path is not None else _default_schema_path()
@@ -176,7 +176,7 @@ class AutarkSpec(Serializable):
     def widget(self, *, height: str = "640px") -> Any:
         """Render the spec as a Jupyter widget using the bundled runtime.
 
-        Requires the ``widget`` extra (``pip install autark[widget]``). Works
+        Requires the ``widget`` extra (``pip install pyautark[widget]``). Works
         without a local server; DuckDB sidecar assets are used when the host
         exposes them. Data sources must use absolute URLs or inline values.
         """
@@ -193,7 +193,7 @@ class AutarkSpec(Serializable):
     ) -> Path:
         """Open the spec in a native window using the bundled runtime.
 
-        Requires the ``desktop`` extra (``pip install autark[desktop]``). The
+        Requires the ``desktop`` extra (``pip install pyautark[desktop]``). The
         generated page is standalone and uses the same bundled runtime as
         :meth:`save_html` and :meth:`widget`.
         """

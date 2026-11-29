@@ -7,7 +7,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
 
-import autark as ak
+import pyautark as ak
 
 
 pbf_url = (Path(__file__).resolve().parents[1] / "data" / "lower_mnt.osm.pbf").resolve().as_uri()

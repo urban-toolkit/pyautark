@@ -8,7 +8,7 @@ import unittest
 import warnings
 from pathlib import Path
 
-import autark as ak
+import pyautark as ak
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "python"
 # These build their spec by filling in a JSON file, or need packages the tests do not require.
