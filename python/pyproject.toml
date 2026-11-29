@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyautark"
-version = "0.1.0a1"
+version = "0.1.0"
 description = "Declarative Python API for urban visual analytics (maps, plots, spatial joins) rendered with WebGPU and DuckDB-WASM"
 readme = "README.md"
 requires-python = ">=3.10"
