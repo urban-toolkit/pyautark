@@ -89,6 +89,12 @@ w.selections  # {'latitude_brush': [0, 2]}
 w.observe(lambda change: print(change["new"]), names="selections")
 ```
 
+Features picked on a map sync back too. `w.pick = [table, ...]` switches picking on for those tables (a double click on the
+map, as autk-map does), and `w.picked` then reports what is picked as `{table: [position, ...]}`, positions in the row order
+of the data sent. Picking a feature again takes it out. Observe it with `w.observe(handler, names="picked")`, and set it
+from Python to highlight exactly those features (an empty list clears them). A new `spec` keeps the selection, so clear
+`picked` yourself when the data changes, because positions then mean other features.
+
 DataFrames can be passed directly as inline data:
 
 ```python
