@@ -125,14 +125,14 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
 | `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
-| `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` |
+| `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
 
 Rules worth knowing:
 
 - **The first source sets the workspace.** Autark cuts every later source to the extent of the first one, so a table that lies outside it comes out empty. Put the source that covers the area of interest first.
 - **Workspaces keep areas apart.** `workspace="name"` on a source, a join, a heatmap, a compute pass, a map or a plot puts it in a named workspace, with its own extent; the entries without one share the default workspace. Two areas that must not clip each other go in two workspaces, and each workspace may hold a table of the same name (see `examples/python/osm_layers_workspaces.py`).
 - **A table is drawn from its geometry** (points, lines or polygons); a layer does not say. A collection that mixes types goes in as one source per type.
-- **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id`, and an unnamed map gets `map1`, `map2`, ... when a link needs it.
+- **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id` (else its table), by the `Layer` itself, or by a `(map, layer)` pair, where the map is a `Map` or its name. A layer id that two maps draw (two workspaces may each have a `roads`) is refused with the names of both maps; name the map then. An unnamed map gets `map1`, `map2`, ... when a link needs it.
 - **Joins and heatmaps run before compute passes.** A `SpatialJoin` or `Heatmap` that reads a table a compute pass wrote is refused.
 - **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
 - **Links highlight.** Other actions are refused.
