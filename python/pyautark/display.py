@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -227,26 +228,62 @@ def _window_assets() -> dict[str, Path]:
     return assets
 
 
-def _rewrite_file_urls(value: Any, origin: str, files: dict[str, Path]) -> Any:
-    """Points each ``file://`` URL in a spec at the window's server, and registers that file in ``files``.
+#: The fields of a data source that name a file to load; the only strings the window serves files for.
+_DATA_URL_FIELDS = ("csvFileUrl", "geojsonFileUrl", "geotiffFileUrl", "jsonFileUrl", "pbfFileUrl")
 
-    A file gets a URL of its own, ``/__autark_file__/<n>/<name>``, keeping its name so its extension still tells
-    DuckDB its format.
+
+def _serve_local_data(spec: dict[str, Any], origin: str, files: dict[str, Path], base: Path) -> dict[str, Any]:
+    """Points each data source's local file at the window's server, and registers that file in ``files``.
+
+    Only the URL fields of ``data`` entries are read; any other string, such as a value in an inline row, is left as
+    it is. A ``file://`` URL names a local file, and so does a relative path, which is resolved against ``base``, the
+    folder of the page. Each file gets a URL of its own, ``/__autark_file__/<n>/<name>``, keeping its name so its
+    extension still tells DuckDB its format. Remote URLs are left alone.
+
+    @raises FileNotFoundError: A declared local dataset is not a regular file.
     """
-    if isinstance(value, dict):
-        return {key: _rewrite_file_urls(item, origin, files) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_rewrite_file_urls(item, origin, files) for item in value]
-    if isinstance(value, str) and value.startswith("file://"):
-        parsed = urlparse(value)
-        local = Path(url2pathname((f"//{parsed.netloc}" if parsed.netloc else "") + parsed.path))
-        url_path = next((key for key, path in files.items() if path == local and key.startswith(_FILE_PREFIX)), None)
-        if url_path is None:
-            count = sum(key.startswith(_FILE_PREFIX) for key in files)
-            url_path = f"{_FILE_PREFIX}{count}/{local.name}"
-            files[url_path] = local
-        return f"{origin}{quote(url_path)}"
-    return value
+    data = spec.get("data")
+    if not isinstance(data, list):
+        return spec
+    served = []
+    for entry in data:
+        if isinstance(entry, dict):
+            entry = dict(entry)
+            for key in _DATA_URL_FIELDS:
+                value = entry.get(key)
+                local = _local_path(value, base) if isinstance(value, str) else None
+                if local is None:
+                    continue
+                if not local.is_file():
+                    raise FileNotFoundError(f"Data source {entry.get('outputTableName', '')!r}: {key} {value!r} is not a file ({local})")
+                entry[key] = f"{origin}{quote(_register(files, local))}"
+        served.append(entry)
+    return {**spec, "data": served}
+
+
+def _local_path(value: str, base: Path) -> Path | None:
+    """The local file a data URL names, or None for a remote one."""
+    parsed = urlparse(value)
+    if parsed.scheme == "file":
+        return Path(url2pathname((f"//{parsed.netloc}" if parsed.netloc else "") + parsed.path))
+    if parsed.scheme or value.startswith("/"):
+        # http(s), data:, and the like; a Windows drive letter parses as a one-letter scheme.
+        if len(parsed.scheme) == 1 and os.name == "nt":
+            return Path(value)
+        return None
+    return base / url2pathname(value)
+
+
+def _register(files: dict[str, Path], local: Path) -> str:
+    """The URL path a local file is served at, registering it the first time."""
+    local = local.resolve()
+    for key, path in files.items():
+        if key.startswith(_FILE_PREFIX) and path == local:
+            return key
+    count = sum(key.startswith(_FILE_PREFIX) for key in files)
+    key = f"{_FILE_PREFIX}{count}/{local.name}"
+    files[key] = local
+    return key
 
 
 def _window_dimensions(height: str) -> tuple[int, int]:
@@ -298,7 +335,7 @@ def open_window(
     # The server sends only these files: the runtime, the spec's local data, and the page.
     files = _window_assets()
     origin, server = _window_origin(files)
-    served_spec = _rewrite_file_urls(spec_dict, origin, files)
+    served_spec = _serve_local_data(spec_dict, origin, files, output_path.parent)
     content = _to_window_html(served_spec, module_url=f"{origin}/autark-widget.js", height=height, title=window_title)
     output_path.write_text(content, encoding="utf-8")
     files[f"/{output_path.name}"] = output_path

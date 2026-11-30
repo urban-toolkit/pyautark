@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pyautark as ak
-from pyautark.display import _rewrite_file_urls, _shutdown_window_server, _window_origin
+from pyautark.display import _serve_local_data, _shutdown_window_server, _window_origin
 from pyautark.widget import _WIDGET_ESM
 
 
@@ -40,52 +40,77 @@ def _inline_spec() -> ak.AutarkSpec:
     )
 
 
-class FileUrlRewriteTests(unittest.TestCase):
-    def test_rewrites_file_urls_recursively_and_registers_each_file_once(self) -> None:
-        spec = {"data": [{"pbfFileUrl": "file:///tmp/example.osm.pbf"}, {"url": "file:///tmp/a%20b.csv"},
-                         {"again": "file:///tmp/example.osm.pbf"}], "views": []}
+def _get(url: str) -> tuple[int, str]:
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url, timeout=5) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        error.close()
+        return error.code, ""
+
+
+class LocalDataTests(unittest.TestCase):
+    """Only a data source's file fields are served, each file once, and nothing else in the spec changes."""
+
+    def setUp(self) -> None:
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.folder, ignore_errors=True))
+        (self.folder / "data").mkdir()
+        (self.folder / "data" / "roads.geojson").write_text('{"type": "FeatureCollection", "features": []}', encoding="utf-8")
+        (self.folder / "a b.csv").write_text("id\n1\n", encoding="utf-8")
+
+    def test_declared_files_are_registered_and_inline_values_kept(self) -> None:
+        spec = {"data": [
+            {"type": "osm", "outputTableName": "osm", "pbfFileUrl": (self.folder / "a b.csv").as_uri()},
+            {"type": "geojson", "outputTableName": "roads", "geojsonFileUrl": "data/roads.geojson"},
+            {"type": "csv", "outputTableName": "again", "csvFileUrl": (self.folder / "a b.csv").as_uri()},
+            {"type": "json", "outputTableName": "notes", "values": [{"note": "file:///etc/hosts"}]},
+            {"type": "csv", "outputTableName": "remote", "csvFileUrl": "https://example.org/x.csv"},
+        ]}
         files: dict[str, Path] = {}
-        out = _rewrite_file_urls(spec, "http://127.0.0.1:9999", files)
-        self.assertEqual(out["data"][0]["pbfFileUrl"], "http://127.0.0.1:9999/__autark_file__/0/example.osm.pbf")
-        self.assertEqual(out["data"][1]["url"], "http://127.0.0.1:9999/__autark_file__/1/a%20b.csv")
-        self.assertEqual(out["data"][2]["again"], out["data"][0]["pbfFileUrl"])
-        self.assertEqual(files, {"/__autark_file__/0/example.osm.pbf": Path("/tmp/example.osm.pbf"),
-                                 "/__autark_file__/1/a b.csv": Path("/tmp/a b.csv")})
+        out = _serve_local_data(spec, "http://127.0.0.1:9999", files, self.folder)["data"]
+        self.assertEqual(out[0]["pbfFileUrl"], "http://127.0.0.1:9999/__autark_file__/0/a%20b.csv")
+        self.assertEqual(out[1]["geojsonFileUrl"], "http://127.0.0.1:9999/__autark_file__/1/roads.geojson")
+        self.assertEqual(out[2]["csvFileUrl"], out[0]["pbfFileUrl"])
+        self.assertEqual(out[3], spec["data"][3])   # an inline value that looks like a file URL is data, not a file
+        self.assertEqual(out[4]["csvFileUrl"], "https://example.org/x.csv")
+        self.assertEqual(files, {"/__autark_file__/0/a b.csv": (self.folder / "a b.csv").resolve(),
+                                 "/__autark_file__/1/roads.geojson": (self.folder / "data" / "roads.geojson").resolve()})
+        self.assertEqual(spec["data"][1]["geojsonFileUrl"], "data/roads.geojson")   # the input is not changed
+
+    def test_a_declared_dataset_must_be_a_file(self) -> None:
+        for url in ("data/missing.geojson", (self.folder / "data").as_uri()):
+            with self.subTest(url=url), self.assertRaisesRegex(FileNotFoundError, "not a file"):
+                _serve_local_data({"data": [{"outputTableName": "t", "geojsonFileUrl": url}]}, "http://o", {}, self.folder)
 
 
 class WindowServerTests(unittest.TestCase):
     """The window's server sends the files registered for it, and refuses everything else."""
 
     def test_serves_declared_files_only(self) -> None:
-        import urllib.error
-        import urllib.request
-
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / "index.html").write_text("<p>page</p>", encoding="utf-8")
-            (folder / "data dir").mkdir()
-            (folder / "data dir" / "zones.csv").write_text("id\n1\n", encoding="utf-8")
+            (folder / "map.html").write_text("<p>page</p>", encoding="utf-8")
+            (folder / "data").mkdir()
+            (folder / "data" / "roads.geojson").write_text("{}", encoding="utf-8")
+            (folder / "data" / "other.geojson").write_text("private", encoding="utf-8")
             (folder / "secret.txt").write_text("private", encoding="utf-8")
             files: dict[str, Path] = {}
             origin, server = _window_origin(files)
             try:
-                spec = _rewrite_file_urls({"url": (folder / "data dir" / "zones.csv").as_uri()}, origin, files)
-                files["/index.html"] = folder / "index.html"
-
-                def get(url: str) -> tuple[int, str]:
-                    try:
-                        with urllib.request.urlopen(url, timeout=5) as response:
-                            return response.status, response.read().decode()
-                    except urllib.error.HTTPError as error:
-                        error.close()
-                        return error.code, ""
-
-                self.assertEqual(get(spec["url"]), (200, "id\n1\n"))
-                self.assertEqual(get(f"{origin}/index.html"), (200, "<p>page</p>"))
-                for refused in (f"{origin}/secret.txt", f"{origin}/", f"{origin}/__autark_file__{folder / 'secret.txt'}",
+                spec = _serve_local_data({"data": [{"outputTableName": "roads", "geojsonFileUrl": "data/roads.geojson"}]},
+                                         origin, files, folder)
+                files["/map.html"] = folder / "map.html"
+                self.assertEqual(_get(spec["data"][0]["geojsonFileUrl"]), (200, "{}"))
+                self.assertEqual(_get(f"{origin}/map.html"), (200, "<p>page</p>"))
+                for refused in (f"{origin}/secret.txt", f"{origin}/", f"{origin}/data/roads.geojson",
+                                f"{origin}/data/other.geojson", f"{origin}/__autark_file__{folder / 'secret.txt'}",
                                 f"{origin}/__autark_file__/0/../../secret.txt", f"{origin}/__autark_file__/1/secret.txt"):
                     with self.subTest(url=refused):
-                        self.assertEqual(get(refused)[0], 404)
+                        self.assertEqual(_get(refused)[0], 404)
             finally:
                 _shutdown_window_server(server)
 
