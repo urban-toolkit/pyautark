@@ -69,6 +69,10 @@ class AutarkSpec(Serializable):
             raise TypeError(f"Unknown view: {type(unknown[0]).__name__}")
 
         map_dicts = [view.to_dict() for view in maps]
+        names = [view.name for view in maps if view.name is not None]
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        if repeated:
+            raise ValueError(f"Two maps are named {repeated[0]!r}; give each map its own name")
         plot_dicts = [view.to_dict() for view in plots]
         self._check_plot_names(plot_dicts)
         links = self._links(maps, map_dicts, plots, plot_dicts)
@@ -114,9 +118,16 @@ class AutarkSpec(Serializable):
             for plot, plot_dict in zip(plots, plot_dicts)
             if plot.selection is not None
         }
-        # A map a link points at needs an id; unnamed maps get map1, map2, ... by position.
-        for index, (view, map_dict) in enumerate(zip(maps, map_dicts), start=1):
-            map_dict.setdefault("id", f"map{index}")
+        # A map a link points at needs an id; unnamed maps get map1, map2, ... by position, skipping the names other
+        # maps already have, so a generated id never collides with an explicit one.
+        taken = {map_dict["id"] for map_dict in map_dicts if "id" in map_dict}
+        for index, map_dict in enumerate(map_dicts, start=1):
+            if "id" not in map_dict:
+                number = index
+                while f"map{number}" in taken:
+                    number += 1
+                map_dict["id"] = f"map{number}"
+                taken.add(map_dict["id"])
         # Every layer a link can name: (map, its id, layer, its key). The key is how UrbanSpec names a layer in a
         # link: its title (the layer's id), else its table.
         layers = [

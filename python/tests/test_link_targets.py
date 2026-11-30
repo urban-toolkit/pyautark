@@ -74,6 +74,24 @@ class LinkTargetTests(unittest.TestCase):
         self.assertEqual(self.links((second, shared), [first, second]),
                          [{"source": "brush", "target": "right", "layer": "hoods"}])
 
+    def test_a_generated_map_id_skips_the_names_other_maps_have(self) -> None:
+        unnamed = ak.Map([ak.Layer("hoods", id="hoods")])
+        named = ak.Map([ak.Layer("parcels", id="parcels")], name="map1")
+        for maps in ([unnamed, named], [named, unnamed]):
+            with self.subTest(order=[m.name for m in maps]):
+                spec = ak.Spec(data=self.data, views=[*maps, self.histogram],
+                               links=[ak.Link(self.brush, (named, "parcels")), ak.Link(self.brush, (unnamed, "hoods"))])
+                out = spec.to_dict()
+                ids = [m["id"] for m in out["map"]]
+                self.assertEqual(len(set(ids)), 2, ids)
+                self.assertEqual(out["links"][0]["target"], "map1")
+                self.assertEqual(out["links"][1]["target"], ids[maps.index(unnamed)])
+                self.assertNotEqual(out["links"][1]["target"], "map1")
+
+    def test_two_maps_of_one_name_are_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Two maps are named 'city'"):
+            ak.Spec(views=[ak.Map([ak.Layer("a")], name="city"), ak.Map([ak.Layer("b")], name="city")]).to_dict()
+
 
 if __name__ == "__main__":
     unittest.main()
