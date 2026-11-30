@@ -6,7 +6,7 @@
         "lint:fix": "eslint . --fix",
         "test": "python3 tests/build_example_specs.py > /dev/null && playwright test",
         "test:ui": "python3 tests/build_example_specs.py > /dev/null && playwright test --ui",
-        "validate:specs": "ajv validate -s schema/urbanspec.json -d \"examples/specs/*.json\" --strict=false"
+        "validate:specs": "ajv validate -s python/pyautark/static/urbanspec.json -d \"examples/specs/*.json\" --strict=false"
     },
     "workspaces": [
         "autk-runtime",

@@ -36,7 +36,7 @@ spec.to_dict()
 spec.save_json("spec.json")
 spec.save_html("map.html")
 
-# Validate against schema/urbanspec.json (requires pyautark[validation])
+# Validate against the UrbanSpec schema shipped in the package (requires pyautark[validation])
 spec.validate()
 
 # Display in Jupyter without any local server (requires pyautark[widget])
@@ -183,7 +183,7 @@ Resulting CLI:
 python ex.py                       # opens a window (same as Style A)
 python ex.py --output spec.json    # write the UrbanSpec as JSON
 python ex.py --html out.html       # write standalone HTML
-python ex.py --validate            # validate against schema/urbanspec.json
+python ex.py --validate            # validate against the packaged UrbanSpec schema
 python ex.py --json                # print JSON to stdout
 python ex.py --height 800px        # override window/HTML height
 ```

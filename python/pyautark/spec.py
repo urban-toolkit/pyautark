@@ -144,6 +144,11 @@ class AutarkSpec(Serializable):
         Path(path).write_text(self.to_json(indent=indent) + "\n", encoding="utf-8")
 
     def validate(self, schema_path: str | Path | None = None) -> None:
+        """Checks the spec against the UrbanSpec schema of the autk-grammar that pyautark's widget runs.
+
+        The schema ships inside the package (``pyautark/static/urbanspec.json``), built from the same grammar as the
+        widget; pass ``schema_path`` to check against another one.
+        """
         try:
             import jsonschema
         except ModuleNotFoundError as exc:
@@ -261,7 +266,8 @@ def _label(value: object) -> str:
 
 
 def _default_schema_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "schema" / "urbanspec.json"
+    """The schema the widget build writes next to the bundle, from the same autk-grammar."""
+    return Path(__file__).resolve().parent / "static" / "urbanspec.json"
 
 
 Spec = AutarkSpec
