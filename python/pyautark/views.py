@@ -114,10 +114,11 @@ BASEMAP_PRESETS = ("esriWorldImagery", "openStreetMap", "osmLight", "osmDark")
 class Basemap(Serializable):
     """Web map tiles drawn under a map's layers, fetched as the camera moves.
 
-    ``source`` is a preset (``"esriWorldImagery"`` for satellite and aerial imagery, ``"openStreetMap"``,
-    ``"osmLight"``, ``"osmDark"``) or a dict with ``urlTemplate`` and ``attribution`` (and optionally ``minZoom``, ``maxZoom``,
-    ``tileSize``, ``subdomains``). Each provider sets its own terms of use. ``title`` is the basemap's name in the
-    map's layer list, where it can be hidden and shown.
+    ``source`` is a preset (``"esriWorldImagery"`` for satellite and aerial imagery, ``"openStreetMap"``, and
+    ``"osmLight"`` and ``"osmDark"``, the OpenStreetMap tiles muted light or dark) or a dict with ``urlTemplate`` and
+    ``attribution`` (and optionally ``minZoom``, ``maxZoom``, ``tileSize``, ``subdomains``). Each provider sets its own
+    terms of use, and the attribution stays visible on the map. ``title`` is the basemap's name in the map's layer
+    list, where it can be hidden and shown (``Basemap`` by default); no layer of the map may have the same name.
     """
 
     source: str | dict[str, Any] = "esriWorldImagery"
@@ -132,6 +133,8 @@ class Basemap(Serializable):
             raise ValueError("Basemap source needs a urlTemplate and an attribution")
         if self.opacity is not None and not 0 <= self.opacity <= 1:
             raise ValueError(f"Basemap opacity must be from 0 to 1, got {self.opacity!r}")
+        if self.title is not None and not self.title:
+            raise ValueError("Basemap title must not be empty")
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"source": to_plain(self.source)}
@@ -149,12 +152,25 @@ class Map(Serializable):
     camera: Camera | None = None
     style: str | dict[str, Any] | None = None
     workspace: str | None = None
-    #: Tiles under the layers: a preset name or a :class:`Basemap`.
+    #: Web map tiles under the layers: a preset name or a :class:`Basemap`. The tiles need at least one layer, which
+    #: sets the map's origin.
     basemap: str | Basemap | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
             raise ValueError("Map requires at least one layer")
+        if self.basemap is not None:
+            # The grammar lists the basemap among the map's layers under its title, and refuses a title a layer has.
+            title = self._basemap().title or "Basemap"
+            names = {layer.id if layer.id is not None else ref_name(layer.source) for layer in self.layers}
+            if title in names:
+                raise ValueError(f"The basemap's title {title!r} is also a layer of this map; give it another title=")
+
+    def _basemap(self) -> Basemap:
+        if isinstance(self.basemap, Basemap):
+            return self.basemap
+        assert self.basemap is not None, "only called when the map has a basemap"
+        return Basemap(self.basemap)
 
     def to_dict(self) -> dict[str, Any]:
         """The map as an UrbanSpec ``map`` entry; ``id`` is the map's name."""
@@ -172,8 +188,7 @@ class Map(Serializable):
             if camera:
                 out["camera"] = camera
         if self.basemap is not None:
-            basemap = Basemap(self.basemap) if isinstance(self.basemap, str) else self.basemap
-            out["basemap"] = basemap.to_dict()
+            out["basemap"] = self._basemap().to_dict()
         return out
 
 

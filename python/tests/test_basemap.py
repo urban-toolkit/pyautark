@@ -17,8 +17,9 @@ def _spec(**map_kwargs) -> ak.Spec:
 
 class BasemapTest(unittest.TestCase):
     def test_a_preset_name_is_enough(self) -> None:
-        out = _spec(basemap="esriWorldImagery").to_dict()
-        self.assertEqual(out["map"]["basemap"], {"source": "esriWorldImagery"})
+        for preset in ("esriWorldImagery", "openStreetMap", "osmLight", "osmDark"):
+            with self.subTest(preset=preset):
+                self.assertEqual(_spec(basemap=preset).to_dict()["map"]["basemap"], {"source": preset})
 
     def test_options_are_written(self) -> None:
         out = _spec(basemap=ak.Basemap("osmLight", opacity=0.5, title="Streets")).to_dict()
@@ -39,6 +40,17 @@ class BasemapTest(unittest.TestCase):
             ak.Basemap(opacity=1.5)
         with self.assertRaises(ValueError):
             ak.Basemap({"urlTemplate": "https://tiles.example/{z}/{x}/{y}.png"})
+
+    def test_an_empty_title_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "title must not be empty"):
+            ak.Basemap(title="")
+
+    def test_its_title_cannot_be_a_layer_of_the_map(self) -> None:
+        with self.assertRaisesRegex(ValueError, "'Parcels' is also a layer"):
+            _spec(basemap=ak.Basemap(title="Parcels"))
+        with self.assertRaisesRegex(ValueError, "'Basemap' is also a layer"):
+            source = ak.GeoJSON("b", values={"type": "FeatureCollection", "features": []}, layer_type="polygons")
+            ak.Map([ak.Layer(source, id="Basemap")], basemap="osmDark")
 
     def test_the_spec_validates_against_the_schema(self) -> None:
         try:

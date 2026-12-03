@@ -257,5 +257,6 @@ MIT License
 satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
 `Basemap({"urlTemplate": ..., "attribution": ...})`. The tiles are placed from the map's first layer, or its terrain, so
 the map needs one of them. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
-attribution is shown on the map and must stay visible; each provider sets its own terms of use. Imagery is the
-provider's own, with its own capture dates, not the date of your data.
+title, `Basemap` by default, must differ from the map's layers. Its attribution is shown on the map and must stay
+visible; each provider sets its own terms of use. Imagery is the provider's own, with its own capture dates, not the
+date of your data.
