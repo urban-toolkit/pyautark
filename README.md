@@ -216,6 +216,7 @@ The engine itself is tested in autk-grammar (`npm run test:e2e` there). The tuto
 - `PLAN.md` — what was done to retire spec v0.1, and what is left
 - `examples/` — working examples (`examples/specs/` are UrbanSpec files)
 - `CHANGELOG.md` — what changed in each release
+- `RELEASING.md` — how a release is made: the checks before a tag, and what the tag sets off
 - the [pyautark tutorial](https://github.com/ctsilva/pyautark-tutorial) — notebooks
 
 ## Notes

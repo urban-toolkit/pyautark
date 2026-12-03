@@ -1,0 +1,105 @@
+name: Release
+
+# Pushing a tag v<version> builds the package, publishes it to PyPI and creates the GitHub Release.
+# See RELEASING.md for the steps before the tag, and for the one-time PyPI setup this needs.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check the tag against the package version and the changelog
+        run: python scripts/release_notes.py "${GITHUB_REF_NAME}" > release-notes.md
+
+      # The wheel carries the widget bundle committed at this tag, the one the browser tests ran on.
+      - name: Build the sdist and the wheel
+        run: |
+          python -m pip install build twine
+          python -m build python
+
+      - name: Check the metadata and the bundled files
+        run: |
+          python -m twine check --strict python/dist/*
+          python scripts/check_wheel.py python/dist/*.whl
+
+      - name: Upload the distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: python/dist/
+          if-no-files-found: error
+
+      - name: Upload the release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # PyPI trusted publishing: no token is stored; PyPI trusts this workflow in this environment.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pyautark/
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download the distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Download the release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "${GITHUB_REF_NAME}" dist/*
+          --repo "${GITHUB_REPOSITORY}"
+          --title "pyautark ${GITHUB_REF_NAME#v}"
+          --notes-file release-notes.md
+          --verify-tag

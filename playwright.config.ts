@@ -12,9 +12,10 @@ export default defineConfig({
     outputDir: 'tests/results',
     use: {
         baseURL: `http://127.0.0.1:${PORT}`,
-        channel: 'chrome',
+        // The system Chrome, or the browser at CHROME_PATH on a machine that has Chromium under another name.
+        ...(process.env.CHROME_PATH ? {} : { channel: 'chrome' }),
         headless: true,
-        launchOptions: { args: ['--enable-unsafe-webgpu'] },
+        launchOptions: { args: ['--enable-unsafe-webgpu'], ...(process.env.CHROME_PATH && { executablePath: process.env.CHROME_PATH }) },
         viewport: { width: 1000, height: 760 },
     },
     webServer: {

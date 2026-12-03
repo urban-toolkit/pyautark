@@ -1,0 +1,61 @@
+name: Browser tests
+
+# Draws every example in Chrome and drives the widget traits with the mouse. WebGPU needs a real GPU, so this runs
+# on the self-hosted GPU runner that autk-grammar's browser tests use, and only when started by hand: run it on the
+# release commit before tagging (RELEASING.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The GPU runner is shared and runs one job at a time; never cancel a job that is running there.
+concurrency:
+  group: browser-tests
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    name: Examples and widget traits in Chrome (WebGPU)
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The tests build the examples' specs with the runner's python3 (3.10 or later); pyautark has no required
+      # dependencies, and the specs are built from the source tree.
+      - name: Find a browser
+        run: |
+          for candidate in google-chrome google-chrome-stable chromium chromium-browser; do
+            if command -v "$candidate" >/dev/null; then
+              echo "CHROME_PATH=$(command -v "$candidate")" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          npx playwright install chromium
+          echo "CHROME_PATH=$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" >> "$GITHUB_ENV"
+
+      - name: Run the browser tests
+        env:
+          CI: 'true'
+        run: npm test
+
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: tests/results
+          retention-days: 14

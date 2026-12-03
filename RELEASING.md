@@ -1,0 +1,49 @@
+# Releasing pyautark
+
+A release is a tag. Pushing `v<version>` runs `.github/workflows/release.yml`, which builds the sdist and the wheel,
+publishes them to PyPI and creates the GitHub Release with that version's section of `CHANGELOG.md`.
+
+## Before the tag
+
+1. **Dependencies.** `autk-runtime/package.json` pins published versions of `@urban-toolkit/autk` and
+   `@urban-toolkit/autk-grammar` (no prerelease, no checkout of a branch).
+2. **Bundle.** Rebuild it from those and commit the result: `cd autk-runtime && npm run build`. The wheel carries the
+   committed files in `python/pyautark/static/`; the release does not rebuild them.
+3. **Version.** Set it in `python/pyproject.toml`.
+4. **Changelog.** Give the version's heading in `CHANGELOG.md` its date, `## 0.2.0 (2026-12-15)`. The release refuses
+   a heading still marked unreleased.
+5. **CI.** Merge to `main` and wait for the CI workflow to pass there.
+6. **Browser tests.** They need WebGPU, so CI does not run them. Either start the "Browser tests" workflow on `main`
+   (Actions, Run workflow; it uses the self-hosted GPU runner), or run `npm test` on a machine with Chrome.
+
+## The tag
+
+```bash
+git switch main && git pull
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The tag must be `v` followed by the version in `python/pyproject.toml`; the workflow stops before building otherwise.
+`python scripts/release_notes.py v0.2.0` runs the same check locally and prints the notes the release will carry.
+
+## One-time setup
+
+The workflow publishes with [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/), so no token is stored
+in the repository. An owner of the `pyautark` project on PyPI adds a trusted publisher (Manage, Publishing) with:
+
+| Field | Value |
+|---|---|
+| Owner | `urban-toolkit` |
+| Repository | `pyautark` |
+| Workflow | `release.yml` |
+| Environment | `pypi` |
+
+and the repository needs an environment named `pypi` (Settings, Environments). Adding required reviewers to it makes
+each publication wait for an approval.
+
+## If something fails
+
+- **Before "Publish to PyPI":** nothing was published. Fix it, delete the tag (`git push --delete origin v0.2.0`),
+  and tag again.
+- **After it:** PyPI never accepts the same version twice. Fix the problem and release the next patch version.
