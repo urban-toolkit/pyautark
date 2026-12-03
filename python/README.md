@@ -62,13 +62,19 @@ spec.window(height="760px")
 
 ## Installation
 
-**Note:** Not yet published to PyPI. Install from source:
+```bash
+pip install pyautark
+pip install "pyautark[widget]"      # Optional: zero-server Jupyter widget (anywidget)
+pip install "pyautark[validation]"  # Optional: JSON Schema validation
+pip install "pyautark[desktop]"     # Optional: native window (pywebview)
+```
+
+Python 3.10 or later. To work on pyautark itself, install it from a clone of the
+[repository](https://github.com/urban-toolkit/pyautark):
 
 ```bash
-cd autark/python
-pip install -e .
-pip install -e ".[validation]"  # Optional: JSON Schema validation
-pip install -e ".[widget]"      # Optional: zero-server Jupyter widget (anywidget)
+cd python
+pip install -e ".[dev]"
 ```
 
 Package builds use Hatch and `hatch-jupyter-builder` to run

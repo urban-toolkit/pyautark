@@ -14,13 +14,14 @@ authors = [
 ]
 keywords = ["visualization", "maps", "gis", "urban", "duckdb", "webgpu", "jupyter", "declarative"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Framework :: Jupyter",
   "Topic :: Scientific/Engineering :: Visualization",
   "Topic :: Scientific/Engineering :: GIS",
@@ -31,6 +32,7 @@ dependencies = []
 Homepage = "https://github.com/urban-toolkit/pyautark"
 Repository = "https://github.com/urban-toolkit/pyautark"
 Issues = "https://github.com/urban-toolkit/pyautark/issues"
+Changelog = "https://github.com/urban-toolkit/pyautark/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 validation = ["jsonschema>=4.0"]

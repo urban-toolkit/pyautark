@@ -15,7 +15,7 @@
 
 Python bindings for [Autark](https://autarkjs.org/). You describe an urban visual analytics view with Python objects; pyautark turns it into an **UrbanSpec**, the JSON specification of [autk-grammar](https://github.com/urban-toolkit/autk-grammar), and a small browser bundle runs that spec with the Autark modules, in Jupyter, an HTML file or a native window.
 
-New to it? Work through the notebooks of the **pyautark tutorial** (`../pyautark-tutorial`), modeled after the [Autark tutorial](https://github.com/ctsilva/autark-tutorial): formats, data, maps, plots and GPU computing, one notebook each.
+New to it? Work through the notebooks of the **[pyautark tutorial](https://github.com/ctsilva/pyautark-tutorial)**, modeled after the [Autark tutorial](https://github.com/ctsilva/autark-tutorial): formats, data, maps, plots and GPU computing, one notebook each.
 
 Autark provides a client-side platform for implementing urban visual analytics software. It supports loading, storing, querying, joining, and exporting physical and thematic urban data using standard formats such as OpenStreetMap, GeoJSON, and GeoTIFF. By using GPU acceleration, Autark enables the implementation of algorithms for sophisticated urban analyses, such as shadow and visibility analysis, as well as classic machine learning algorithms such as regression and clustering. Finally, it provides a collection of interactive plots and a 3D map for visualizing urban data.
 
@@ -114,14 +114,20 @@ What the grammar has no field for is reported with a `UserWarning` and left out 
 
 ### Python package
 
-Not yet published to PyPI; install from source:
+pyautark is on [PyPI](https://pypi.org/project/pyautark/). It needs Python 3.10 or later and has no required dependencies:
+
+```bash
+pip install pyautark
+pip install "pyautark[widget]"      # Jupyter widget (anywidget)
+pip install "pyautark[validation]"  # check a spec against the UrbanSpec JSON Schema
+pip install "pyautark[desktop]"     # native window (pywebview)
+```
+
+To work on pyautark itself, install it from a clone instead:
 
 ```bash
 cd python
-pip install -e .
-pip install -e ".[validation]"  # optional JSON Schema validation
-pip install -e ".[widget]"      # optional Jupyter widget support
-# pip install -e ".[desktop]"   # optional native window support
+pip install -e ".[dev]"
 ```
 
 ### Upstream JavaScript packages
@@ -209,7 +215,8 @@ The engine itself is tested in autk-grammar (`npm run test:e2e` there). The tuto
 - `python/README.md` — Python API details, the table of Python names against UrbanSpec fields, and the rules worth knowing
 - `PLAN.md` — what was done to retire spec v0.1, and what is left
 - `examples/` — working examples (`examples/specs/` are UrbanSpec files)
-- the pyautark tutorial, `../pyautark-tutorial` — notebooks
+- `CHANGELOG.md` — what changed in each release
+- the [pyautark tutorial](https://github.com/ctsilva/pyautark-tutorial) — notebooks
 
 ## Notes
 
