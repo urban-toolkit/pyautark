@@ -90,7 +90,7 @@ def _build_widget_class() -> type:
         height = traitlets.Unicode("640px").tag(sync=True)
         selections = traitlets.Dict({}).tag(sync=True)
         hidden = traitlets.Dict({}).tag(sync=True)
-        pick = traitlets.List([]).tag(sync=True)
+        pick = traitlets.List([]).tag(sync=True)  # type: ignore[var-annotated]
         picked = traitlets.Dict({}).tag(sync=True)
         # Not `tooltip`: ipywidgets' DOMWidget has a string trait of that name, and its view fails on a dict.
         feature_tooltip = traitlets.Dict({}).tag(sync=True)

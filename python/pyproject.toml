@@ -39,7 +39,7 @@ validation = ["jsonschema>=4.0"]
 widget = ["anywidget>=0.9"]
 desktop = ["pywebview>=5.0"]
 test = ["jsonschema>=4.0"]
-dev = ["jsonschema>=4.0", "anywidget>=0.9", "pywebview>=5.0", "mypy>=1.8", "nbformat>=5.0", "nbclient>=0.7"]
+dev = ["jsonschema>=4.0", "anywidget>=0.9", "pywebview>=5.0", "mypy>=1.8", "nbformat>=5.0", "nbclient>=0.7", "ipykernel>=6.0"]
 
 [tool.hatch.build]
 only-packages = true

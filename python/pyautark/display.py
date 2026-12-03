@@ -194,8 +194,8 @@ def _window_origin(files: dict[str, Path]) -> tuple[str, ThreadingHTTPServer]:
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     _WINDOW_SERVERS.append(server)
-    host, port = server.server_address[:2]
-    return f"http://{host}:{port}", server
+    port = server.server_address[1]  # bound to 127.0.0.1 above; only the port is chosen by the system
+    return f"http://127.0.0.1:{port}", server
 
 
 def _shutdown_window_server(server: ThreadingHTTPServer) -> None:
@@ -325,7 +325,7 @@ def open_window(
     spec_dict = spec.to_dict() if hasattr(spec, "to_dict") else spec
     window_title = _page_title(spec, title)
     temporary_output = path is None
-    if temporary_output:
+    if path is None:
         staging_dir = Path(tempfile.mkdtemp(prefix="autark-window-"))
         output_path = staging_dir / "index.html"
     else:
@@ -348,6 +348,7 @@ def open_window(
         if temporary_output:
             shutil.rmtree(staging_dir, ignore_errors=True)
 
-    window.events.closed += _cleanup
+    if window is not None:
+        window.events.closed += _cleanup
     webview.start()
     return output_path
