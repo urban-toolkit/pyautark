@@ -49,7 +49,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -169,7 +169,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -402,7 +402,7 @@
           "description": "Workspace of the tables the pass reads and writes."
         },
         "writeBack": {
-          "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+          "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. In place, a table that keeps its values in columns of their own, such as a CSV or JSON layer, is written whole, each row's values in its `properties`. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
           "type": "boolean"
         }
       },
@@ -861,7 +861,7 @@
               "type": "string"
             },
             "layer": {
-              "description": "Table to read from. The Autark adapter reads it as an earlier compute pass wrote it; else, when a GeoJSON source loaded it with its coordinates in its workspace's CRS, as the source gave its features, each building part with its own outline; else as autk-db keeps it, a buildings table's geometry inside a GeometryCollection.",
+              "description": "Table to read from. The Autark adapter reads it as an earlier compute pass wrote it; else, when a GeoJSON source loaded it with its coordinates in its workspace's CRS, as the source gave the features autk-db kept, in the order autk-db keeps them, each building part with its own outline; else as autk-db keeps it, a buildings table's geometry inside a GeometryCollection.",
               "type": "string"
             },
             "path": {
@@ -1153,7 +1153,7 @@
               "description": "Workspace of the tables the pass reads and writes."
             },
             "writeBack": {
-              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. In place, a table that keeps its values in columns of their own, such as a CSV or JSON layer, is written whole, each row's values in its `properties`. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
               "type": "boolean"
             }
           },
@@ -1308,7 +1308,7 @@
               "description": "Workspace of the tables the pass reads and writes."
             },
             "writeBack": {
-              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
+              "description": "Also keep the result in autk-db, in the pass's workspace: as the table `outputTableName`, else in place of the `dataRef` table. autk-db keeps every row, each coordinate on the workspace's precision grid, so the sources that run after compute (`after: 'compute'`), such as a join, a heatmap, a `sql` source or an update, read the result there. In place, a table that keeps its values in columns of their own, such as a CSV or JSON layer, is written whole, each row's values in its `properties`. Later passes, maps and plots read the result as they do without it. Read by the Autark adapter only.",
               "type": "boolean"
             }
           },
@@ -1361,6 +1361,7 @@
         "groupBy": {
           "description": "Aggregate the rows near each cell, one raster band per entry. Without it, one band counts the rows near each cell.",
           "items": {
+            "description": "An entry of a heatmap's `groupBy`, one band of the raster.",
             "properties": {
               "aggregateFn": {
                 "$ref": "#/definitions/HeatmapAggregateFunction",
@@ -1375,7 +1376,8 @@
               }
             },
             "required": [
-              "column"
+              "column",
+              "aggregateFn"
             ],
             "type": "object"
           },
@@ -1436,7 +1438,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -1556,7 +1558,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -1879,7 +1881,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -2002,7 +2004,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -2212,7 +2214,7 @@
         },
         "layerType": {
           "$ref": "#/definitions/LayerType",
-          "description": "How the map draws the layer's table, in place of the table's own type, among the types of its kind of geometry: a table of polygons as `polygons`, `surface`, `parks`, `water` or `buildings` (raised by its heights), a table of lines as `polylines` or `roads`, a table of points as `points`, and a raster as `raster`. autk-map draws surface, parks, water and roads layers below the others, in that order, whatever the order of `layerRefs`. Read by the Autark adapter; the deck.gl adapter ignores it."
+          "description": "How the map draws the layer's table, in place of the table's own type, among the types of its kind of geometry: a table of polygons as `polygons`, `surface`, `parks`, `water` or `buildings` (each feature raised by its `height`, `building:height`, `levels` or `building:levels`; a buildings layer none of whose features has one is left out of the map, with a warning, unless `buildingsZeroHeight` raises them), a table of lines as `polylines` or `roads`, a table of points as `points`, and a raster as `raster`. autk-map draws surface, parks, water and roads layers below the others, in that order, whatever the order of `layerRefs`. Read by the Autark adapter; the deck.gl adapter ignores it."
         },
         "legend": {
           "description": "Show this layer's color scale in the map's legend, which otherwise shows the last layer whose colors autk-map set, about the last layer colored by value. One layer of a map at most; a layer colored by value, or a raster, whose legend it shows; and a map that shows its controls. The layers pick as their `isPick` says. Read by the Autark adapter; the deck.gl adapter ignores it.",
@@ -2241,7 +2243,7 @@
           "type": "number"
         },
         "osmElements": {
-          "description": "Draw an OpenStreetMap layer table as one feature per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` as its properties (and `building_id` in a buildings table, whose parts are elements of their own), rather than one feature per row. A compute pass that changes the table in place leaves its elements as they were: they are drawn without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are drawn row by row, as without it. Read by the Autark adapter only.",
+          "description": "Draw an OpenStreetMap layer table as one feature per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` as its properties (and `building_id` in a buildings table, whose parts are elements of their own), rather than one feature per row. A compute pass that changes the table in place leaves its elements as they were: they are drawn without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are drawn row by row, as without it. A run refuses a link, in `links` or by a plot's `mapRef`, between this layer and a plot of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "pickedComps": {
@@ -2268,7 +2270,7 @@
           "type": "array"
         },
         "skippedComps": {
-          "description": "Features the layer hides, by their positions among the features it draws, as `map:picking` events give them. A hidden feature of a polygons or buildings layer can still be picked with autk-map 4.1.1. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Features the layer hides, by their positions among the features it draws, as `map:picking` events give them. autk-map 4.1.1 can still pick a hidden feature of a points, polygons or buildings layer: the Autark adapter leaves the features the layer hides when the pick is made out of the `map:picking` events it reports and of what it hands the plots linked to the layer. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "description": "A row of a table as a view draws it: its position among the rows the view draws, from 0.",
             "minimum": 0,
@@ -2383,7 +2385,7 @@
         },
         "invalidValueColor": {
           "$ref": "#/definitions/HexColor",
-          "description": "The color of the features of a layer colored by value whose value autk-map cannot color: one without a value, or with one that is not on the layer's scale, `#rrggbb`. Each map has its own; autk-map's is `#ffffff`. Read by the Autark adapter; the deck.gl adapter ignores it."
+          "description": "The color of the features of a layer colored by value whose value autk-map cannot color, `#rrggbb`: on a layer of numbers, a feature without the value or with one that does not read as a finite number (`null` and an empty string read as 0); on a layer of categories, a feature without the value or with a category outside its `colorMapDomain`. A number outside the scale takes the color of the scale's nearer end. Each map has its own; autk-map's is `#ffffff`. Read by the Autark adapter; the deck.gl adapter ignores it."
         },
         "layerRefs": {
           "description": "Layers to draw, bottom first. Each names a table with `dataRef`.",
@@ -2804,7 +2806,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -2924,7 +2926,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -3525,7 +3527,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -3645,7 +3647,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -3709,7 +3711,7 @@
     },
     "SourcePhase": {
       "const": "compute",
-      "description": "When a source runs: `'compute'` runs it once every compute pass has run, instead of before them, so it reads the tables passes kept in autk-db with `writeBack`. The sources with it run in the order of `data`, after those without it. A run refuses a source after compute that reads a table a compute pass writes without `writeBack`, since autk-db holds that table without the pass's result. Read by the Autark adapter only.",
+      "description": "When a source runs: `'compute'` runs it once every compute pass has run, instead of before them, so it reads the tables passes kept in autk-db with `writeBack`. The sources with it run in the order of `data`, after those without it. A run refuses a source after compute that reads a table whose last compute pass writes it without `writeBack`, since autk-db then holds that table without that pass's result. Read by the Autark adapter only.",
       "type": "string"
     },
     "SqlSourceSpec": {
@@ -3721,14 +3723,14 @@
         },
         "layerType": {
           "$ref": "#/definitions/LayerType",
-          "description": "How a map draws the new table, whose geometry must then be in a column named `geometry`, in the workspace's CRS, as the workspace's tables hold it. Without it, the table has no layer type: a plot draws its rows, while a map does not draw it and `AutkGrammar.data` does not list it."
+          "description": "How a map draws the new table, from its `geometry` column, in the workspace's CRS, as the workspace's tables hold it. Without it, the table has no layer type: a plot draws its rows, while a map does not draw it and `AutkGrammar.data` does not list it."
         },
         "outputTableName": {
           "description": "Name of the table this source creates. Later sources, compute passes, maps and plots refer to it by this name.",
           "type": "string"
         },
         "query": {
-          "description": "A `SELECT`, or a `WITH` query that ends in one, in DuckDB's SQL, over the tables of the source's workspace by their names. autk-db refuses any other statement, and any query in which `insert`, `update`, `delete`, `create`, `alter`, `drop`, `truncate` or `replace` appears as a word, even inside a string.",
+          "description": "A `SELECT`, or a `WITH` query that ends in one, in DuckDB's SQL, over the tables of the source's workspace by their names. autk-db refuses any other statement, and any query in which `insert`, `update`, `delete`, `create`, `alter`, `drop`, `truncate` or `replace` appears as a word, even inside a string. A query that returns a geometry, with a `layerType` or without one, returns it as a column named `geometry`, such as `ST_Centroid(geometry) AS geometry`: autk-db reads the new table's geometry from that column, and a run refuses a geometry under another name.",
           "minLength": 1,
           "type": "string"
         },
@@ -3760,7 +3762,7 @@
           "type": "array"
         },
         "axisLabels": {
-          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, and two titles alike, since a table finds the column to sort by its header. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
           "items": {
             "type": "string"
           },
@@ -3880,7 +3882,7 @@
           "type": "object"
         },
         "osmElements": {
-          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. Read by the Autark adapter only.",
+          "description": "Plot an OpenStreetMap layer table as one row per OSM element it was built from, each with the element's tags, `osm_type` and `osm_id` (and `building_id` in a buildings table), rather than one row per table row. A compute pass that changes the table in place leaves its elements as they were: they are plotted without the pass's columns. A table that is not an OSM layer, a surface, and an OSM table an update changed, an in-place `writeBack` among them, are plotted row by row, as without it. A run refuses a link, in `links` or by `mapRef`, between this plot and a map layer of which one reads its table one feature per element and the other one per row, since their ids differ. Read by the Autark adapter only.",
           "type": "boolean"
         },
         "selectFields": {
@@ -3943,7 +3945,7 @@
       "type": "object"
     },
     "TerrainSpec": {
-      "description": "The ground of a map in 3D, raised to the heights a raster band gives. Read by the Autark adapter; the deck.gl adapter ignores it.",
+      "description": "The ground of a map in 3D, raised to the heights a raster band gives. The map's `camera` looks at that ground, at its height, and keeps the eye's distance above it, and a camera tour turns the view around it. Read by the Autark adapter; the deck.gl adapter ignores it.",
       "properties": {
         "band": {
           "description": "The band of heights, by its id (`band_1`, ...) or its label, as a raster layer's `getFnv` names one. Defaults to the first band. On a raster of several bands, a band that names none of them is refused.",
@@ -3999,15 +4001,15 @@
         },
         "geojsonObject": {
           "$ref": "#/definitions/InlineFeatureCollection",
-          "description": "The rows of a table with a geometry. autk-db stores their coordinates as they come, so they are in the workspace's CRS, as `AutkGrammar.data` gives a table's features."
+          "description": "The rows of a table with a geometry. autk-db stores their coordinates as they come, so they are in the CRS of the table's workspace, as `AutkGrammar.data` gives a table's features: the `coordinateFormat` of its `workspaces` entry, else autk-db's default, `'EPSG:3395'`."
         },
         "idColumn": {
-          "description": "With `update`, the column that matches a given row to the table's rows: a column such as `month`, or a feature property as `properties.<name>`, such as `properties.parcel_id`.",
+          "description": "With `update`, the column that matches a given row to the table's rows: in a table without a geometry, one of its columns, such as `month`; in a table with one, a feature property as `properties.<name>`, such as `properties.parcel_id`, or the feature id, `geojson_id` on a GeoJSON layer and `id` on an OpenStreetMap layer, which matches each given feature by the `id` that `AutkGrammar.data` gives it.",
           "minLength": 1,
           "type": "string"
         },
         "jsonObject": {
-          "description": "The rows of a table without a geometry, such as a CSV or JSON table loaded without `geometryColumns`.",
+          "description": "The rows of a table without a geometry, such as a CSV or JSON table loaded without `geometryColumns`. With `update`, a row's keys name the table's columns, in any case and in any order, each once, and a column a row leaves out is null in it; a run refuses a key that names no column of the table. A run refuses `update` on a table whose columns named as whole numbers, such as `2020`, do not all come first, smallest first: use `replace` with every row of the table, or rename those columns.",
           "items": {
             "additionalProperties": {},
             "type": "object"
@@ -4016,7 +4018,7 @@
           "type": "array"
         },
         "strategy": {
-          "description": "`replace` swaps every row of the table for the given rows. `update` changes the rows whose `idColumn` value a given row has: in a table with a geometry, each takes the given row's geometry and properties, and no row is added; in a table without one, the given rows replace them, and those that match no row are added.",
+          "description": "`replace` swaps every row of the table for the given rows. `update` changes the rows whose `idColumn` value a given row has: in a table with a geometry, each takes the given row's geometry and properties, and no row is added; in a table without one, the given rows replace them, and those that match no row are added. A run refuses `update` on a layer of plain columns, which keeps each value in a column of its own, with no `properties` column: a CSV or JSON table loaded with `geometryColumns`, or a `sql` source's table whose query returns no `properties`. `replace` takes such a table, and leaves each row's values in `properties`, as a GeoJSON layer keeps them.",
           "enum": [
             "replace",
             "update"
@@ -4189,7 +4191,7 @@
       "type": "object"
     },
     "WorkspaceName": {
-      "description": "Name of a workspace: an isolated set of tables with its own extent. The first source loaded into a workspace sets its extent and later sources are cut to it, so two areas that must not clip each other go in two workspaces. A table is found by its name inside its workspace, so two workspaces may hold tables of the same name. Entries without a workspace use the default one. Read by the Autark adapter only.",
+      "description": "Name of a workspace: an isolated set of tables with its own extent. The first source loaded into a workspace sets its extent and later sources are cut to it, so two areas that must not clip each other go in two workspaces. A table is found by its name inside its workspace, so two workspaces may hold tables of the same name. Entries without a workspace use the default one, which autk-db names `'autk'`. Read by the Autark adapter only.",
       "minLength": 1,
       "type": "string"
     },

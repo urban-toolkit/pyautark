@@ -23,7 +23,6 @@ Autark provides a client-side platform for implementing urban visual analytics s
 
 - `python/` — Python API, packaging, examples, and tests
 - `autk-runtime/` — the anywidget bundle that runs an UrbanSpec with `AutkGrammar`
-- `schema/` — the UrbanSpec JSON Schema (generated from autk-grammar)
 - `examples/` — example specs and sample data
 
 ## Upstream Autark modules
@@ -40,7 +39,7 @@ Autark provides a client-side platform for implementing urban visual analytics s
 
 This repository does **not** vendor the Autark source packages. It consumes the published npm packages instead.
 
-`@urban-toolkit/autk-grammar` is the published package too (`^5.6.0`; 5.0.0 was the first release with what pyautark needs: layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, workspaces, `wgslFunction` and `dataRef` naming). `schema/urbanspec.json` is a copy of its `build/autk-grammar-schema.json`.
+`@urban-toolkit/autk-grammar` is the published package too (pinned to `5.6.1`; 5.0.0 was the first release with what pyautark needs: layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, workspaces, `wgslFunction` and `dataRef` naming). The widget build writes its `build/autk-grammar-schema.json` next to the bundle as `python/pyautark/static/urbanspec.json`, so the schema `spec.validate()` uses always comes from the same grammar as the engine the package ships.
 
 Current target package version:
 
@@ -87,7 +86,7 @@ spec = ak.Spec(
 spec.to_dict()        # the UrbanSpec, plain JSON-able Python
 spec.save_json("spec.json")
 spec.save_html("map.html")
-spec.validate()       # against schema/urbanspec.json (needs jsonschema)
+spec.validate()       # against the packaged UrbanSpec schema (needs jsonschema)
 spec.widget()
 # spec.window(height="760px")  # requires desktop extras
 ```

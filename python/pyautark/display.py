@@ -8,12 +8,15 @@ import tempfile
 import threading
 import uuid
 from functools import partial
+from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse, urlsplit
+from urllib.request import url2pathname
 
 _WINDOW_SERVERS: list[ThreadingHTTPServer] = []
+_FILE_PREFIX = "/__autark_file__/"
 _WIDGET_SIDECAR_ASSETS = [
     "duckdb-mvp.wasm",
     "duckdb-browser-mvp.worker.js",
@@ -157,21 +160,37 @@ def _to_window_html(
 
 
 class _WindowRequestHandler(SimpleHTTPRequestHandler):
+    """Serves one window's registered files by URL path, and nothing else.
+
+    A window needs its page, the widget runtime and its DuckDB assets, and the local files its spec declares
+    (``file://`` URLs). Each is registered when the window opens; any other path, including the rest of the folder
+    the page is written to, gets a 404.
+    """
+
+    def __init__(self, *args: Any, files: dict[str, Path], **kwargs: Any) -> None:
+        self._files = files  # set first: the base class handles the request inside __init__
+        super().__init__(*args, **kwargs)
+
+    def _registered(self, path: str) -> Path | None:
+        return self._files.get(unquote(urlsplit(path).path))
+
+    def send_head(self) -> Any:
+        if self._registered(self.path) is None:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return None
+        return super().send_head()
+
     def translate_path(self, path: str) -> str:
-        prefix = "/__autark_file__"
-        if path == prefix or path.startswith(prefix + "/"):
-            file_path = unquote(path[len(prefix):])
-            if os.name == "nt" and file_path.startswith("/") and len(file_path) > 2 and file_path[2] == ":":
-                file_path = file_path[1:]
-            return file_path
-        return super().translate_path(path)
+        registered = self._registered(path)
+        return str(registered) if registered is not None else ""
 
     def log_message(self, format: str, *args: Any) -> None:
         return
 
 
-def _window_origin(directory: Path) -> tuple[str, ThreadingHTTPServer]:
-    handler = partial(_WindowRequestHandler, directory=str(directory))
+def _window_origin(files: dict[str, Path]) -> tuple[str, ThreadingHTTPServer]:
+    """Starts a local server for one window; it serves the files in ``files``, which may be added to later."""
+    handler = partial(_WindowRequestHandler, files=files)
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     _WINDOW_SERVERS.append(server)
@@ -188,7 +207,8 @@ def _shutdown_window_server(server: ThreadingHTTPServer) -> None:
             _WINDOW_SERVERS.remove(server)
 
 
-def _copy_window_assets(directory: Path) -> None:
+def _window_assets() -> dict[str, Path]:
+    """The widget runtime and its DuckDB assets, by the URL path the page loads them from."""
     from .widget import _STATIC_DIR, _WIDGET_ESM
 
     if not _WIDGET_ESM.exists():
@@ -196,7 +216,7 @@ def _copy_window_assets(directory: Path) -> None:
             f"Bundled widget runtime not found: {_WIDGET_ESM}. "
             "Build it with: cd autk-runtime && npm run build:widget"
         )
-    shutil.copy2(_WIDGET_ESM, directory / _WIDGET_ESM.name)
+    assets = {f"/{_WIDGET_ESM.name}": _WIDGET_ESM}
     for asset_name in _WIDGET_SIDECAR_ASSETS:
         asset_path = _STATIC_DIR / asset_name
         if not asset_path.exists():
@@ -204,21 +224,66 @@ def _copy_window_assets(directory: Path) -> None:
                 f"Bundled DuckDB asset not found: {asset_path}. "
                 "Build it with: cd autk-runtime && npm run build:widget"
             )
-        shutil.copy2(asset_path, directory / asset_name)
+        assets[f"/{asset_name}"] = asset_path
+    return assets
 
 
-def _rewrite_file_urls(value: Any, origin: str) -> Any:
-    if isinstance(value, dict):
-        return {key: _rewrite_file_urls(item, origin) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_rewrite_file_urls(item, origin) for item in value]
-    if isinstance(value, str) and value.startswith("file://"):
-        parsed = urlparse(value)
-        file_path = parsed.path
-        if parsed.netloc:
-            file_path = f"//{parsed.netloc}{file_path}"
-        return f"{origin}/__autark_file__{file_path}"
-    return value
+#: The fields of a data source that name a file to load; the only strings the window serves files for.
+_DATA_URL_FIELDS = ("csvFileUrl", "geojsonFileUrl", "geotiffFileUrl", "jsonFileUrl", "pbfFileUrl")
+
+
+def _serve_local_data(spec: dict[str, Any], origin: str, files: dict[str, Path], base: Path) -> dict[str, Any]:
+    """Points each data source's local file at the window's server, and registers that file in ``files``.
+
+    Only the URL fields of ``data`` entries are read; any other string, such as a value in an inline row, is left as
+    it is. A ``file://`` URL names a local file, and so does a relative path, which is resolved against ``base``, the
+    folder of the page. Each file gets a URL of its own, ``/__autark_file__/<n>/<name>``, keeping its name so its
+    extension still tells DuckDB its format. Remote URLs are left alone.
+
+    @raises FileNotFoundError: A declared local dataset is not a regular file.
+    """
+    data = spec.get("data")
+    if not isinstance(data, list):
+        return spec
+    served = []
+    for entry in data:
+        if isinstance(entry, dict):
+            entry = dict(entry)
+            for key in _DATA_URL_FIELDS:
+                value = entry.get(key)
+                local = _local_path(value, base) if isinstance(value, str) else None
+                if local is None:
+                    continue
+                if not local.is_file():
+                    raise FileNotFoundError(f"Data source {entry.get('outputTableName', '')!r}: {key} {value!r} is not a file ({local})")
+                entry[key] = f"{origin}{quote(_register(files, local))}"
+        served.append(entry)
+    return {**spec, "data": served}
+
+
+def _local_path(value: str, base: Path) -> Path | None:
+    """The local file a data URL names, or None for a remote one."""
+    parsed = urlparse(value)
+    if parsed.scheme == "file":
+        return Path(url2pathname((f"//{parsed.netloc}" if parsed.netloc else "") + parsed.path))
+    if parsed.scheme or value.startswith("/"):
+        # http(s), data:, and the like; a Windows drive letter parses as a one-letter scheme.
+        if len(parsed.scheme) == 1 and os.name == "nt":
+            return Path(value)
+        return None
+    return base / url2pathname(value)
+
+
+def _register(files: dict[str, Path], local: Path) -> str:
+    """The URL path a local file is served at, registering it the first time."""
+    local = local.resolve()
+    for key, path in files.items():
+        if key.startswith(_FILE_PREFIX) and path == local:
+            return key
+    count = sum(key.startswith(_FILE_PREFIX) for key in files)
+    key = f"{_FILE_PREFIX}{count}/{local.name}"
+    files[key] = local
+    return key
 
 
 def _window_dimensions(height: str) -> tuple[int, int]:
@@ -266,13 +331,14 @@ def open_window(
     else:
         output_path = Path(path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        staging_dir = output_path.parent
 
-    _copy_window_assets(staging_dir)
-    origin, server = _window_origin(staging_dir)
-    served_spec = _rewrite_file_urls(spec_dict, origin)
+    # The server sends only these files: the runtime, the spec's local data, and the page.
+    files = _window_assets()
+    origin, server = _window_origin(files)
+    served_spec = _serve_local_data(spec_dict, origin, files, output_path.parent)
     content = _to_window_html(served_spec, module_url=f"{origin}/autark-widget.js", height=height, title=window_title)
     output_path.write_text(content, encoding="utf-8")
+    files[f"/{output_path.name}"] = output_path
 
     width, window_height = _window_dimensions(height)
     window = webview.create_window(window_title, url=f"{origin}/{output_path.name}", width=width, height=window_height)
