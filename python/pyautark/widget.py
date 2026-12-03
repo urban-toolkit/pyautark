@@ -23,6 +23,16 @@ _WIDGET_ESM = _STATIC_DIR / "autark-widget.js"
 _widget_class: type | None = None
 
 
+def _tables_without_inline_features(spec: dict[str, Any], tables: list[str]) -> list[str]:
+    """The tables of ``tables`` that no inline GeoJSON source of ``spec`` writes, whose features a tooltip cannot read."""
+    inline = {
+        entry.get("outputTableName")
+        for entry in spec.get("data") or []
+        if isinstance(entry, dict) and isinstance(entry.get("geojsonObject"), dict)
+    }
+    return [table for table in tables if table not in inline]
+
+
 def _read_widget_esm() -> str:
     """Return the bundled widget runtime source, or raise with a build hint."""
     if not _WIDGET_ESM.exists():
@@ -57,20 +67,45 @@ def _build_widget_class() -> type:
             selections: Updated by the frontend whenever a plot selection
                 changes: ``{plot_id: [feature_id, ...]}`` (a plot's id is its selection's name). Observe it
                 with ``widget.observe(handler, names="selections")``.
+            hidden: Features not to draw or pick, without rebuilding the map: ``{table: [position, ...]}``, where a
+                position is the feature's place in that table's feature order (the row order of the data sent). It
+                applies to the layer that draws the table (the last, if several do), takes effect at once, and is
+                applied again after every new ``spec``. A table left out of it is drawn in full.
             pick: Tables whose features can be picked, by a double click on the map. Picking is switched on for the
                 layer that draws each table (the last, if several do).
-            picked: The features picked, as ``{table: [position, ...]}``, positions in the row order of the data sent;
-                picking a feature again takes it out. The frontend sets it as features are picked. Set it from Python
-                to highlight exactly those features (an empty list clears them); it is applied again after a new
-                ``spec``. Observe it with ``widget.observe(handler, names="picked")``.
+            picked: The features picked, as ``{table: [position, ...]}`` in the same positions as ``hidden``; picking a
+                feature again takes it out, and a double click away from every feature clears them. The frontend sets
+                it as features are picked. Set it from Python to highlight exactly those features (an empty list
+                clears them); it is applied again after a new ``spec``. Observe it with
+                ``widget.observe(handler, names="picked")``.
+            feature_tooltip: A tooltip beside the pointer for the features of a table: ``{table: {property: label,
+                ...}}``, the properties to show, in order, under the labels given. The values come from the table's
+                inline GeoJSON in ``spec`` (``GeoJSON.from_geopandas`` sends its properties) and are shown as text. It
+                switches hover on for that table's layer, which highlights the feature under the pointer; a map hovers
+                one layer at a time, and hovering does not pick (``pick`` does). A table left out has no tooltip.
         """
 
         _esm = _WIDGET_ESM
         spec = traitlets.Dict({}).tag(sync=True)
         height = traitlets.Unicode("640px").tag(sync=True)
         selections = traitlets.Dict({}).tag(sync=True)
+        hidden = traitlets.Dict({}).tag(sync=True)
         pick = traitlets.List([]).tag(sync=True)
         picked = traitlets.Dict({}).tag(sync=True)
+        # Not `tooltip`: ipywidgets' DOMWidget has a string trait of that name, and its view fails on a dict.
+        feature_tooltip = traitlets.Dict({}).tag(sync=True)
+
+        @traitlets.observe("feature_tooltip", "spec")
+        def _warn_on_tooltips_without_values(self, change: dict[str, Any]) -> None:
+            # The tooltip reads the properties from the spec's inline GeoJSON; for another source it shows nothing.
+            missing = _tables_without_inline_features(self.spec, list(self.feature_tooltip))
+            if missing:
+                warnings.warn(
+                    f"feature_tooltip names {', '.join(map(repr, missing))}, which is not an inline GeoJSON source "
+                    "(GeoJSON(values=...) or GeoJSON.from_geopandas), so it shows no tooltip: its properties are read "
+                    "from the inline features.",
+                    stacklevel=2,
+                )
 
     return AutarkWidget
 

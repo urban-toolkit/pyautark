@@ -91,9 +91,21 @@ w.observe(lambda change: print(change["new"]), names="selections")
 
 Features picked on a map sync back too. `w.pick = [table, ...]` switches picking on for those tables (a double click on the
 map, as autk-map does), and `w.picked` then reports what is picked as `{table: [position, ...]}`, positions in the row order
-of the data sent. Picking a feature again takes it out. Observe it with `w.observe(handler, names="picked")`, and set it
-from Python to highlight exactly those features (an empty list clears them). A new `spec` keeps the selection, so clear
-`picked` yourself when the data changes, because positions then mean other features.
+of the data sent. Picking a feature again takes it out, and a double click away from every feature clears them. Observe it
+with `w.observe(handler, names="picked")`, and set it from Python to highlight exactly those features (an empty list
+clears them). A new `spec` keeps the selection, so clear `picked` yourself when the data changes, because positions then
+mean other features.
+
+Two more traits work on a drawn map without rebuilding it:
+
+- `w.hidden = {table: [position, ...]}` hides features, in the same positions as `picked`. It takes effect at once, keeps
+  the map's pan and zoom, and is applied again after every new `spec`. Hidden features are neither drawn nor picked. A
+  table left out is drawn in full.
+- `w.feature_tooltip = {table: {property: label, ...}}` shows a tooltip beside the pointer for the features of a table,
+  listing those properties, in order, under the labels given. The values come from the table's inline GeoJSON
+  (`GeoJSON.from_geopandas` sends the properties), and are shown as text, never HTML. It switches hover on for the table's
+  layer, which also highlights the feature under the pointer; a map hovers one layer at a time, and hovering does not pick.
+  Format a value in Python first (a column holding `"0.90 ha"`) if it needs units.
 
 DataFrames can be passed directly as inline data:
 
