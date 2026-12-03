@@ -107,7 +107,7 @@ def _encoding_channel(value_: Field | Value | str | int | float | bool | None) -
     return value(value_)
 
 
-BASEMAP_PRESETS = ("esriWorldImagery", "openStreetMap", "cartoLight")
+BASEMAP_PRESETS = ("esriWorldImagery", "openStreetMap", "osmLight", "osmDark")
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ class Basemap(Serializable):
     """Web map tiles drawn under a map's layers, fetched as the camera moves.
 
     ``source`` is a preset (``"esriWorldImagery"`` for satellite and aerial imagery, ``"openStreetMap"``,
-    ``"cartoLight"``) or a dict with ``urlTemplate`` and ``attribution`` (and optionally ``minZoom``, ``maxZoom``,
+    ``"osmLight"``, ``"osmDark"``) or a dict with ``urlTemplate`` and ``attribution`` (and optionally ``minZoom``, ``maxZoom``,
     ``tileSize``, ``subdomains``). Each provider sets its own terms of use. ``title`` is the basemap's name in the
     map's layer list, where it can be hidden and shown.
     """

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-import autark as ak
+import pyautark as ak
 
 
 def _spec(**map_kwargs) -> ak.Spec:
@@ -21,8 +21,8 @@ class BasemapTest(unittest.TestCase):
         self.assertEqual(out["map"]["basemap"], {"source": "esriWorldImagery"})
 
     def test_options_are_written(self) -> None:
-        out = _spec(basemap=ak.Basemap("cartoLight", opacity=0.5, title="Streets")).to_dict()
-        self.assertEqual(out["map"]["basemap"], {"source": "cartoLight", "opacity": 0.5, "title": "Streets"})
+        out = _spec(basemap=ak.Basemap("osmLight", opacity=0.5, title="Streets")).to_dict()
+        self.assertEqual(out["map"]["basemap"], {"source": "osmLight", "opacity": 0.5, "title": "Streets"})
 
     def test_a_source_of_your_own(self) -> None:
         source = {"urlTemplate": "https://tiles.example/{z}/{x}/{y}.png", "attribution": "Example", "maxZoom": 18}

@@ -18,7 +18,7 @@ class Scale(Serializable):
         metadata={"json": "domainStrategy"},
     )
     #: The layer's own ``#rrggbb`` colors for a categorical scale, one per ``domain`` entry and in its order.
-    #: They replace the colors of a named ``scheme``, so a map can keep a fixed palette.
+    #: They take the place of a named ``scheme``, so a map can keep a fixed palette: set one or the other.
     colors: list[str] | None = None
 
 
@@ -107,6 +107,8 @@ def apply_scale(where: str, scale: dict[str, Any], layer_ref: dict[str, Any]) ->
         # These raise, not drop: a color left out would shift every color after it onto the wrong category.
         if scale.get("type") != "categorical" or not domain:
             raise ValueError(f"{where}: Scale(colors=...) needs type='categorical' and a domain naming each category")
+        if scheme:
+            raise ValueError(f"{where}: Scale takes a scheme or colors, not both; autk colors a scale by one of them")
         if len(colors) != len(domain):
             raise ValueError(f"{where}: Scale has {len(colors)} colors for {len(domain)} domain entries; they pair one to one")
         bad = [color for color in colors if not (isinstance(color, str) and _HEX_COLOR.match(color))]

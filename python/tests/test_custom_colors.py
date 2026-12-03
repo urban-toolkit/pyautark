@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-import autark as ak
+import pyautark as ak
 
 
 def _layer(scale: ak.Scale) -> dict:
@@ -22,6 +22,10 @@ class CustomColorsTest(unittest.TestCase):
     def test_a_named_scheme_alone_writes_no_colors(self) -> None:
         out = _layer(ak.Scale(type="categorical", scheme="tableau10", domain=["a", "b"]))
         self.assertNotIn("colorMapCategoryColors", out)
+
+    def test_colors_and_a_scheme_are_refused_together(self) -> None:
+        with self.assertRaisesRegex(ValueError, "a scheme or colors, not both"):
+            _layer(ak.Scale(type="categorical", scheme="tableau10", domain=["a", "b"], colors=["#ff0000", "#00ff00"]))
 
     def test_colors_need_a_categorical_scale_with_a_domain(self) -> None:
         with self.assertRaises(ValueError):
