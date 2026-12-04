@@ -3,6 +3,13 @@
 Notable changes to pyautark, newest first. Versions follow [Semantic Versioning](https://semver.org/); while the
 version is below 1.0, a minor release may change the API.
 
+## Unreleased
+
+### Changed
+
+- The widget bundle is built on Autark `5.0.0-rc.3` (it was `5.0.0-rc.2`), which defines a recorded CRS in each
+  loaded copy of autk-core. autk-grammar stays at `5.7.0`.
+
 ## 0.2.0 (2026-12-04)
 
 Runs on Autark 5 (`5.0.0-rc.2`) and autk-grammar `5.7.0`, the grammar release built on it.
