@@ -8895,19 +8895,19 @@ function lv(i, e) {
 }
 function tP(i, e) {
   if (!(i != null && i.trim()) || !(e != null && e.trim())) throw Error("CRS name and definition must be nonempty strings.");
-  if (Fg.get(i) === e) return;
-  let t = Mn.defs(i);
-  if (t) {
-    if (t.projStr === e) {
+  let t = Fg.get(i), r = Mn.defs(i);
+  if (r) {
+    if (t === e || r.projStr === e) {
       Fg.set(i, e);
       return;
     }
     throw Error(`Cannot redefine registered CRS ${i}.`);
   }
+  if (t !== void 0 && t !== e) throw Error(`Cannot redefine registered CRS ${i}.`);
   try {
     new Mn.Proj(e), Mn.defs(i, e), Fg.set(i, e);
-  } catch (r) {
-    throw Error(`Invalid CRS definition for ${i}: ${String(r)}`, { cause: r });
+  } catch (n) {
+    throw Error(`Invalid CRS definition for ${i}: ${String(n)}`, { cause: n });
   }
 }
 tP("EPSG:3395", "+proj=merc +lon_0=0 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs");

@@ -9,7 +9,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@urban-toolkit/autk": "5.0.0-rc.2",
+    "@urban-toolkit/autk": "5.0.0-rc.3",
     "@urban-toolkit/autk-grammar": "5.7.0"
   },
   "devDependencies": {
