@@ -3,9 +3,9 @@
 Notable changes to pyautark, newest first. Versions follow [Semantic Versioning](https://semver.org/); while the
 version is below 1.0, a minor release may change the API.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-04)
 
-Runs on Autark 5 and the autk-grammar release built on it.
+Runs on Autark 5 (`5.0.0-rc.2`) and autk-grammar `5.7.0`, the grammar release built on it.
 
 ### Added
 
@@ -17,7 +17,7 @@ Runs on Autark 5 and the autk-grammar release built on it.
 
 ### Changed
 
-- The widget bundle is built on Autark 5 and its autk-grammar release.
+- The widget bundle is built on Autark `5.0.0-rc.2` and autk-grammar `5.7.0`.
 - `Scale` takes a `scheme` or `colors`, not both.
 - A basemap needs a title, and its title cannot be that of a layer.
 

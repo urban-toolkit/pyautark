@@ -5,8 +5,9 @@ publishes them to PyPI and creates the GitHub Release with that version's sectio
 
 ## Before the tag
 
-1. **Dependencies.** `autk-runtime/package.json` pins published versions of `@urban-toolkit/autk` and
-   `@urban-toolkit/autk-grammar` (no prerelease, no checkout of a branch).
+1. **Dependencies.** `autk-runtime/package.json` pins exact versions of `@urban-toolkit/autk` and
+   `@urban-toolkit/autk-grammar` that are on npm (no checkout of a branch). The grammar is a released version, and
+   `@urban-toolkit/autk` is the version that grammar depends on, which may be a release candidate.
 2. **Bundle.** Rebuild it from those and commit the result: `cd autk-runtime && npm run build`. The wheel carries the
    committed files in `python/pyautark/static/`; the release does not rebuild them.
 3. **Version.** Set it in `python/pyproject.toml`.
