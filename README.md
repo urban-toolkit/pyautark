@@ -225,7 +225,7 @@ Autark requires WebGPU in the browser runtime. Chrome and Edge support it by def
 
 ## License and acknowledgements
 
-pyautark is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Urban Toolkit.
+pyautark is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Autark.
 Third-party dependencies, datasets, imagery, and other third-party assets remain subject to their respective licenses and attribution requirements.
 
 pyautark is the Python interface to [Autark](https://github.com/urban-toolkit/autark), which is developed by a team of researchers from UFF, FGV, NYU, and UIC.
