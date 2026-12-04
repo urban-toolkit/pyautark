@@ -39,12 +39,12 @@ Autark provides a client-side platform for implementing urban visual analytics s
 
 This repository does **not** vendor the Autark source packages. It consumes the published npm packages instead.
 
-`@urban-toolkit/autk-grammar` is the published package too (pinned to `5.6.1`; 5.0.0 was the first release with what pyautark needs: layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, workspaces, `wgslFunction` and `dataRef` naming). The widget build writes its `build/autk-grammar-schema.json` next to the bundle as `python/pyautark/static/urbanspec.json`, so the schema `spec.validate()` uses always comes from the same grammar as the engine the package ships.
+`@urban-toolkit/autk-grammar` is the published package too (pinned to `5.7.0`, which runs on Autark `5.0.0-rc.2`; 5.0.0 was the first release with what pyautark needs: layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, workspaces, `wgslFunction` and `dataRef` naming). The widget build writes its `build/autk-grammar-schema.json` next to the bundle as `python/pyautark/static/urbanspec.json`, so the schema `spec.validate()` uses always comes from the same grammar as the engine the package ships.
 
 Current target package version:
 
 ```bash
-npm install @urban-toolkit/autk@4.1.1
+npm install @urban-toolkit/autk@5.0.0-rc.2
 ```
 
 ## Python API

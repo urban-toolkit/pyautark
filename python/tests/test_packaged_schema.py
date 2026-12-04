@@ -23,10 +23,6 @@ class PackagedSchemaTests(unittest.TestCase):
         runtime = json.loads((REPO / "autk-runtime" / "package.json").read_text(encoding="utf-8"))
         pinned = runtime["dependencies"]["@urban-toolkit/autk-grammar"]
         self.assertRegex(pinned, r"^\d+\.\d+\.\d+$", "pin autk-grammar to one version, so the schema and engine match")
-        if "-" in runtime["dependencies"]["@urban-toolkit/autk"]:
-            # On a prerelease of autk, the bundle and its schema are built from a checkout of autk-grammar's next branch
-            # (npm run build:next), which no published grammar matches yet.
-            self.skipTest("built from autk-grammar's next branch until it is published")
         installed = REPO / "node_modules" / "@urban-toolkit" / "autk-grammar"
         if not installed.is_dir():
             self.skipTest("npm dependencies not installed")

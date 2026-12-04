@@ -15,6 +15,6 @@ npm run build   # writes python/pyautark/static/autark-widget.js and the DuckDB 
 
 The same bundle is used by `spec.widget()`, `spec.save_html()` and `spec.window()`.
 
-`@urban-toolkit/autk-grammar` is the published npm package, pinned to one version (`5.6.1`). The build also
+`@urban-toolkit/autk-grammar` is the published npm package, pinned to one version (`5.7.0`). The build also
 writes that version's `build/autk-grammar-schema.json` to `python/pyautark/static/urbanspec.json`, the schema
 `spec.validate()` uses; to upgrade the grammar, change the pin and rebuild.
