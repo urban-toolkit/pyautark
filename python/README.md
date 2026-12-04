@@ -62,13 +62,19 @@ spec.window(height="760px")
 
 ## Installation
 
-**Note:** Not yet published to PyPI. Install from source:
+```bash
+pip install pyautark
+pip install "pyautark[widget]"      # Optional: zero-server Jupyter widget (anywidget)
+pip install "pyautark[validation]"  # Optional: JSON Schema validation
+pip install "pyautark[desktop]"     # Optional: native window (pywebview)
+```
+
+Python 3.10 or later. To work on pyautark itself, install it from a clone of the
+[repository](https://github.com/urban-toolkit/pyautark):
 
 ```bash
-cd autark/python
-pip install -e .
-pip install -e ".[validation]"  # Optional: JSON Schema validation
-pip install -e ".[widget]"      # Optional: zero-server Jupyter widget (anywidget)
+cd python
+pip install -e ".[dev]"
 ```
 
 Package builds use Hatch and `hatch-jupyter-builder` to run
@@ -91,9 +97,21 @@ w.observe(lambda change: print(change["new"]), names="selections")
 
 Features picked on a map sync back too. `w.pick = [table, ...]` switches picking on for those tables (a double click on the
 map, as autk-map does), and `w.picked` then reports what is picked as `{table: [position, ...]}`, positions in the row order
-of the data sent. Picking a feature again takes it out. Observe it with `w.observe(handler, names="picked")`, and set it
-from Python to highlight exactly those features (an empty list clears them). A new `spec` keeps the selection, so clear
-`picked` yourself when the data changes, because positions then mean other features.
+of the data sent. Picking a feature again takes it out, and a double click away from every feature clears them. Observe it
+with `w.observe(handler, names="picked")`, and set it from Python to highlight exactly those features (an empty list
+clears them). A new `spec` keeps the selection, so clear `picked` yourself when the data changes, because positions then
+mean other features.
+
+Two more traits work on a drawn map without rebuilding it:
+
+- `w.hidden = {table: [position, ...]}` hides features, in the same positions as `picked`. It takes effect at once, keeps
+  the map's pan and zoom, and is applied again after every new `spec`. Hidden features are neither drawn nor picked. A
+  table left out is drawn in full.
+- `w.feature_tooltip = {table: {property: label, ...}}` shows a tooltip beside the pointer for the features of a table,
+  listing those properties, in order, under the labels given. The values come from the table's inline GeoJSON
+  (`GeoJSON.from_geopandas` sends the properties), and are shown as text, never HTML. It switches hover on for the table's
+  layer, which also highlights the feature under the pointer; a map hovers one layer at a time, and hovering does not pick.
+  Format a value in Python first (a column holding `"0.90 ha"`) if it needs units.
 
 DataFrames can be passed directly as inline data:
 
@@ -118,12 +136,14 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Layer(id=...)` | `title` |
 | `Layer(visible=False)` | `isSkip`: the layer is loaded but not drawn; the map's layer list can show it |
 | `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
+| `ak.Scale(type="categorical", domain=[...], colors=[...])` | `colorMapDomain`, `colorMapCategoryColors`: one `#rrggbb` per category, in order |
 | `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke`, `width`, `pointSize` |
 | `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
 | `Heatmap(source, output)` | a `heatmap` entry of `data`: `joinDataRef`, `outputTableName` |
 | `Compute.gpgpu(source, variable_mapping, wgsl_body, result_field)` | an entry of `compute`: `dataRef`, `attributes`, `wgslFunction`, `outputColumnName` |
 | `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
 | `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
+| `Map(basemap="esriWorldImagery")`, `Basemap(source, opacity, title)` | `map.basemap`: web map tiles under the layers |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
 | `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
 
@@ -236,3 +256,13 @@ python ../examples/python/spatial_join.py --validate
 ## License
 
 MIT License
+
+### Basemaps
+
+`Map(basemap=...)` draws web map tiles under the layers, fetched as the camera moves: a preset (`"esriWorldImagery"` for
+satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
+`Basemap({"urlTemplate": ..., "attribution": ...})`. The tiles are placed from the map's first layer, or its terrain, so
+the map needs one of them. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
+title, `Basemap` by default, must differ from the map's layers. Its attribution is shown on the map and must stay
+visible; each provider sets its own terms of use. Imagery is the provider's own, with its own capture dates, not the
+date of your data.

@@ -136,6 +136,17 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 1. **Raster styling** — GeoTIFF layers draw (checked in the tutorial and in `examples/specs/08`). The options the
    grammar offers for rasters (transfer function, color range, center, reverse) are not documented for Python users.
 2. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
+3. **The first geometry source is the workspace extent, and later sources are clipped to it** — found 2026-11-06 while
+   drawing one layer per class from separate sources. autk-db (`initializeSpatialMetadata`, `db.ts`) takes the first
+   geometry-bearing table as the workspace bounds and crop layer, and constrains every table loaded after it. A layer
+   that falls outside the first one's polygons is clipped to nothing and draws nothing; the only sign is
+   `Invalid Polygon Layer` in the console. So the order of `data` decides what draws, and UrbanSpec has no field to
+   name the extent source. Workaround: put a source that covers all the others first (and draw it as a base layer).
+   Still to do: confirm that `applyWorkspaceConstraints` is the clip; ask autk-db to warn when constraining removes
+   rows; have the grammar warn or throw when `getLayer` returns no features for a source that had some; decide with the
+   grammar authors whether UrbanSpec needs an explicit extent marker (for example `workspaceExtent` on a source). Check
+   whether `workspace` on sources and maps is a cleaner way to avoid it. Document the order rule in `python/README.md`.
+   Example: `~/src/landuse/scripts/autark_pilot.py`.
 
 ## Suggested order
 

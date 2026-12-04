@@ -8,6 +8,10 @@ module.exports = [
         ignores: [
             '**/node_modules/**',
             '**/dist/**',
+            // The built widget bundle and DuckDB's workers: generated, not ours to lint.
+            'python/pyautark/static/**',
+            // Local virtualenvs (make jupyter, make python).
+            '**/.venv*/**',
             '**/docs/**',
             '**/.git/**',
             '**/*.d.ts',

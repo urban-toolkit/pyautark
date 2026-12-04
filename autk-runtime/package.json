@@ -1,6 +1,6 @@
 {
   "name": "@urban-toolkit/autk-runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "anywidget bundle that runs an UrbanSpec (autk-grammar) in the browser",
   "type": "module",
   "scripts": {
@@ -9,8 +9,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@urban-toolkit/autk": "4.1.1",
-    "@urban-toolkit/autk-grammar": "5.6.1"
+    "@urban-toolkit/autk": "5.0.0-rc.2",
+    "@urban-toolkit/autk-grammar": "5.7.0"
   },
   "devDependencies": {
     "typescript": "^5.3.3",

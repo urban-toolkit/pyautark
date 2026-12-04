@@ -54,7 +54,7 @@ class AutarkSpec(Serializable):
                 if transform.output:
                     written.add(transform.output)
             else:
-                late = written.intersection(transform.inputs())
+                late = written.intersection(transform.inputs())  # type: ignore[attr-defined]
                 if late:
                     raise ValueError(
                         f"{type(transform).__name__} reads {sorted(late)}, written by a compute pass; "

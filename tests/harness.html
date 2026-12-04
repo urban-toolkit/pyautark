@@ -3,27 +3,37 @@
 <body style="margin:0;width:1000px">
 <script type="module">
   // The widget as a notebook shows it: one anywidget model per spec, all in one page. The model records what the
-  // widget writes back to the kernel (the `selections` trait).
+  // widget writes back to the kernel (the `selections` and `picked` traits). `setTrait` changes a trait as the kernel
+  // would, and tells the widget with a `change:<name>` event.
   window.writes = [];
-  window.runWidget = async (spec, index) => {
+  const models = [];
+  window.runWidget = async (spec, index, traits = {}) => {
     const el = document.createElement('div');
     el.id = 'w' + index;
     el.style.cssText = 'width:1000px;height:760px';
     document.body.appendChild(el);
     const mod = await import('/autark-widget.js?widget=' + index);
-    const values = new Map([['spec', spec], ['height', '760px'], ['selections', {}]]);
+    const values = new Map([['spec', spec], ['height', '760px'], ['selections', {}], ...Object.entries(traits)]);
+    const handlers = new Map();
     const model = {
       get: (name) => values.get(name),
       set: (name, value) => values.set(name, value),
-      save_changes: () => window.writes.push({ widget: index, selections: values.get('selections') }),
-      on() {}, off() {},
+      save_changes: () => window.writes.push({ widget: index, selections: values.get('selections'), picked: values.get('picked') }),
+      on: (event, callback) => handlers.set(event, [...(handlers.get(event) ?? []), callback]),
+      off: (event, callback) => handlers.set(event, (handlers.get(event) ?? []).filter((c) => c !== callback)),
     };
+    models[index] = { values, handlers };
     await mod.default.render({ model, el });
     return {
       canvases: el.querySelectorAll('canvas').length,
       svgs: el.querySelectorAll('svg').length,
       error: el.querySelector('pre')?.textContent.slice(0, 400) ?? null,
     };
+  };
+  window.setTrait = (index, name, value) => {
+    const { values, handlers } = models[index];
+    values.set(name, value);
+    for (const callback of handlers.get(`change:${name}`) ?? []) callback();
   };
   window.ready = true;
 </script>

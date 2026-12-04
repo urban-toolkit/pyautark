@@ -2,7 +2,7 @@
  * anywidget entry point for the Autark runtime.
  *
  * Built as a self-contained ESM bundle (see vite.widget.config.js) that ships
- * inside the Python package (`python/autark/static/autark-widget.js`). DuckDB
+ * inside the Python package (`python/pyautark/static/autark-widget.js`). DuckDB
  * sidecar assets are emitted next to the bundle so hosts that can expose
  * sibling files may resolve them via `import.meta.url`; otherwise autk-db
  * falls back to its CDN strategy.
@@ -10,10 +10,18 @@
  * The `spec` trait holds an UrbanSpec (autk-grammar), which `AutkGrammar` runs as it is. Selections made in plots are
  * synced back to the kernel through the `selections` trait: `{ [plotId]: number[] }`.
  *
+ * The `hidden` trait hides features without rebuilding the map: `{ [table]: number[] }` lists, per table, the positions in
+ * that table's feature order (the row order of the data sent) of the features not to draw (or pick). It is applied to the
+ * layer that draws the table, once the map is drawn and again after every new `spec`, since a rebuilt map hides nothing.
+ *
  * The `pick` trait lists the tables whose features can be picked (a double click on the map, as autk-map does), and the
- * `picked` trait reports the picked ones as `{ [table]: number[] }`: the positions in the table's feature order (the row
- * order of the data sent) of the features now highlighted. Picking a feature again takes it out; setting `picked` from the
+ * `picked` trait reports the picked ones the same way `hidden` names them: the positions of the features now highlighted.
+ * Picking a feature again takes it out, and a double click away from every feature clears them; setting `picked` from the
  * kernel highlights exactly those features (an empty list clears them), and it is applied again after a new `spec`.
+ *
+ * The `feature_tooltip` trait shows a tooltip beside the pointer for the features of a table: `{ [table]: { [field]: label } }`
+ * lists the properties to show, in order, under the labels given. The values come from the inline GeoJSON of that table
+ * in the `spec` (feature `i` of the table is the `i`th feature drawn), and are shown as text.
  */
 
 import { renderUrbanSpec } from './grammar-widget.js';
@@ -39,26 +47,30 @@ type Positions = Record<string, number[]>;
 /** The parts of the grammar the runtime leaves on its container: the map layer that draws a table. */
 type GrammarHost = HTMLElement & { __autarkGrammar?: { mapLayer(table: string): unknown } };
 
-/** The parts of an autk-map the picking code uses; the published typings are narrower than the maps that run. */
-interface PickableMap {
+/**
+ * The parts of an autk-map the runtime uses: picking, hiding and the tooltip. The runtime does not depend on autk-map
+ * directly, so they are written out here.
+ */
+interface RuntimeMap {
   events: { on(event: string, callback: (data: { selection: number[]; layerId: string }) => void): void };
-  updateRenderInfo(layerId: string, info: { isPick: boolean }): void;
-  setHighlightedIds?(layerId: string, ids: number[]): void;
-  clearHighlightedIds?(layerId: string): void;
+  updateRenderInfo(layerId: string, info: { isClick?: boolean; isHover?: boolean }): void;
+  setSelection?(layerId: string, ids: number[]): void;
+  setSkipped?(layerId: string, ids: number[]): void;
+  setTooltip?(layerId: string, provider: ((id: number) => HTMLElement | null) | null): void;
   layerManager: { searchByLayerId(layerId: string): { highlightedIds: number[] } | null };
 }
-interface PickLayerHandle {
-  map: PickableMap;
+interface LayerHandle {
+  map: RuntimeMap;
   layerId: string;
 }
 
-/** autk-map's `MapEvent.PICKING`, written out: the runtime does not depend on autk-map directly. */
-const PICKING_EVENT = 'picking';
+/** autk-map's `MapEvent.CLICK`, written out: the runtime does not depend on autk-map directly. */
+const CLICK_EVENT = 'click';
 
 const sameIds = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
-function pickLayer(container: GrammarHost, table: string): PickLayerHandle | undefined {
-  return container.__autarkGrammar?.mapLayer(table) as PickLayerHandle | undefined;
+function layerOf(container: GrammarHost, table: string): LayerHandle | undefined {
+  return container.__autarkGrammar?.mapLayer(table) as LayerHandle | undefined;
 }
 
 /**
@@ -67,13 +79,90 @@ function pickLayer(container: GrammarHost, table: string): PickLayerHandle | und
  */
 function applyPicked(container: GrammarHost, picked: Positions): void {
   for (const [table, ids] of Object.entries(picked)) {
-    const layer = pickLayer(container, table);
+    const layer = layerOf(container, table);
     if (!layer) continue;
     const shown = layer.map.layerManager.searchByLayerId(layer.layerId)?.highlightedIds ?? [];
     if (sameIds(shown, ids)) continue;
-    if (ids.length === 0) layer.map.clearHighlightedIds?.(layer.layerId);
-    else layer.map.setHighlightedIds?.(layer.layerId, ids);
+    layer.map.setSelection?.(layer.layerId, ids);
   }
+}
+
+/**
+ * Hides, on the layer that draws each table, exactly the features listed, and shows the rest. A table that was hidden
+ * before and is no longer listed is shown again. Returns the tables it listed, for the next call.
+ */
+function applyHidden(container: GrammarHost, hidden: Positions, previous: ReadonlySet<string>): Set<string> {
+  const applied = new Set<string>();
+  for (const table of new Set([...previous, ...Object.keys(hidden)])) {
+    const layer = layerOf(container, table);
+    if (!layer) continue; // the table is not drawn, so there is nothing to hide
+    if (typeof layer.map.setSkipped !== 'function') {
+      console.warn('autk-map has no setSkipped, so the "hidden" trait cannot hide features');
+      return applied;
+    }
+    layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
+    if (table in hidden) applied.add(table);
+  }
+  return applied;
+}
+
+type TooltipFields = Record<string, Record<string, string>>;
+
+/** The features of the inline GeoJSON source of a table, in the order they were sent, or undefined if it has none. */
+function inlineFeatures(spec: UrbanSpec, table: string): { properties?: Record<string, unknown> | null }[] | undefined {
+  const sources = (spec as { data?: { outputTableName?: string; geojsonObject?: { features?: unknown[] } }[] }).data ?? [];
+  const source = sources.find((entry) => entry.outputTableName === table);
+  return source?.geojsonObject?.features as { properties?: Record<string, unknown> | null }[] | undefined;
+}
+
+/** Builds the tooltip content of feature `id`: one `label: value` row per listed property it has, as text. */
+function tooltipProvider(spec: UrbanSpec, table: string, fields: Record<string, string>) {
+  const features = inlineFeatures(spec, table);
+  if (!features) {
+    console.warn(`feature_tooltip: "${table}" is not an inline GeoJSON source, so its features have no properties to show`);
+    return null;
+  }
+  const entries = Object.entries(fields);
+  return (id: number): HTMLElement | null => {
+    const properties = features[id]?.properties;
+    if (!properties) return null;
+    const box = document.createElement('div');
+    for (const [field, label] of entries) {
+      const value = properties[field];
+      if (value === undefined || value === null) continue;
+      const row = document.createElement('div');
+      const name = document.createElement('span');
+      name.style.color = '#666';
+      name.textContent = `${label}: `;
+      const text = document.createElement('span');
+      text.textContent = String(value);
+      row.append(name, text);
+      box.appendChild(row);
+    }
+    return box.childElementCount > 0 ? box : null;
+  };
+}
+
+/**
+ * Sets, on the layer that draws each table, the tooltip `fields` ask for, and removes one for a table that had it and no
+ * longer does. autk-map shows a layer's tooltip only while the layer is the hovered one, so hover is switched on with
+ * the tooltip and off without it. Returns the tables it set, for the next call.
+ */
+function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipFields, previous: ReadonlySet<string>): Set<string> {
+  const applied = new Set<string>();
+  for (const table of new Set([...previous, ...Object.keys(fields)])) {
+    const layer = layerOf(container, table);
+    if (!layer) continue;
+    if (typeof layer.map.setTooltip !== 'function') {
+      console.warn('autk-map has no setTooltip, so the "feature_tooltip" trait cannot show a tooltip');
+      return applied;
+    }
+    const provider = table in fields ? tooltipProvider(spec, table, fields[table]) : null;
+    layer.map.updateRenderInfo(layer.layerId, { isHover: provider !== null });
+    layer.map.setTooltip(layer.layerId, provider);
+    if (provider) applied.add(table);
+  }
+  return applied;
 }
 
 function showError(container: HTMLElement, error: unknown): void {
@@ -93,21 +182,25 @@ async function render({ model, el }: RenderContext) {
   let generation = 0;
   let stopGrammar: (() => void) | undefined;
   const wiredPicks = new WeakMap<object, Set<string>>();   // per map: the tables whose picks are already forwarded
+  let hiddenTables: ReadonlySet<string> = new Set();
+  let tooltipTables: ReadonlySet<string> = new Set();
 
+  const currentHidden = () => (model.get('hidden') as Positions | undefined) ?? {};
   const currentPickTables = () => (model.get('pick') as string[] | undefined) ?? [];
   const currentPicked = () => (model.get('picked') as Positions | undefined) ?? {};
+  const currentTooltip = () => (model.get('feature_tooltip') as TooltipFields | undefined) ?? {};
 
   /** Turns picking on for the listed tables and forwards what is picked to the `picked` trait. */
   const wirePicks = () => {
     for (const table of currentPickTables()) {
-      const layer = pickLayer(container as GrammarHost, table);
+      const layer = layerOf(container as GrammarHost, table);
       if (!layer) continue;
-      layer.map.updateRenderInfo(layer.layerId, { isPick: true });
+      layer.map.updateRenderInfo(layer.layerId, { isClick: true });
       const wired = wiredPicks.get(layer.map) ?? new Set<string>();
       wiredPicks.set(layer.map, wired);
       if (wired.has(table)) continue;
       wired.add(table);
-      layer.map.events.on(PICKING_EVENT, ({ selection, layerId }) => {
+      layer.map.events.on(CLICK_EVENT, ({ selection, layerId }) => {
         if (layerId !== layer.layerId || !currentPickTables().includes(table)) return;
         if (sameIds(currentPicked()[table] ?? [], selection)) return;
         if (typeof model.set === 'function' && typeof model.save_changes === 'function') {
@@ -137,8 +230,10 @@ async function render({ model, el }: RenderContext) {
         return;
       }
       stopGrammar = stop;
+      hiddenTables = applyHidden(container as GrammarHost, currentHidden(), new Set());
       wirePicks();
       applyPicked(container as GrammarHost, currentPicked());
+      tooltipTables = applyTooltips(container as GrammarHost, spec, currentTooltip(), new Set());
     } catch (error) {
       if (current === generation) {
         showError(container, error);
@@ -149,23 +244,33 @@ async function render({ model, el }: RenderContext) {
   const onSpecChange = () => {
     void execute();
   };
+  const onHiddenChange = () => {
+    hiddenTables = applyHidden(container as GrammarHost, currentHidden(), hiddenTables);
+  };
   const onPickChange = () => wirePicks();
   const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked());
+  const onTooltipChange = () => {
+    tooltipTables = applyTooltips(container as GrammarHost, model.get('spec') as UrbanSpec, currentTooltip(), tooltipTables);
+  };
   const onHeightChange = () => {
     container.style.height = (model.get('height') as string) || '640px';
   };
 
   model.on('change:spec', onSpecChange);
   model.on('change:height', onHeightChange);
+  model.on('change:hidden', onHiddenChange);
   model.on('change:pick', onPickChange);
   model.on('change:picked', onPickedChange);
+  model.on('change:feature_tooltip', onTooltipChange);
   await execute();
 
   return () => {
     model.off('change:spec', onSpecChange);
     model.off('change:height', onHeightChange);
+    model.off('change:hidden', onHiddenChange);
     model.off('change:pick', onPickChange);
     model.off('change:picked', onPickedChange);
+    model.off('change:feature_tooltip', onTooltipChange);
     stopGrammar?.();
   };
 }
