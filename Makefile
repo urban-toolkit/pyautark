@@ -1,4 +1,4 @@
-.PHONY: lint typecheck build verify test test-update dev clean test-python jupyter python example-python
+.PHONY: lint typecheck build verify dev clean test-python jupyter python example-python
 
 CONCURRENTLY := npx concurrently
 RIMRAF := npx rimraf
