@@ -229,7 +229,7 @@ def _window_assets() -> dict[str, Path]:
 
 
 #: The fields of a data source that name a file to load; the only strings the window serves files for.
-_DATA_URL_FIELDS = ("csvFileUrl", "geojsonFileUrl", "geotiffFileUrl", "jsonFileUrl", "pbfFileUrl")
+_DATA_URL_FIELDS = ("csvFileUrl", "geojsonFileUrl", "geoparquetFileUrl", "geotiffFileUrl", "jsonFileUrl", "pbfFileUrl")
 
 
 def _serve_local_data(spec: dict[str, Any], origin: str, files: dict[str, Path], base: Path) -> dict[str, Any]:

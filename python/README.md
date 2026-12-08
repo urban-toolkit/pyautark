@@ -124,7 +124,14 @@ DataFrames can be passed directly as inline data:
 ```python
 trees = ak.GeoJSON.from_dataframe("trees", df, latitude="lat", longitude="lon")
 neighborhoods = ak.GeoJSON.from_geopandas("neighborhoods", gdf)  # reprojects to EPSG:4326
+frames = ak.GeoParquet.from_geopandas("frames", frames_gdf, columns=["frame_id", "heading_deg"])
 ```
+
+`GeoParquet.from_geopandas` sends the frame as a GeoParquet file inside the spec (a `data:` URL), in its own CRS, which
+autk-db reads from the file. For many rows it is several times smaller than GeoJSON and keeps column types; it needs
+geopandas with pyarrow, and a frame with a CRS. `ak.GeoParquet("frames", url="frames.parquet")` loads a file instead.
+The widget's `feature_tooltip` reads inline GeoJSON only, so it shows nothing for a GeoParquet source yet. A GeoParquet
+source needs a widget built on autk-grammar and autk-db with GeoParquet loading.
 
 A notebook kernel keeps the widget bundle it loaded. After rebuilding the bundle, restart the kernel and reload the page.
 

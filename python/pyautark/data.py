@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import io
 import math
 import re
 from dataclasses import dataclass
@@ -395,6 +397,101 @@ class GeoJSON(Serializable):
             coordinate_format=coordinate_format,
             workspace=workspace,
         )
+
+
+#: The media type of a Parquet file, which a ``data:`` URL holding one names.
+PARQUET_MEDIA_TYPE = "application/vnd.apache.parquet"
+
+
+@dataclass(frozen=True)
+class GeoParquet(Serializable):
+    """A GeoParquet file, or a plain Parquet file, loaded as a table with its geometry.
+
+    Give ``url``, a file autk-db fetches, or ``values``, the file's bytes, which the spec carries as a ``data:`` URL. The
+    file's primary geometry column becomes the table's geometry, in the CRS its GeoParquet metadata names, and the other
+    columns its attributes. ``coordinate_format`` is used only for a file whose metadata says its CRS is unknown, or a
+    plain Parquet file; ``geometry_column`` reads another column of WKB as the geometry, and ``geometry`` (``latlng``)
+    makes points from two coordinate columns. ``columns`` keeps those attribute columns, in that order.
+    """
+
+    name: str
+    url: str | None = None
+    values: bytes | None = None
+    coordinate_format: str | None = None
+    geometry_column: str | None = None
+    geometry: LatLngGeometry | None = None
+    columns: Sequence[str] | None = None
+    workspace: str | None = None
+
+    def __post_init__(self) -> None:
+        exactly_one("GeoParquet", self.url, self.values, "url", "values")
+        if self.geometry_column is not None and self.geometry is not None:
+            raise ValueError("GeoParquet takes geometry_column or geometry, not both")
+        if self.geometry is not None and not isinstance(self.geometry, LatLngGeometry):
+            raise TypeError("GeoParquet geometry must be latlng(...); a WKB column is named with geometry_column")
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.values is not None:
+            url = f"data:{PARQUET_MEDIA_TYPE};base64,{base64.b64encode(bytes(self.values)).decode('ascii')}"
+        else:
+            url = self.url
+        out: dict[str, Any] = {"type": "geoparquet", "outputTableName": self.name, "geoparquetFileUrl": url}
+        if self.coordinate_format is not None:
+            out["coordinateFormat"] = self.coordinate_format
+        if self.geometry_column is not None:
+            out["geometryColumn"] = self.geometry_column
+        if self.geometry is not None:
+            out["geometryColumns"] = self.geometry.to_dict()
+        if self.columns is not None:
+            out["columns"] = list(self.columns)
+        if self.workspace is not None:
+            out["workspace"] = self.workspace
+        return out
+
+    @classmethod
+    def from_geopandas(
+        cls,
+        name: str,
+        gdf: Any,
+        *,
+        columns: Sequence[str] | None = None,
+        workspace: str | None = None,
+    ) -> "GeoParquet":
+        """Create an inline GeoParquet source from a GeoDataFrame.
+
+        The frame is written as GeoParquet with ``to_parquet`` (geopandas with pyarrow), in its own CRS: autk-db
+        reads the CRS from the file and transforms to the workspace's, so nothing is reprojected here. The index is
+        not written; keep an identifier as a column. Rows keep their order, so positions in the widget's ``picked``
+        and ``hidden`` are positions in ``gdf``. A frame without a CRS is written with its CRS unknown, which the
+        loader refuses: set one with ``gdf.set_crs`` first.
+
+        This is far smaller than ``GeoJSON.from_geopandas`` for many rows, and keeps column types (timestamps,
+        integers) that GeoJSON flattens. The widget's ``feature_tooltip`` reads inline GeoJSON only, so it shows
+        nothing for this source.
+
+        @param name: Data source name referenced by views/transforms.
+        @param gdf: A geopandas GeoDataFrame.
+        @param columns: Attribute columns to keep, in this order; every column when omitted.
+        @returns A GeoParquet data source with the file inline.
+        @example
+        frames = geopandas.read_parquet("frames.parquet")
+        source = ak.GeoParquet.from_geopandas("frames", frames, columns=["frame_id", "heading_deg"])
+        """
+        if not callable(getattr(gdf, "to_parquet", None)) or not hasattr(gdf, "geometry"):
+            raise TypeError(f"GeoParquet.from_geopandas expects a geopandas GeoDataFrame, got {type(gdf).__name__}")
+        if getattr(gdf, "crs", None) is None:
+            raise ValueError(
+                f"GeoParquet source {name!r}: the GeoDataFrame has no CRS; set it with gdf.set_crs(...) first"
+            )
+        if columns is not None:
+            geometry_name = gdf.geometry.name
+            missing = [column for column in columns if column not in gdf.columns or column == geometry_name]
+            if missing:
+                raise KeyError(f"GeoParquet source {name!r}: not attribute columns of the frame: {missing}")
+            gdf = gdf[[*columns, geometry_name]]
+        buffer = io.BytesIO()
+        gdf.to_parquet(buffer, index=False)
+        return cls(name, values=buffer.getvalue(), workspace=workspace)
 
 
 @dataclass(frozen=True)

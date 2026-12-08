@@ -1,7 +1,7 @@
 """Python builders for Autark declarative specifications."""
 
 from ._cli import cli
-from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, TagSet, Workspace, latlng, wkt
+from .data import CSV, OSM, GeoJSON, GeoParquet, GeoTIFF, JSON, TagSet, Workspace, latlng, wkt
 from .display import open_window, to_embedded_html
 from .encodings import Encoding, Field, Scale, Value, field, value
 from .widget import create_widget
@@ -93,6 +93,7 @@ __all__ = [
     "Encoding",
     "Field",
     "GeoJSON",
+    "GeoParquet",
     "GeoTIFF",
     "Heatmap",
     "HeatmapGrid",
