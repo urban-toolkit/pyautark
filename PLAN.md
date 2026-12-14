@@ -131,10 +131,78 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
       full Vite app as a contributed gallery
 - [ ] Update `README.md` and `python/README.md` to list the new examples
 
+## Phase 6 — Parity with autk-grammar 5.7.0 (pyautark 0.3.0)
+
+Source: the gap report `grammar-pyautark-gap-report.md` (2026-12), which audits the Autark guide, tutorial and gallery
+against autk-grammar 5.7.0 and pyautark 0.2.0. Its section 2.2 lists what the grammar already runs and pyautark does
+not expose; this phase closes it. Everything below maps to a field of the schema pyautark ships
+(`python/pyautark/static/urbanspec.json`, grammar 5.7.0), so no grammar or bundle change is needed. Branch
+`feat/grammar-parity`, from `origin/main`.
+
+Each item gets: the builder, unit tests (exact UrbanSpec output, refusals, validation against the packaged schema), a
+line in `CHANGELOG.md` and the naming table in `python/README.md`.
+
+### 6.1 Spec and workspaces
+- [x] `ak.Workspace(name=None, coordinate_format=..., precision_grid=...)` and `Spec(workspaces=[...])` → `workspaces`
+      (fixes the guide's CRS example, which runs in `EPSG:3395` from Python today).
+- [x] A spec with no views (load and transform only); `views` becomes optional.
+
+### 6.2 Sources and transforms
+- [x] `ak.Sql(name, query, layer_type=None)` → `type: 'sql'`.
+- [x] `ak.Update(table, strategy='replace'|'update', rows=... | features=..., id_column=None)` → `type: 'update'`.
+- [x] `ak.Drop(table)` → `type: 'drop'`.
+- [x] `after='compute'` on `SpatialJoin`, `Heatmap`, `Sql`, `Update`, `Drop` (and sources). The `ValueError` for a join or
+      heatmap that reads a compute output stays for the default phase, with a hint to pass `after='compute'`; with it,
+      refuse a table whose last pass writes it without `write_back`, as the grammar does at run time.
+- [x] `write_back=True` on `Compute.gpgpu` and `Compute.render`; new `Compute.windows` and `Compute.clusters` passes.
+- [x] `Aggregation(normalize=True)` on `Heatmap` (5.7.0 takes it; drop the refusal).
+- [x] `OSM(tag_sets=[ak.TagSet(name, type, tags)], force_refresh=...)`; refused with a PBF file, as the grammar does.
+
+### 6.3 Maps and layers
+- [x] `Map(show_ui=..., highlight_color=..., invalid_value_color=..., terrain=ak.Terrain(source, band=None))`.
+- [x] `Map(style={...})`: a dict of the nine colors → `MapStyleColors` (today it is dropped with a warning).
+- [x] `Camera(center=(lng, lat), motion=[ak.CameraStep(type, amount, seconds, pan=None)])`.
+- [x] `Layer(layer_type=..., pick=..., picked=[...], skipped=[...], legend=..., osm_elements=...,
+      buildings_zero_height=..., width_by=..., transfer_function=...)` and `style(stroke=False)`.
+- [x] `Scale(catch_all=..., center=..., reverse=..., percentiles=(low, high))` → `catchAllCategory`, `colorMapCenter`,
+      `colorMapReverse`, `normalization.lowerPercentile/upperPercentile`.
+- [-] A map with only a basemap: checked in the browser, 5.7.0 draws nothing ("Grammar engine produced no data
+      context", a blank canvas, with or without `camera.center`). `Map` still requires a layer; moved to upstream.
+
+### 6.4 Plots
+- [x] On every plot builder: `axis_labels`, `tick_formats`, `mark_color`, `highlight_color`, `selected` (rows selected
+      when drawn, UrbanSpec `selection`), `osm_elements`.
+- [x] `color=` and `scale=` (scheme, range or domain, percentile normalization) on `Scatterplot`, `Barchart` and
+      `ParallelCoordinates`.
+
+### 6.5 Examples and checks
+- [x] Examples for the CRS workspace, SQL → update → drop, write-back then SQL, terrain from a GeoTIFF, camera motion,
+      and picked/skipped features; built by `test_examples.py` and drawn by `npm test`.
+- [x] `make test-python` and `npm test` pass: 67 browser tests and 109 Python tests (`python/tests/test_grammar_parity.py` validates every new
+      field against the packaged schema); the seven new examples were also checked by screenshot.
+- Found while drawing them:
+  - **EPSG:4326 maps open empty** (upstream: autk-map, or the grammar's first view). The tables load, but the first view
+    is fitted in meters, so a map in degrees shows nothing, with no error; `Camera(zoom=26)` shows Manhattan.
+    `workspace_crs.py` sets it. Report it upstream; the guide's CRS example likely has the same problem.
+  - autk-grammar refuses a layer's `pickedComps` together with a linked plot's `selection`; pyautark now refuses it
+    when the spec is built.
+  - autk-db moves the rows an `update` changed after the others (`update_drop.py` notes it).
+  - The browser test counted the "Made with Autark" credit as a drawn map, so an empty map passed; it now skips it.
+
+### Not in this phase (needs autk-grammar or Autark first)
+From section 2.1 of the report; to raise with the grammar authors:
+`smoothingSigma` on heatmaps; `tagSets` with a PBF file; streamed terrain tiles; hover events and tooltips in the spec
+(the widget's `feature_tooltip` covers Jupyter); `showUi` as an object and the region editor; named selections and
+flows; RGB and categorical rasters; plot-to-plot links and `action: 'filter'`; the 18 missing chart types, 7 missing
+transforms, `series`, manual `scales`, `filter`, `topK` and annotations; declarative controls (`params`); per-feature
+opacity, size and height (still dropped with a warning); a map with only a basemap; click-triggered compute pipelines; `selectFields`, which the
+adapters ignore. The report also notes two errors in Autark's `guide/pyautark/index.md` (`max_raster_cells` is
+`max_pixels`; `ak.selection()` is `ak.point()` / `ak.interval()` / `ak.multi()`); that page lives in the Autark repo.
+
 ## Known gaps
 
 1. **Raster styling** — GeoTIFF layers draw (checked in the tutorial and in `examples/specs/08`). The options the
-   grammar offers for rasters (transfer function, color range, center, reverse) are not documented for Python users.
+   grammar offers for rasters (transfer function, color range, center, reverse) are exposed in Phase 6.3.
 2. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
 3. **The first geometry source is the workspace extent, and later sources are clipped to it** — found 2026-11-06 while
    drawing one layer per class from separate sources. autk-db (`initializeSpatialMetadata`, `db.ts`) takes the first
