@@ -39,7 +39,7 @@ test.afterEach(() => {
     expect(problems, 'errors in the page').toEqual([]);
 });
 
-/** The share of a widget's pixels that differ from its background, outside the menu button and the legend. */
+/** The share of a widget's pixels that differ from its background, outside the menu button, the legend and the credit. */
 async function paintedFraction(page: Page, index: number): Promise<number> {
     const png = await page.locator(`#w${index}`).screenshot();
     return page.evaluate(async (base64) => {
@@ -63,6 +63,7 @@ async function paintedFraction(page: Page, index: number): Promise<number> {
         for (let y = 0; y < image.height; y++) {
             for (let x = 0; x < image.width; x++) {
                 if ((x < 70 && y < 70) || (x > image.width - 280 && y > image.height - 100)) continue;
+                if (x < 120 && y > image.height - 30) continue; // "Made with Autark", drawn on an empty map too
                 const i = (y * image.width + x) * 4;
                 total++;
                 if (((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]) !== background) other++;
