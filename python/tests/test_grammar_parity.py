@@ -1,0 +1,340 @@
+"""What autk-grammar 5.7.0 runs and pyautark 0.2.0 did not expose: workspaces, sql/update/drop, sources after compute,
+terrain, camera center and motion, map and layer options, and the plot options. Each spec is checked against the
+packaged schema as well as for its exact UrbanSpec."""
+
+from __future__ import annotations
+
+import unittest
+import warnings
+
+import pyautark as ak
+
+try:
+    import jsonschema  # noqa: F401
+except ModuleNotFoundError:  # pragma: no cover - the validation extra is optional
+    jsonschema = None
+
+
+def points() -> ak.GeoJSON:
+    return ak.GeoJSON(
+        "pts",
+        values={
+            "type": "FeatureCollection",
+            "features": [
+                {"type": "Feature", "properties": {"v": 1, "kind": "a"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+            ],
+        },
+        layer_type="points",
+    )
+
+
+class Validated(unittest.TestCase):
+    def build(self, spec: ak.Spec) -> dict:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")  # nothing new may be dropped with a warning
+            out = spec.to_dict()
+        if jsonschema is not None:
+            spec.validate()
+        return out
+
+
+class WorkspaceTests(Validated):
+    def test_workspaces(self) -> None:
+        spec = ak.Spec(
+            data=[points()],
+            views=[ak.Map([ak.Layer("pts")])],
+            workspaces=[ak.Workspace("EPSG:4326", 1e-7), ak.Workspace("EPSG:3857", 0.01, name="web")],
+        )
+        self.assertEqual(
+            self.build(spec)["workspaces"],
+            [
+                {"coordinateFormat": "EPSG:4326", "precisionGrid": 1e-7},
+                {"coordinateFormat": "EPSG:3857", "precisionGrid": 0.01, "name": "web"},
+            ],
+        )
+
+    def test_workspace_refusals(self) -> None:
+        with self.assertRaisesRegex(ValueError, "greater than 0"):
+            ak.Workspace("EPSG:4326", 0)
+        with self.assertRaisesRegex(ValueError, "the default workspace"):
+            ak.Spec(data=[points()], workspaces=[ak.Workspace("EPSG:4326", 1), ak.Workspace("EPSG:3857", 1)])
+
+    def test_a_spec_without_views(self) -> None:
+        out = self.build(ak.Spec(data=[points()]))
+        self.assertNotIn("map", out)
+        with self.assertRaisesRegex(ValueError, "at least one view, or data"):
+            ak.Spec()
+
+
+class SourceTests(Validated):
+    def test_sql_update_drop(self) -> None:
+        spec = ak.Spec(
+            data=[points()],
+            transforms=[
+                ak.Sql("big", "SELECT * FROM pts WHERE v > 0", layer_type="points"),
+                ak.Update("pts", "update", rows=[{"v": 2}], id_column="v"),
+                ak.Update("big", "replace", features={"type": "FeatureCollection", "features": [
+                    {"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [1, 1]}},
+                ]}),
+                ak.Drop("pts"),
+            ],
+            views=[ak.Map([ak.Layer("big")])],
+        )
+        data = self.build(spec)["data"]
+        self.assertEqual(
+            data[1:],
+            [
+                {"type": "sql", "outputTableName": "big", "query": "SELECT * FROM pts WHERE v > 0", "layerType": "points"},
+                {"type": "update", "dataRef": "pts", "strategy": "update", "jsonObject": [{"v": 2}], "idColumn": "v"},
+                {"type": "update", "dataRef": "big", "strategy": "replace", "geojsonObject": {
+                    "type": "FeatureCollection",
+                    "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [1, 1]}}],
+                }},
+                {"type": "drop", "dataRef": "pts"},
+            ],
+        )
+
+    def test_sql_and_update_refusals(self) -> None:
+        with self.assertRaisesRegex(ValueError, "'delete'"):
+            ak.Sql("t", "DELETE FROM pts")
+        with self.assertRaisesRegex(ValueError, "needs id_column"):
+            ak.Update("t", "update", rows=[{"a": 1}])
+        with self.assertRaisesRegex(ValueError, "takes no id_column"):
+            ak.Update("t", "replace", rows=[{"a": 1}], id_column="a")
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            ak.Update("t", "replace")
+        with self.assertRaisesRegex(ValueError, "after must be 'compute'"):
+            ak.Drop("t", after="load").to_dict()  # type: ignore[arg-type]
+
+    def test_update_rows_from_a_dataframe(self) -> None:
+        class Frame:
+            def to_dict(self, orient: str) -> list[dict]:
+                assert orient == "records"
+                return [{"month": 1, "n": float("nan")}]
+
+        self.assertEqual(ak.Update("t", "replace", rows=Frame()).to_dict()["jsonObject"], [{"month": 1, "n": None}])
+
+    def test_after_compute_needs_write_back(self) -> None:
+        def spec(write_back: bool | None, after: str | None) -> ak.Spec:
+            return ak.Spec(
+                data=[points()],
+                transforms=[
+                    ak.Compute.gpgpu("pts", output="scored", variable_mapping={"x": "v"}, wgsl_body="return x;",
+                                     result_field="s", write_back=write_back),
+                    ak.Sql("top", "SELECT * FROM scored", after=after),  # type: ignore[arg-type]
+                    ak.SpatialJoin("scored", "pts", after=after),  # type: ignore[arg-type]
+                ],
+                views=[ak.Map([ak.Layer("pts")])],
+            )
+
+        out = self.build(spec(True, "compute"))
+        self.assertTrue(out["compute"][0]["writeBack"])
+        self.assertEqual([item.get("after") for item in out["data"][1:]], ["compute", "compute"])
+        with self.assertRaisesRegex(ValueError, "without write_back=True"):
+            spec(None, "compute").to_dict()
+        with self.assertRaisesRegex(ValueError, "give it after='compute'"):
+            spec(True, None).to_dict()
+
+    def test_heatmap_after_compute_and_normalize(self) -> None:
+        heatmap = ak.Heatmap("pts", output="h", near=ak.Near(10), grid=ak.HeatmapGrid(4, 4),
+                             group_by=[ak.count(normalize=True)], after="compute")
+        out = heatmap.to_dict()
+        self.assertEqual(out["after"], "compute")
+        self.assertTrue(out["groupBy"][0]["normalize"])
+
+    def test_windows_and_clusters_passes(self) -> None:
+        spec = ak.Spec(
+            data=[points()],
+            transforms=[
+                ak.Compute.windows("pts", output="windows", floors=3, write_back=True),
+                ak.Compute.clusters("pts", result_field="cluster", output="clustered", layer_type="points"),
+            ],
+            views=[ak.Map([ak.Layer("pts")])],
+        )
+        self.assertEqual(
+            self.build(spec)["compute"],
+            [
+                {"type": "windows", "dataRef": "pts", "floors": 3, "outputTableName": "windows", "writeBack": True},
+                {"type": "clusters", "dataRef": "pts", "outputColumnName": "cluster", "outputTableName": "clustered",
+                 "layerType": "points"},
+            ],
+        )
+
+    def test_osm_tag_sets(self) -> None:
+        osm = ak.OSM("nyc", layers=["roads"], bbox=(-74.01, 40.70, -74.00, 40.71), force_refresh=True,
+                     tag_sets=[ak.TagSet("cafes", "points", ["amenity=cafe", ("shop", "coffee"), "cuisine"])])
+        out = osm.to_dict()
+        self.assertEqual(out["tagSets"], [{"name": "cafes", "type": "points", "tags": [
+            {"key": "amenity", "value": "cafe"}, {"key": "shop", "value": "coffee"}, {"key": "cuisine"},
+        ]}])
+        self.assertTrue(out["forceRefresh"])
+        self.assertEqual(osm.tag_set_source("cafes"), "nyc_cafes_points")
+        self.build(ak.Spec(data=[osm]))
+        # Tag sets alone, without the default layers.
+        self.assertNotIn("autoLoadLayers", ak.OSM("o", layers=[], bbox=(0, 0, 1, 1),
+                                                   tag_sets=[ak.TagSet("t", "points", ["amenity"])]).to_dict())
+
+    def test_osm_tag_set_refusals(self) -> None:
+        tag_set = ak.TagSet("cafes", "points", ["amenity=cafe"])
+        with self.assertRaisesRegex(ValueError, "Overpass only"):
+            ak.OSM("o", layers=["roads"], bbox=(0, 0, 1, 1), pbf_file_url="x.pbf", tag_sets=[tag_set])
+        with self.assertRaisesRegex(ValueError, "share a name"):
+            ak.OSM("o", layers=[], bbox=(0, 0, 1, 1), tag_sets=[tag_set, tag_set])
+        with self.assertRaisesRegex(ValueError, "lowercase letter"):
+            ak.TagSet("Cafes", "points", ["amenity"])
+        with self.assertRaisesRegex(ValueError, "not an OSM tag key"):
+            ak.TagSet("cafes", "points", ["=cafe"])
+
+
+class MapTests(Validated):
+    def test_map_options(self) -> None:
+        style = {key: "#101010" for key in ak.views.MAP_STYLE_KEYS}
+        dem = ak.GeoTIFF("dem", url="dem.tif")
+        spec = ak.Spec(
+            data=[points(), dem],
+            views=[ak.Map(
+                [ak.Layer("pts")],
+                show_ui=False,
+                style=style,
+                highlight_color="#ff0000",
+                invalid_value_color="#cccccc",
+                terrain=ak.Terrain(dem, band="band_1"),
+                camera=ak.Camera(pitch=45, center=(-73.98, 40.75), motion=[
+                    ak.CameraStep("bearing", 90, 4), ak.CameraStep("pitch", -20, 2, pan=100),
+                ]),
+            )],
+        )
+        out = self.build(spec)["map"]
+        self.assertEqual(out["style"], style)
+        self.assertIs(out["showUi"], False)
+        self.assertEqual(out["highlightColor"], "#ff0000")
+        self.assertEqual(out["invalidValueColor"], "#cccccc")
+        self.assertEqual(out["terrain"], {"dataRef": "dem", "band": "band_1"})
+        self.assertEqual(out["camera"], {
+            "pitch": 45, "center": [-73.98, 40.75],
+            "motion": [{"type": "bearing", "amount": 90, "seconds": 4},
+                       {"type": "pitch", "amount": -20, "seconds": 2, "pan": 100}],
+        })
+
+    def test_map_refusals(self) -> None:
+        with self.assertRaisesRegex(ValueError, "missing water"):
+            ak.Map([ak.Layer("pts")], style={key: "#101010" for key in ak.views.MAP_STYLE_KEYS if key != "water"})
+        with self.assertRaisesRegex(ValueError, "not '#rrggbb'"):
+            ak.Map([ak.Layer("pts")], highlight_color="red")
+        with self.assertRaisesRegex(ValueError, "one layer of a map picks"):
+            ak.Map([ak.Layer("a", pick=True), ak.Layer("b", picked=[0])])
+        with self.assertRaisesRegex(ValueError, "legend"):
+            ak.Map([ak.Layer("a", legend=True), ak.Layer("b", legend=True)])
+        with self.assertRaisesRegex(ValueError, "pitch"):
+            ak.Camera(pitch=90)
+        with self.assertRaisesRegex(ValueError, "longitude, latitude"):
+            ak.Camera(center=(40.75, -173.98))
+        with self.assertRaisesRegex(ValueError, "pan goes with a pitch step"):
+            ak.CameraStep("zoom", 1, 1, pan=5)
+
+    def test_layer_options(self) -> None:
+        layer = ak.Layer(
+            "pts", layer_type="points", picked=[0, 2], skipped=[1], legend=True, osm_elements=False,
+            buildings_zero_height=True, transfer_function=ak.TransferFunction(opacity_min=1, opacity_max=1),
+        ).style(stroke=False)
+        out = layer.to_dict()
+        self.assertEqual(out["layerType"], "points")
+        self.assertIs(out["isPick"], True)
+        self.assertEqual(out["pickedComps"], [0, 2])
+        self.assertEqual(out["skippedComps"], [1])
+        self.assertIs(out["stroke"], False)
+        self.assertEqual(out["transferFunction"], {"opacityMin": 1, "opacityMax": 1})
+        self.assertTrue(out["buildingsZeroHeight"])
+        self.build(ak.Spec(data=[points()], views=[ak.Map([layer])]))
+
+        roads = ak.Layer("roads", width_by="properties.lanes").to_dict()
+        self.assertEqual(roads["widthBy"], "lanes")
+        with self.assertRaisesRegex(ValueError, "not both"):
+            ak.Layer("roads", width_by="lanes").style(width=3).to_dict()
+        with self.assertRaisesRegex(ValueError, "drop pick=False"):
+            ak.Layer("pts", pick=False, picked=[1])
+        with self.assertRaisesRegex(ValueError, "positions"):
+            ak.Layer("pts", skipped=[-1])
+
+    def test_scale_options(self) -> None:
+        categorical = ak.Layer("pts").encode(color=ak.field("kind", ak.Scale(
+            type="categorical", domain=["a", "b"], catch_all="other",
+        ))).to_dict()
+        self.assertEqual(categorical["catchAllCategory"], "other")
+        raster = ak.Layer("dem").encode(color=ak.field("band_1", ak.Scale(
+            scheme="RdBu", center=0, reverse=True, percentiles=(5, 95),
+        ))).to_dict()
+        self.assertEqual(raster["colorMapCenter"], 0)
+        self.assertIs(raster["colorMapReverse"], True)
+        self.assertEqual(raster["normalization"], {"mode": "percentile", "lowerPercentile": 5, "upperPercentile": 95})
+        with self.assertRaisesRegex(ValueError, "needs type='categorical'"):
+            ak.Layer("pts").encode(color=ak.field("v", ak.Scale(catch_all="x"))).to_dict()
+        with self.assertRaisesRegex(ValueError, "percentiles must be"):
+            ak.Layer("pts").encode(color=ak.field("v", ak.Scale(percentiles=(90, 10)))).to_dict()
+
+
+class PlotTests(Validated):
+    def test_plot_options(self) -> None:
+        scatter = ak.Scatterplot(
+            "pts", x="v", y="v2", name="s", color="kind", scale=ak.Scale(scheme="Set2", type="categorical", domain=["a"]),
+            axis_labels=["Value", "Other"], tick_formats=(",d", ".0%"), selected=[0], mark_color="#999999",
+            highlight_color="#ff8800", osm_elements=False,
+        )
+        out = scatter.to_dict()
+        self.assertEqual(out["color"], "kind")
+        self.assertEqual(out["categoricalColorMapInterpolator"], "schemeSet2")
+        self.assertEqual(out["colorMapDomain"], ["a"])
+        self.assertEqual(out["axisLabels"], ["Value", "Other"])
+        self.assertEqual(out["tickFormats"], [",d", ".0%"])
+        self.assertEqual(out["selection"], [0])
+        self.assertEqual(out["markColor"], "#999999")
+        self.assertEqual(out["highlightColor"], "#ff8800")
+
+        bars = ak.Barchart("pts", x="kind", y="v", name="b", color="v",
+                           scale=ak.Scale(scheme="Viridis", domain=[0, 10]), highlight_color="#ff8800").to_dict()
+        self.assertEqual(bars["colorMapInterpolator"], "interpolateViridis")
+        self.assertEqual(bars["colorMapRange"], [0, 10])
+        lines = ak.ParallelCoordinates("pts", columns=["v", "v2"], name="p", color="v",
+                                       scale=ak.Scale(percentiles=(2, 98))).to_dict()
+        self.assertEqual(lines["normalization"], {"mode": "percentile", "lowerPercentile": 2, "upperPercentile": 98})
+        table = ak.Table("pts", columns=["kind", "v"], name="t", title="Rows", axis_labels=["Kind", "Value"]).to_dict()
+        self.assertEqual((table["title"], table["axisLabels"]), ("Rows", ["Kind", "Value"]))
+        histogram = ak.Histogram("pts", x="v", name="h", axis_labels=["Value"], tick_formats=[".1f"]).to_dict()
+        self.assertEqual(histogram["axisLabels"], ["Value"])
+
+        self.build(ak.Spec(data=[points()], views=[
+            scatter,
+            ak.Barchart("pts", x="kind", y="v", name="b", color="v", highlight_color="#ff8800"),
+            ak.Table("pts", columns=["kind", "v"], name="t", axis_labels=["Kind", "Value"]),
+        ]))
+
+    def test_picked_layer_and_selected_plot_cannot_be_linked(self) -> None:
+        picked = ak.point("picked")
+        spec = ak.Spec(
+            data=[points()],
+            views=[
+                ak.Map([ak.Layer("pts", id="pts", picked=[0])]),
+                ak.Scatterplot("pts", x="v", y="v", selection=picked, selected=[0]),
+            ],
+            links=[ak.Link(picked, target="pts")],
+        )
+        with self.assertRaisesRegex(ValueError, "set one of them"):
+            spec.to_dict()
+
+    def test_plot_refusals(self) -> None:
+        with self.assertRaisesRegex(ValueError, "3 axis_labels for 2 axes"):
+            ak.Scatterplot("pts", x="a", y="b", axis_labels=["x", "y", "z"]).to_dict()
+        with self.assertRaisesRegex(ValueError, "give color= too"):
+            ak.Barchart("pts", x="a", y="b", scale=ak.Scale(scheme="Reds")).to_dict()
+        with self.assertRaisesRegex(ValueError, "takes no colors"):
+            ak.Scatterplot("pts", x="a", y="b", color="k", scale=ak.Scale(
+                type="categorical", domain=["x"], colors=["#000000"])).to_dict()
+        with self.assertRaisesRegex(ValueError, "one for the page"):
+            ak.Spec(data=[points()], views=[
+                ak.Histogram("pts", x="v", name="a", mark_color="#000000"),
+                ak.Histogram("pts", x="v", name="b", mark_color="#111111"),
+            ]).to_dict()
+
+
+if __name__ == "__main__":
+    unittest.main()

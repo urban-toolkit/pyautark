@@ -5,7 +5,33 @@ version is below 1.0, a minor release may change the API.
 
 ## Unreleased
 
+### Added
+
+What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
+
+- `Spec(workspaces=[ak.Workspace(coordinate_format, precision_grid, name)])`: a workspace's CRS and grid.
+- A spec without views, to load and transform tables only.
+- `ak.Sql`, `ak.Update` and `ak.Drop` sources; `after="compute"` on them and on `SpatialJoin` and `Heatmap`;
+  `write_back=True` on compute passes; `Compute.windows` and `Compute.clusters`.
+- `OSM(tag_sets=[ak.TagSet(...)], force_refresh=...)` (Overpass only).
+- `Map(show_ui, highlight_color, invalid_value_color, terrain=ak.Terrain(...))` and `Map(style={...})` with a style's
+  nine colors; `Camera(center=..., motion=[ak.CameraStep(...)])`.
+- `Layer(layer_type, pick, picked, skipped, legend, osm_elements, buildings_zero_height, width_by,
+  transfer_function=ak.TransferFunction(...))` and `style(stroke=False)`.
+- `Scale(percentiles, catch_all, center, reverse)`.
+- On every plot: `axis_labels`, `tick_formats`, `selected`, `mark_color`, `highlight_color`, `osm_elements`;
+  `color` and `scale` on `Barchart` and `ParallelCoordinates`, `scale` on `Scatterplot`, `title` and `margins` on
+  `Table`.
+- Examples: `workspace_crs`, `sql_tables`, `update_drop`, `write_back_sql`, `terrain_raster`, `camera_tour`,
+  `picked_hidden`.
+
 ### Changed
+
+- `Aggregation(normalize=True)` is accepted on a `Heatmap` (it was refused).
+- A `Map(style={...})` is written to the spec instead of dropped with a warning.
+- A source that reads a compute pass's table is checked against every pass, wherever it is listed, and the error says
+  to use `after="compute"`.
+- The browser test no longer counts the "Made with Autark" credit as a drawn map.
 
 - The widget bundle is built on Autark `5.0.0-rc.3` (it was `5.0.0-rc.2`), which defines a recorded CRS in each
   loaded copy of autk-core. autk-grammar stays at `5.7.0`.

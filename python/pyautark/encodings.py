@@ -20,6 +20,15 @@ class Scale(Serializable):
     #: The layer's own ``#rrggbb`` colors for a categorical scale, one per ``domain`` entry and in its order.
     #: They take the place of a named ``scheme``, so a map can keep a fixed palette: set one or the other.
     colors: list[str] | None = None
+    #: Percentiles that set the ends of a scale of numbers, as ``(low, high)``, such as ``(2, 98)``: UrbanSpec's
+    #: ``normalization`` with ``mode: 'percentile'``. ``type='quantile'`` alone takes 2 and 98.
+    percentiles: tuple[float, float] | None = None
+    #: A categorical layer's category for the values outside ``domain`` (UrbanSpec ``catchAllCategory``).
+    catch_all: str | None = dataclass_field(default=None, metadata={"json": "catchAll"})
+    #: A raster layer's value at the middle of its scale, so a diverging scheme's middle color marks it.
+    center: float | None = None
+    #: Run a raster layer's scale from its highest value to its lowest.
+    reverse: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -92,7 +101,18 @@ def apply_scale(where: str, scale: dict[str, Any], layer_ref: dict[str, Any]) ->
 
     strategy = scale.get("domainStrategy")
     domain = scale.get("domain")
-    if scale.get("type") == "quantile" or strategy == "percentile":
+    percentiles = scale.get("percentiles")
+    if percentiles is not None:
+        if not (
+            isinstance(percentiles, list) and len(percentiles) == 2
+            and all(isinstance(v, (int, float)) and 0 <= v <= 100 for v in percentiles)
+            and percentiles[0] < percentiles[1]
+        ):
+            raise ValueError(f"{where}: Scale percentiles must be (low, high), from 0 to 100, low below high")
+        layer_ref["normalization"] = {
+            "mode": "percentile", "lowerPercentile": percentiles[0], "upperPercentile": percentiles[1],
+        }
+    elif scale.get("type") == "quantile" or strategy == "percentile":
         layer_ref["normalization"] = {"mode": "percentile"}
     if strategy == "user" or (domain and scale.get("type") != "categorical"):
         if isinstance(domain, list) and len(domain) == 2 and all(isinstance(v, (int, float)) for v in domain):
@@ -115,3 +135,38 @@ def apply_scale(where: str, scale: dict[str, Any], layer_ref: dict[str, Any]) ->
         if bad:
             raise ValueError(f"{where}: Scale colors must be '#rrggbb', got {bad[0]!r}")
         layer_ref["colorMapCategoryColors"] = list(colors)
+
+    if scale.get("catchAll") is not None:
+        if scale.get("type") != "categorical":
+            raise ValueError(f"{where}: Scale(catch_all=...) needs type='categorical'")
+        layer_ref["catchAllCategory"] = scale["catchAll"]
+    for key, name, spec_key in (("center", "center", "colorMapCenter"), ("reverse", "reverse", "colorMapReverse")):
+        if scale.get(key) is not None:
+            if scale.get("type") == "categorical":
+                raise ValueError(f"{where}: Scale({name}=...) applies to a scale of numbers, not a categorical one")
+            layer_ref[spec_key] = scale[key]
+
+
+def apply_plot_scale(where: str, scale: dict[str, Any], plot: dict[str, Any]) -> None:
+    """Writes a plain-dict color scale as UrbanSpec's color fields on a plot.
+
+    A plot takes a categorical scheme and a scheme of numbers in two fields, and has no fixed colors, catch-all
+    category, center or reversal, which are refused.
+    """
+    for key, name in (("colors", "colors"), ("catchAll", "catch_all"), ("center", "center"), ("reverse", "reverse")):
+        if scale.get(key) is not None:
+            raise ValueError(f"{where}: a plot's Scale takes no {name}; only map layers do")
+    layer_like: dict[str, Any] = {}
+    apply_scale(where, scale, layer_like)
+    interpolator = layer_like.pop("colorMapInterpolator", None)
+    if interpolator is not None:
+        key = "categoricalColorMapInterpolator" if interpolator.startswith("scheme") else "colorMapInterpolator"
+        plot[key] = interpolator
+    plot.update(layer_like)
+
+
+def require_hex(where: str, color: Any) -> str:
+    """``color`` when it is ``#rrggbb``; otherwise raise, for fields that have no sensible fallback."""
+    if isinstance(color, str) and _HEX_COLOR.match(color):
+        return color
+    raise ValueError(f"{where}: color {color!r} is not '#rrggbb'")

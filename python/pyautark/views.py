@@ -4,15 +4,117 @@ from dataclasses import dataclass, field as dataclass_field, replace
 from typing import Any, Literal
 
 from ._serialise import Serializable, ref_name, to_plain
-from .encodings import Encoding, Field, Scale, Value, apply_scale, drop, field, hex_color, value
+from .encodings import (
+    Encoding,
+    Field,
+    Scale,
+    Value,
+    apply_plot_scale,
+    apply_scale,
+    drop,
+    field,
+    hex_color,
+    require_hex,
+    value,
+)
 from .selections import Selection
+
+
+LayerType = Literal["surface", "parks", "water", "roads", "buildings", "points", "polygons", "polylines", "raster"]
+
+
+@dataclass(frozen=True)
+class CameraStep(Serializable):
+    """One step of a camera tour: ``type`` changes by ``amount`` over ``seconds``.
+
+    ``amount`` is in the unit of ``type``: zoom levels, or degrees for ``pitch``, ``bearing`` and ``roll``. ``pan``, with a
+    ``pitch`` step only, moves the point the view turns around by that many workspace units, toward the top of the view.
+    """
+
+    type: Literal["zoom", "pitch", "bearing", "roll"]
+    amount: float
+    seconds: float
+    pan: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.type not in ("zoom", "pitch", "bearing", "roll"):
+            raise ValueError(f"CameraStep type must be zoom, pitch, bearing or roll, got {self.type!r}")
+        if self.seconds <= 0:
+            raise ValueError(f"CameraStep seconds must be greater than 0, got {self.seconds!r}")
+        if self.pan is not None and self.type != "pitch":
+            raise ValueError("CameraStep pan goes with a pitch step only")
 
 
 @dataclass(frozen=True)
 class Camera(Serializable):
+    """The map's first view. ``center`` is ``(longitude, latitude)`` in degrees; ``motion`` is a tour of
+    :class:`CameraStep` the view takes, one after another, once the map is drawn."""
+
     pitch: float | None = None
     bearing: float | None = None
     zoom: float | None = None
+    center: tuple[float, float] | None = None
+    motion: list[CameraStep] | None = None
+
+    def __post_init__(self) -> None:
+        if self.pitch is not None and not 0 <= self.pitch < 90:
+            raise ValueError(f"Camera pitch must be from 0 to less than 90 degrees, got {self.pitch!r}")
+        if self.bearing is not None and not 0 <= self.bearing <= 360:
+            raise ValueError(f"Camera bearing must be from 0 to 360 degrees, got {self.bearing!r}")
+        if self.zoom is not None and self.zoom < 0:
+            raise ValueError(f"Camera zoom must not be negative, got {self.zoom!r}")
+        if self.center is not None:
+            if len(self.center) != 2:
+                raise ValueError("Camera center is (longitude, latitude)")
+            lng, lat = self.center
+            if not (-180 <= lng <= 180 and -90 <= lat <= 90):
+                raise ValueError(f"Camera center {tuple(self.center)!r} is not (longitude, latitude) in degrees")
+
+
+@dataclass(frozen=True)
+class TransferFunction(Serializable):
+    """How opaque a raster layer's cells are by value (autk-map's transfer function).
+
+    ``mode``: ``"far-zero"`` (cells farther from ``zero_center`` are more opaque, autk-map's default), ``"near-zero"``
+    or ``"linear"``. ``TransferFunction(opacity_min=1, opacity_max=1)`` draws every cell with a value fully opaque.
+    """
+
+    mode: Literal["near-zero", "far-zero", "linear"] | None = None
+    opacity_min: float | None = dataclass_field(default=None, metadata={"json": "opacityMin"})
+    opacity_max: float | None = dataclass_field(default=None, metadata={"json": "opacityMax"})
+    gamma: float | None = None
+    zero_center: float | None = dataclass_field(default=None, metadata={"json": "zeroCenter"})
+
+    def __post_init__(self) -> None:
+        for name in ("opacity_min", "opacity_max"):
+            opacity = getattr(self, name)
+            if opacity is not None and not 0 <= opacity <= 1:
+                raise ValueError(f"TransferFunction {name} must be from 0 to 1, got {opacity!r}")
+        if self.gamma is not None and self.gamma <= 0:
+            raise ValueError(f"TransferFunction gamma must be greater than 0, got {self.gamma!r}")
+
+
+@dataclass(frozen=True)
+class Terrain(Serializable):
+    """A 3D ground for a map: the heights of a raster's band, such as a :class:`~pyautark.GeoTIFF` elevation model.
+
+    ``band`` names the band of heights (``"band_1"``, ...); the first band by default.
+    """
+
+    source: object
+    band: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"dataRef": ref_name(self.source)}
+        if self.band is not None:
+            if not self.band:
+                raise ValueError("Terrain band must not be empty")
+            out["band"] = self.band
+        return out
+
+
+#: The keys of a map style of the spec's own: one ``#rrggbb`` color each.
+MAP_STYLE_KEYS = ("background", "surface", "parks", "water", "roads", "buildings", "points", "polylines", "polygons")
 
 
 @dataclass(frozen=True)
@@ -23,6 +125,35 @@ class Layer(Serializable):
     style_values: dict[str, Any] | None = dataclass_field(default=None, metadata={"json": "style"})
     #: ``False`` loads the layer without drawing it (UrbanSpec's ``isSkip``); the map's layer list can turn it on.
     visible: bool = True
+    #: How the map draws the table, in place of its own type: polygons as ``"buildings"``, lines as ``"roads"``, ...
+    layer_type: LayerType | None = None
+    #: Let the user pick features of this layer. One layer of a map picks.
+    pick: bool | None = None
+    #: Features drawn as picked from the start, by their positions among the features the layer draws. Turns on ``pick``.
+    picked: list[int] | None = None
+    #: Features the layer hides, by their positions among the features it draws.
+    skipped: list[int] | None = None
+    #: Show this layer's color scale in the map's legend; one layer of a map at most.
+    legend: bool | None = None
+    #: Draw an OpenStreetMap table as one feature per OSM element, with the element's tags as its properties.
+    osm_elements: bool | None = None
+    #: Draw the buildings that have no height, each with a random height of 3 to 7 floors, rather than leave them out.
+    buildings_zero_height: bool | None = None
+    #: Property that holds the width of each line of a roads layer, in the map's units (about meters).
+    width_by: str | None = None
+    #: How opaque a raster layer's cells are by value.
+    transfer_function: TransferFunction | None = None
+
+    def __post_init__(self) -> None:
+        where = f"layer {self.id or ref_name(self.source)}"
+        for name in ("picked", "skipped"):
+            rows = getattr(self, name)
+            if rows is not None and not all(isinstance(row, int) and not isinstance(row, bool) and row >= 0 for row in rows):
+                raise ValueError(f"{where}: {name} are positions, whole numbers from 0")
+        if self.picked and self.pick is False:
+            raise ValueError(f"{where}: picked features need a layer that picks; drop pick=False")
+        if self.width_by is not None and not self.width_by:
+            raise ValueError(f"{where}: width_by must name a property")
 
     def encode(
         self,
@@ -55,6 +186,24 @@ class Layer(Serializable):
             out["title"] = self.id
         if not self.visible:
             out["isSkip"] = True
+        if self.layer_type is not None:
+            out["layerType"] = self.layer_type
+        if self.pick or self.picked:
+            out["isPick"] = True
+        elif self.pick is False:
+            out["isPick"] = False
+        if self.picked:
+            out["pickedComps"] = list(self.picked)
+        if self.skipped:
+            out["skippedComps"] = list(self.skipped)
+        for attr, key in (("legend", "legend"), ("osm_elements", "osmElements"), ("buildings_zero_height", "buildingsZeroHeight")):
+            flag = getattr(self, attr)
+            if flag is not None:
+                out[key] = flag
+        if self.transfer_function is not None:
+            transfer = to_plain(self.transfer_function)
+            if transfer:
+                out["transferFunction"] = transfer
         encoding = to_plain(self.encoding) if self.encoding is not None else {}
         style = to_plain(self.style_values) if self.style_values else {}
 
@@ -81,12 +230,19 @@ class Layer(Serializable):
         if style.get("opacity") is not None:
             out["opacity"] = style["opacity"]
 
-        if style.get("strokeColor"):
-            hexed = hex_color(where, style["strokeColor"])
+        stroke = style.get("stroke", style.get("strokeColor"))
+        if stroke is False:
+            out["stroke"] = False
+        elif stroke:
+            hexed = hex_color(where, stroke)
             if hexed:
                 out["stroke"] = hexed
         if style.get("width") is not None:
+            if self.width_by is not None:
+                raise ValueError(f"{where}: give style(width=...) or width_by, not both")
             out["width"] = style["width"]
+        if self.width_by is not None:
+            out["widthBy"] = self.width_by[len("properties."):] if self.width_by.startswith("properties.") else self.width_by
         for key in ("size", "height"):
             if key in encoding:
                 drop(where, f"the {key} encoding has no UrbanSpec equivalent")
@@ -155,10 +311,38 @@ class Map(Serializable):
     #: Web map tiles under the layers: a preset name or a :class:`Basemap`. The tiles need at least one layer, which
     #: sets the map's origin.
     basemap: str | Basemap | None = None
+    #: ``False`` hides autk-map's floating controls: the menu of its layers and the legend.
+    show_ui: bool | None = None
+    #: Color of the picked and highlighted features, ``#rrggbb``.
+    highlight_color: str | None = None
+    #: Color of the features of a layer colored by value whose value cannot be colored, ``#rrggbb``.
+    invalid_value_color: str | None = None
+    #: A 3D ground from an elevation raster.
+    terrain: Terrain | None = None
 
     def __post_init__(self) -> None:
         if not self.layers:
             raise ValueError("Map requires at least one layer")
+        where = f"map {self.name or ''}".strip()
+        if isinstance(self.style, dict):
+            missing = [key for key in MAP_STYLE_KEYS if key not in self.style]
+            extra = [key for key in self.style if key not in MAP_STYLE_KEYS]
+            if missing or extra:
+                raise ValueError(
+                    f"{where}: a style of your own gives one color for each of {', '.join(MAP_STYLE_KEYS)}"
+                    + (f"; missing {', '.join(missing)}" if missing else "")
+                    + (f"; unknown {', '.join(extra)}" if extra else "")
+                )
+            for key in MAP_STYLE_KEYS:
+                require_hex(f"{where} style.{key}", self.style[key])
+        for attr in ("highlight_color", "invalid_value_color"):
+            color = getattr(self, attr)
+            if color is not None:
+                require_hex(f"{where} {attr}", color)
+        if sum(1 for layer in self.layers if layer.legend) > 1:
+            raise ValueError(f"{where}: one layer of a map at most shows its legend")
+        if sum(1 for layer in self.layers if layer.pick or layer.picked) > 1:
+            raise ValueError(f"{where}: one layer of a map picks; set pick or picked on one layer only")
         if self.basemap is not None:
             # The grammar lists the basemap among the map's layers under its title, and refuses a title a layer has.
             title = self._basemap().title or "Basemap"
@@ -182,14 +366,82 @@ class Map(Serializable):
         if isinstance(self.style, str):
             out["style"] = self.style
         elif self.style:
-            drop(f"map {self.name or ''}".strip(), "a style object has no UrbanSpec equivalent (it takes a string)")
+            out["style"] = {key: self.style[key] for key in MAP_STYLE_KEYS}
         if self.camera is not None:
             camera = to_plain(self.camera)
             if camera:
                 out["camera"] = camera
+        if self.show_ui is not None:
+            out["showUi"] = self.show_ui
+        if self.highlight_color is not None:
+            out["highlightColor"] = self.highlight_color
+        if self.invalid_value_color is not None:
+            out["invalidValueColor"] = self.invalid_value_color
+        if self.terrain is not None:
+            out["terrain"] = self.terrain.to_dict()
         if self.basemap is not None:
             out["basemap"] = self._basemap().to_dict()
         return out
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlotOptions(Serializable):
+    """Options every plot takes, by keyword, after its own.
+
+    ``axis_labels`` titles the axes in the order of the plot's columns (a table's column headers); ``tick_formats``
+    gives d3-format specifiers of the x and y tick labels, such as ``(",d", ".0%")``; ``selected`` lists the rows
+    selected when the plot is drawn, by position; ``mark_color`` and ``highlight_color`` color the plain and the
+    selected marks, one of each for the whole page; ``osm_elements`` plots an OpenStreetMap table as one row per OSM
+    element.
+    """
+
+    axis_labels: list[str] | None = None
+    tick_formats: list[str] | tuple[str, ...] | None = None
+    selected: list[int] | None = None
+    mark_color: str | None = None
+    highlight_color: str | None = None
+    osm_elements: bool | None = None
+
+    def _options(self, out: dict[str, Any]) -> dict[str, Any]:
+        where = f"plot {out.get('id') or out['dataRef']}"
+        if self.axis_labels is not None:
+            labels = list(self.axis_labels)
+            if len(set(labels)) != len(labels):
+                raise ValueError(f"{where}: axis_labels must differ from each other")
+            if len(labels) > len(out["axis"]):
+                raise ValueError(f"{where}: {len(labels)} axis_labels for {len(out['axis'])} axes")
+            out["axisLabels"] = labels
+        if self.tick_formats is not None:
+            formats = list(self.tick_formats)
+            if not 1 <= len(formats) <= 2:
+                raise ValueError(f"{where}: tick_formats is (x,) or (x, y)")
+            out["tickFormats"] = formats
+        if self.selected is not None:
+            if not all(isinstance(row, int) and not isinstance(row, bool) and row >= 0 for row in self.selected):
+                raise ValueError(f"{where}: selected rows are positions, whole numbers from 0")
+            out["selection"] = list(self.selected)
+        if self.mark_color is not None:
+            out["markColor"] = require_hex(f"{where} mark_color", self.mark_color)
+        if self.highlight_color is not None:
+            out["highlightColor"] = require_hex(f"{where} highlight_color", self.highlight_color)
+        if self.osm_elements is not None:
+            out["osmElements"] = self.osm_elements
+        return out
+
+
+def _plot_color(out: dict[str, Any], color: Field | str | None, scale: Scale | None) -> None:
+    """Colors a plot's marks by a column, with an optional :class:`Scale` (a field's own scale counts too)."""
+    if isinstance(color, Field) and color.scale is not None:
+        if scale is not None:
+            raise ValueError(f"plot {out.get('id') or out['dataRef']}: give the scale on the field or as scale=, not both")
+        scale = color.scale
+    if scale is not None and color is None:
+        raise ValueError(f"plot {out.get('id') or out['dataRef']}: scale= colors by a column; give color= too")
+    if color is not None:
+        out["color"] = _axis(color)
+    if scale is not None:
+        plain = to_plain(scale)
+        apply_plot_scale(f"plot {out.get('id') or out['dataRef']}", plain if isinstance(plain, dict) else {}, out)
 
 
 def _plot_id(name: str | None, selection: Selection | None) -> str | None:
@@ -226,7 +478,7 @@ def _plot(
 
 
 @dataclass(frozen=True)
-class Histogram(Serializable):
+class Histogram(PlotOptions):
     source: object
     x: Field | str
     name: str | None = None
@@ -245,11 +497,11 @@ class Histogram(Serializable):
             self.width, self.height,
         )
         out["transform"] = {"preset": "binning-1d", "options": {"bins": self.bins or 30}}
-        return _extras(out, self.title, self.margins, self.workspace)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class Scatterplot(Serializable):
+class Scatterplot(PlotOptions):
     source: object
     x: Field | str
     y: Field | str
@@ -261,19 +513,20 @@ class Scatterplot(Serializable):
     workspace: str | None = None
     title: str | None = None
     margins: dict[str, int] | None = None
+    #: The colors of ``color``: a scheme, a numeric ``domain`` as the scale's ends, categories, or ``percentiles``.
+    scale: Scale | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
             self.source, "scatter", [_axis(self.x), _axis(self.y)], self.name, self.selection,
             _events(self.selection, "click"), self.width, self.height,
         )
-        if self.color is not None:
-            out["color"] = _axis(self.color)
-        return _extras(out, self.title, self.margins, self.workspace)
+        _plot_color(out, self.color, self.scale)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class Table(Serializable):
+class Table(PlotOptions):
     source: object
     columns: list[Field | str]
     name: str | None = None
@@ -282,6 +535,8 @@ class Table(Serializable):
     width: int | None = None
     height: int | None = None
     workspace: str | None = None
+    title: str | None = None
+    margins: dict[str, int] | None = None
 
     def __post_init__(self) -> None:
         if not self.columns:
@@ -298,9 +553,7 @@ class Table(Serializable):
             "preset": "sort",
             "options": {"column": sort.get("column") or columns[0], "direction": sort.get("direction") or "asc"},
         }
-        if self.workspace is not None:
-            out["workspace"] = self.workspace
-        return out
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 def _extras(out: dict[str, Any], title: str | None, margins: dict[str, int] | None, workspace: str | None) -> dict[str, Any]:
@@ -314,8 +567,8 @@ def _extras(out: dict[str, Any], title: str | None, margins: dict[str, int] | No
 
 
 @dataclass(frozen=True)
-class Barchart(Serializable):
-    """One bar per feature: ``x`` names the bar (a category) and ``y`` is its height."""
+class Barchart(PlotOptions):
+    """One bar per feature: ``x`` names the bar (a category) and ``y`` is its height; ``color`` colors the bars."""
 
     source: object
     x: Field | str
@@ -327,18 +580,24 @@ class Barchart(Serializable):
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
+    color: Field | str | None = None
+    scale: Scale | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
             self.source, "bar", [_axis(self.x), _axis(self.y)], self.name, self.selection,
             ["click"], self.width, self.height,
         )
-        return _extras(out, self.title, self.margins, self.workspace)
+        _plot_color(out, self.color, self.scale)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class ParallelCoordinates(Serializable):
-    """One polyline per feature across the ``columns``, one vertical axis each; brush an axis to select."""
+class ParallelCoordinates(PlotOptions):
+    """One polyline per feature across the ``columns``, one vertical axis each; brush an axis to select.
+
+    ``color`` colors the lines by a column.
+    """
 
     source: object
     columns: list[Field | str]
@@ -349,6 +608,8 @@ class ParallelCoordinates(Serializable):
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
+    color: Field | str | None = None
+    scale: Scale | None = None
 
     def __post_init__(self) -> None:
         if len(self.columns) < 2:
@@ -360,11 +621,12 @@ class ParallelCoordinates(Serializable):
             ["brushY"] if self.selection is None or self.selection.type != "point" else ["click"],
             self.width, self.height,
         )
-        return _extras(out, self.title, self.margins, self.workspace)
+        _plot_color(out, self.color, self.scale)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class Heatmatrix(Serializable):
+class Heatmatrix(PlotOptions):
     """A grid of cells over two columns, colored by how many features (or what ``reducer`` of ``value``) fall in each."""
 
     source: object
@@ -394,11 +656,11 @@ class Heatmatrix(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "binning-2d", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins, self.workspace)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class EventSeries(Serializable):
+class EventSeries(PlotOptions):
     """A line chart of the events a feature holds, bucketed in time.
 
     ``events`` is a property that holds a list of events (for example the ``collect`` of a spatial join). ``timestamp`` and
@@ -432,11 +694,11 @@ class EventSeries(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "binning-events", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins, self.workspace)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 @dataclass(frozen=True)
-class Timeseries(Serializable):
+class Timeseries(PlotOptions):
     """A line chart of the series a feature holds, reduced across features at each timestamp.
 
     ``series`` is a property that holds a list of points; ``timestamp`` and ``value`` name fields of each point.
@@ -467,7 +729,7 @@ class Timeseries(Serializable):
             if value is not None
         }
         out["transform"] = {"preset": "reduce-series", **({"options": options} if options else {})}
-        return _extras(out, self.title, self.margins, self.workspace)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
 
 
 def _axis(axis: Field | str) -> str:

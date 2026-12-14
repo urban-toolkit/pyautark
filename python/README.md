@@ -132,19 +132,31 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | a source's `url` / `values` | `geojsonFileUrl` / `geojsonObject` (`csvFileUrl`, `csvObject`, `jsonFileUrl`, ...) |
 | `ak.latlng(lat, lon)`, `ak.wkt(col)` | `geometryColumns` |
 | `OSM(area=..., layers=[...])`, `OSM(bbox=...)` | `queryArea`, `autoLoadLayers` |
+| `OSM(tag_sets=[ak.TagSet(name, type, ["amenity=cafe"])], force_refresh=True)` | `tagSets` (Overpass only; tables `<osm>_<set>_<type>`, `osm.tag_set_source(name)`), `forceRefresh` |
+| `Spec(workspaces=[ak.Workspace("EPSG:4326", 1e-7, name=None)])` | `workspaces[]`: `coordinateFormat`, `precisionGrid`, `name` |
 | a layer's source (name or object) | `dataRef` |
 | `Layer(id=...)` | `title` |
 | `Layer(visible=False)` | `isSkip`: the layer is loaded but not drawn; the map's layer list can show it |
+| `Layer(layer_type, pick, picked=[...], skipped=[...], legend, osm_elements, buildings_zero_height, width_by, transfer_function)` | `layerType`, `isPick`, `pickedComps`, `skippedComps`, `legend`, `osmElements`, `buildingsZeroHeight`, `widthBy`, `transferFunction` (`ak.TransferFunction`) |
 | `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
 | `ak.Scale(type="categorical", domain=[...], colors=[...])` | `colorMapDomain`, `colorMapCategoryColors`: one `#rrggbb` per category, in order |
-| `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke`, `width`, `pointSize` |
+| `ak.Scale(percentiles=(2, 98), catch_all="other", center=0, reverse=True)` | `normalization` (`percentile`, `lowerPercentile`, `upperPercentile`), `catchAllCategory`, `colorMapCenter`, `colorMapReverse` |
+| `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke` (`stroke=False` draws no outline), `width`, `pointSize` |
 | `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
 | `Heatmap(source, output)` | a `heatmap` entry of `data`: `joinDataRef`, `outputTableName` |
+| `Sql(name, query, layer_type)` | a `sql` entry of `data`: `outputTableName`, `query` |
+| `Update(table, strategy, rows=... \| features=..., id_column)`, `Drop(table)` | `update` (`jsonObject` / `geojsonObject`, `idColumn`) and `drop` entries of `data` |
+| `after="compute"` on `SpatialJoin`, `Heatmap`, `Sql`, `Update`, `Drop` | `after: 'compute'` |
 | `Compute.gpgpu(source, variable_mapping, wgsl_body, result_field)` | an entry of `compute`: `dataRef`, `attributes`, `wgslFunction`, `outputColumnName` |
 | `Compute.render(output, ...)` | a `compute` entry with `type: 'render'` |
-| `Map(name=...)`, `Camera` | `map` with `id`, `camera` |
+| `Compute.windows(source, output, floors)`, `Compute.clusters(source, result_field)` | `compute` entries with `type: 'windows'` and `'clusters'` |
+| `write_back=True` on a compute pass | `writeBack` |
+| `Map(name=...)`, `Camera(pitch, bearing, zoom, center=(lng, lat), motion=[ak.CameraStep(...)])` | `map` with `id`, `camera` (`center`, `motion`) |
+| `Map(show_ui, highlight_color, invalid_value_color, terrain=ak.Terrain(source, band), style={...})` | `showUi`, `highlightColor`, `invalidValueColor`, `terrain`, `style` (a name, or the nine colors of a style of your own) |
 | `Map(basemap="esriWorldImagery")`, `Basemap(source, opacity, title)` | `map.basemap`: web map tiles under the layers |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
+| On every plot: `axis_labels`, `tick_formats`, `selected=[...]`, `mark_color`, `highlight_color`, `osm_elements` | `axisLabels` (a table's headers), `tickFormats`, `selection`, `markColor`, `highlightColor`, `osmElements` |
+| `color=..., scale=ak.Scale(...)` on `Scatterplot`, `Barchart`, `ParallelCoordinates` | `color`, `colorMapInterpolator` / `categoricalColorMapInterpolator`, `colorMapRange` / `colorMapDomain`, `normalization` |
 | `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
 
 Rules worth knowing:
@@ -153,7 +165,11 @@ Rules worth knowing:
 - **Workspaces keep areas apart.** `workspace="name"` on a source, a join, a heatmap, a compute pass, a map or a plot puts it in a named workspace, with its own extent; the entries without one share the default workspace. Two areas that must not clip each other go in two workspaces, and each workspace may hold a table of the same name (see `examples/python/osm_layers_workspaces.py`).
 - **A table is drawn from its geometry** (points, lines or polygons); a layer does not say. A collection that mixes types goes in as one source per type.
 - **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id` (else its table), by the `Layer` itself, or by a `(map, layer)` pair, where the map is a `Map` or its name. A layer id that two maps draw (two workspaces may each have a `roads`) is refused with the names of both maps; name the map then. An unnamed map gets `map1`, `map2`, ... when a link needs it.
-- **Joins and heatmaps run before compute passes.** A `SpatialJoin` or `Heatmap` that reads a table a compute pass wrote is refused.
+- **Sources run before compute passes, unless `after="compute"`.** A source that reads a table a compute pass made is refused without it. With it, the source reads what autk-db holds, so the pass that last writes each table it reads needs `write_back=True`, or it is refused.
+- **A spec may have no views**: one that only loads and transforms tables.
+- **`picked` on a layer and `selected` on a plot linked to it are refused together**: both say what the two show first.
+- **Plots share one mark color and one highlight color per page**: plots that set different ones are refused.
+- **In an `EPSG:4326` workspace, give the map a `Camera(zoom=...)`**: autk-map fits its first view in meters and leaves a map in degrees empty; zoom 26 shows a city.
 - **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
 - **Links highlight.** Other actions are refused.
 - **Give plots in a grid a `width` and `height`** (pixels) so they fit their cells.

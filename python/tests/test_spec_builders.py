@@ -163,8 +163,8 @@ class TransformTests(unittest.TestCase):
         grid = ak.HeatmapGrid(rows=2, columns=2)
         with self.assertRaisesRegex(ValueError, "does not support collect"):
             ak.Heatmap("p", output="h", near=ak.Near(1), grid=grid, group_by=[ak.collect("name")])
-        with self.assertRaisesRegex(ValueError, "does not support normalize"):
-            ak.Heatmap("p", output="h", near=ak.Near(1), grid=grid, group_by=[ak.count(normalize=True)])
+        normalized = ak.Heatmap("p", output="h", near=ak.Near(1), grid=grid, group_by=[ak.count(normalize=True)])
+        self.assertEqual(normalized.to_dict()["groupBy"], [{"column": "*", "aggregateFn": "count", "normalize": True}])
 
     def test_gpgpu_in_place_and_into_a_new_table(self) -> None:
         in_place = ak.Compute.gpgpu(
@@ -426,7 +426,7 @@ class SpecTests(unittest.TestCase):
             ],
             views=[ak.Map([ak.Layer("b")])],
         )
-        with self.assertRaisesRegex(ValueError, "before compute passes"):
+        with self.assertRaisesRegex(ValueError, "runs before the passes; give it after='compute'"):
             spec.to_dict()
 
     def test_links_resolve_to_plot_and_map_ids(self) -> None:

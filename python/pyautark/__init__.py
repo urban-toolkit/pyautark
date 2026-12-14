@@ -1,7 +1,7 @@
 """Python builders for Autark declarative specifications."""
 
 from ._cli import cli
-from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, latlng, wkt
+from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, TagSet, Workspace, latlng, wkt
 from .display import open_window, to_embedded_html
 from .encodings import Encoding, Field, Scale, Value, field, value
 from .widget import create_widget
@@ -11,10 +11,13 @@ from .spec import AutarkSpec, Metadata, Spec
 from .transforms import (
     Aggregation,
     Compute,
+    Drop,
     Heatmap,
     HeatmapGrid,
     Near,
     SpatialJoin,
+    Sql,
+    Update,
     avg,
     collect,
     count,
@@ -30,6 +33,7 @@ from .views import (
     Barchart,
     Basemap,
     Camera,
+    CameraStep,
     EventSeries,
     Heatmatrix,
     Histogram,
@@ -39,7 +43,9 @@ from .views import (
     ParallelCoordinates,
     Scatterplot,
     Table,
+    Terrain,
     Timeseries,
+    TransferFunction,
 )
 
 __all__ = [
@@ -53,6 +59,14 @@ __all__ = [
     "AutarkSpec",
     "CSV",
     "Camera",
+    "CameraStep",
+    "Drop",
+    "Sql",
+    "TagSet",
+    "Terrain",
+    "TransferFunction",
+    "Update",
+    "Workspace",
     "Compute",
     "Encoding",
     "Field",
