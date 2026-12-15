@@ -198,6 +198,8 @@ async function run(name, mode) {
                   <div id="params"></div><div id="plotBody" style="width:800px"></div><button id="hide-selected"></button>
                   <button id="restore-all"></button><button id="replay"></button><span id="map-status"></span><span id="map-title"></span>
                 `);
+                // The Python box plot uses the full responsive widget width.
+                if (id === 'P08') document.querySelector('#plotBody').style.width = '1000px';
                 const taxiHosts = id === 'P11' ? ['taxi-timeline', 'taxi-distribution']
                     : id === 'P12' ? ['taxi-weekday', 'taxi-weekend', 'taxi-hourly'] : null;
                 if (taxiHosts) {
@@ -265,6 +267,7 @@ async function run(name, mode) {
             }
         }, { id, mode, spec: cases[name], fine: name.endsWith('120'), variant: name.slice(4), vectorCases });
         const data = await measure(page, id, mode);
+        if (id === 'P02' || id === 'P08') data.images = await linkedImages(page);
         if (process.env.PARITY_SCREENSHOTS) {
             mkdirSync(process.env.PARITY_SCREENSHOTS, { recursive: true });
             await page.screenshot({ path: resolve(process.env.PARITY_SCREENSHOTS, name + '-' + mode + '.png') });
@@ -272,6 +275,37 @@ async function run(name, mode) {
         assert.deepEqual(errors, []);
         return data;
     } finally { clearTimeout(timeout); await page.close(); }
+}
+
+// Compare the actual map and chart after the brush or click. Ignore surrounding page layout.
+async function linkedImages(page) {
+    await page.mouse.move(990, 360);
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.map.requestRender();
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const result = {};
+    for (const [part, selector] of [['map', 'canvas'], ['plot', 'svg:has(.autkMark)']]) {
+        const png = await page.locator(selector).first().screenshot({ timeout: 5000 });
+        result[part] = await page.evaluate(async ({ encoded, part }) => {
+            const image = new Image();
+            image.src = 'data:image/png;base64,' + encoded;
+            await image.decode();
+            // Keep the map interior free of controls and credits. Include chart labels and axes.
+            const pad = part === 'map' ? 60 : 0;
+            const w = image.width - 2 * pad, h = image.height - 2 * pad;
+            const ctx = new OffscreenCanvas(w, h).getContext('2d');
+            ctx.drawImage(image, -pad, -pad);
+            // Transfer packed bytes instead of serializing a million integers through Playwright.
+            const rgba = ctx.getImageData(0, 0, w, h).data;
+            let bytes = '';
+            for (let i = 0; i < rgba.length; i += 4) bytes += String.fromCharCode(rgba[i], rgba[i + 1], rgba[i + 2]);
+            return { w, h, rgb: btoa(bytes) };
+        }, { encoded: png.toString('base64'), part });
+        result[part].rgb = Buffer.from(result[part].rgb, 'base64');
+    }
+    return result;
 }
 
 async function waitForRoute(page, route) {
@@ -1145,6 +1179,20 @@ function compare(name, { js, grammar, python, raw, html }) {
             delete view.sample;
             delete view.distance;
         }
+    }
+    if (id === 'P02' || id === 'P08') {
+        for (const part of ['map', 'plot']) {
+            const { w, h, rgb } = js.images[part];
+            assert(new Set(rgb).size > 10, part + ' is blank');
+            for (const [mode, output] of Object.entries({ grammar, python })) {
+                const actual = output.images[part];
+                assert.deepEqual([actual.w, actual.h], [w, h], mode + ' ' + part + ' dimensions');
+                const error = rgb.reduce((sum, v, i) => sum + Math.abs(v - actual.rgb[i]), 0) / rgb.length;
+                console.log(id, mode, part, w, h, 'mean RGB error', error);
+                assert(error < 2, mode + ' ' + part + ' differs from Gallery');
+            }
+        }
+        for (const output of [js, grammar, python]) delete output.images;
     }
     if (id === 'P11' || id === 'P12') {
         // Route changes and recalculation need notebook callbacks. Grammar covers the initial views.

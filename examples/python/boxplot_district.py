@@ -20,7 +20,7 @@ neighborhoods = ak.GeoJSON(
 click = ak.point("districts")
 boxes = ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=click, hover=True,
                    title="Area by district", axis_labels=["District", "Area"], width="auto", height=380)
-spec = ak.Spec(data=[neighborhoods], views=[ak.Map([ak.Layer(neighborhoods)]), boxes],
+spec = ak.Spec(data=[neighborhoods], views=[ak.Map([ak.Layer(neighborhoods)], camera=ak.Camera(fit_bounds=True)), boxes],
                links=[ak.Link(click, neighborhoods.name)])
 
 if __name__ == "__main__":

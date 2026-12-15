@@ -61,6 +61,12 @@ export async function renderUrbanSpec(
     // A responsive plot needs a share of the row before the grammar measures its container.
     const flexible = kind === 'horizontal' && plots[index].width === 'auto';
     frame.style.cssText = flexible ? 'flex:1 1 0;min-width:0' : 'flex:0 0 auto;min-width:0';
+    // The map fits its camera before the charts draw. Reserve autk-plot's configured
+    // height (500px by default) so a vertical stack doesn't squash the canvas later.
+    const height = (plots[index].height ?? 500) + 'px';
+    if (kind === 'vertical' && maps.length) frame.style.minHeight = height;
+    // HTML tables fill their host. Give them a definite height so long tables scroll inside the widget.
+    if (plots[index].mark === 'table') frame.style.height = height;
     root.appendChild(frame);
   }
 

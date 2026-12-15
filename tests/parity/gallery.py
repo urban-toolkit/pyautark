@@ -83,7 +83,7 @@ for case, city, bbox in [
 areas = ak.GeoJSON("neighborhoods", url="/data/mnt_neighs_proj.geojson", coordinate_format="EPSG:3395")
 brush = ak.interval("brush")
 specs["P02"] = ak.Spec(data=[areas], views=[
-    ak.Map([ak.Layer(areas, id="neighborhoods")]),
+    ak.Map([ak.Layer(areas, id="neighborhoods")], camera=ak.Camera(fit_bounds=True)),
     ak.Scatterplot(areas, x="shape_area", y="shape_leng", selection=brush, hover=True, width=760, title="Scatterplot"),
 ], links=[ak.Link(brush, target="neighborhoods")])
 for key, example in [("P01", "barchart_click"), ("P05", "table_click"), ("P06", "parallel_coordinates")]:

@@ -53057,7 +53057,9 @@ async function Pie(i, e, t) {
     const m = document.createElement("div");
     m.id = I;
     const y = s === "horizontal" && c[p].width === "auto";
-    m.style.cssText = y ? "flex:1 1 0;min-width:0" : "flex:0 0 auto;min-width:0", a.appendChild(m);
+    m.style.cssText = y ? "flex:1 1 0;min-width:0" : "flex:0 0 auto;min-width:0";
+    const C = (c[p].height ?? 500) + "px";
+    s === "vertical" && o.length && (m.style.minHeight = C), c[p].mark === "table" && (m.style.height = C), a.appendChild(m);
   }
   const u = new Uie({
     controls: l,
