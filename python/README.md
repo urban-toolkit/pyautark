@@ -135,6 +135,14 @@ geopandas with pyarrow, and a frame with a CRS. `ak.GeoParquet("frames", url="fr
 A GeoParquet source needs a widget built on autk-grammar and autk-db with GeoParquet loading, and its tooltip one with
 `rowValues`.
 
+`Layer.wedges(heading, spread=None)` draws each point of a points layer as a wedge, its disc cut to the sector centred
+on its heading (a column, degrees clockwise from north) and as wide as `spread`: a number of degrees for every point, or
+a column for each its own, such as a camera's field of view; 60 degrees when omitted. Picking hits the wedge alone:
+
+```python
+ak.Layer(frames).encode(color="camera_slot").wedges("heading_deg", spread=90).style(size=8)
+```
+
 A notebook kernel keeps the widget bundle it loaded. After rebuilding the bundle, restart the kernel and reload the page.
 
 ## Names and rules

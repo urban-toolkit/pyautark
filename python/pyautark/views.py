@@ -208,6 +208,8 @@ class Layer(Serializable):
     #: Raster band names in red, green and blue order. A palette decodes the original pixel colors.
     rgb_bands: tuple[str, str, str] | None = None
     rgb_palette: dict[str, str] | None = None
+    #: The heading and spread of the wedges of a points layer, as :meth:`wedges` sets them.
+    wedge: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         where = f"layer {self.id or ref_name(self.source)}"
@@ -237,6 +239,30 @@ class Layer(Serializable):
                 height=_encoding_channel(height),
             ),
         )
+
+    def wedges(self, heading: Field | str, spread: Field | str | int | float | None = None) -> "Layer":
+        """Draw each point as a wedge: its disc cut to the sector centred on its heading, as wide as its spread.
+
+        Such as the direction and field of view of the camera that took a photo. Picking hits the wedge alone, and the
+        wedge is as large as the layer's ``size``. Points layers only.
+
+        @param heading: Column of each point's heading, in degrees clockwise from north.
+        @param spread: The full angle of the wedges in degrees: a number for every point, or a column for each its
+            own, such as a camera's horizontal field of view; 60 degrees when omitted.
+        @returns The layer with its wedges.
+        @example
+        ak.Layer(frames).wedges("heading_deg", spread=90).style(size=6)
+        """
+        wedge: dict[str, Any] = {"headingBy": _axis(heading)}
+        if isinstance(spread, bool):
+            raise TypeError("spread must be an angle in degrees or a column, not a bool")
+        if isinstance(spread, (int, float)):
+            if not 0 < spread <= 360:
+                raise ValueError(f"spread must be an angle above 0 and up to 360 degrees, not {spread}")
+            wedge["spread"] = spread
+        elif spread is not None:
+            wedge["spreadBy"] = _axis(spread)
+        return replace(self, wedge=wedge)
 
     def style(self, **values: Any) -> "Layer":
         merged = dict(self.style_values or {})
@@ -344,6 +370,8 @@ class Layer(Serializable):
             out["pointSizeUnits"] = self.point_size_units
         if style.get("strokeWidth") is not None:
             drop(where, "style.strokeWidth has no UrbanSpec equivalent (autk-map draws no border width)")
+        if self.wedge:
+            out.update(self.wedge)
         return out
 
 
