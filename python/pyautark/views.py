@@ -205,6 +205,9 @@ class Layer(Serializable):
     width_scale: float | None = dataclass_field(default=None, kw_only=True)
     #: How opaque a raster layer's cells are by value.
     transfer_function: TransferFunction | None = None
+    #: Raster band names in red, green and blue order. A palette decodes the original pixel colors.
+    rgb_bands: tuple[str, str, str] | None = None
+    rgb_palette: dict[str, str] | None = None
 
     def __post_init__(self) -> None:
         where = f"layer {self.id or ref_name(self.source)}"
@@ -270,6 +273,25 @@ class Layer(Serializable):
         style = to_plain(self.style_values) if self.style_values else {}
 
         color = encoding.get("color")
+        if self.rgb_palette is not None and self.rgb_bands is None:
+            raise ValueError(f"{where}: rgb_palette requires rgb_bands")
+        if self.rgb_bands is not None:
+            bands = self.rgb_bands
+            if (not isinstance(bands, (list, tuple)) or len(bands) != 3 or
+                    not all(isinstance(b, str) and b.strip() for b in bands) or len(set(bands)) != 3):
+                raise ValueError(f"{where}: rgb_bands requires three distinct band names")
+            if self.layer_type not in (None, "raster") or color or style.get("color") or self.transfer_function:
+                raise ValueError(f"{where}: rgb_bands requires a raster without scalar color or transfer function")
+            out["rgbBands"] = list(bands)
+            if self.rgb_palette is not None:
+                palette = self.rgb_palette
+                if not isinstance(palette, dict) or not palette or not all(isinstance(k, str) and k.strip() for k in palette):
+                    raise ValueError(f"{where}: rgb_palette needs a nonempty class name for every color")
+                colors = [require_hex(where, v) for v in palette.values()]
+                if len({v.lower() for v in colors}) != len(colors):
+                    raise ValueError(f"{where}: rgb_palette colors must be unique")
+                out["colorMapDomain"] = list(palette)
+                out["colorMapCategoryColors"] = colors
         if color and "field" in color:
             path = color["field"]
             out["getFnv"] = path[len("properties."):] if path.startswith("properties.") else path

@@ -194,7 +194,7 @@ class OSM(Serializable):
     source: Literal["overpass", "pbf"] | None = None
     pbf_file_url: str | None = None
     workspace: str | None = None
-    #: Features chosen by their tags, one table per set (Overpass only: a PBF extract cannot take them).
+    #: Features chosen by their tags, one table per set from Overpass or the local PBF.
     tag_sets: list[TagSet] | None = None
     #: Ask Overpass again instead of reading the answer the browser cached (for 24 hours).
     force_refresh: bool | None = None
@@ -203,8 +203,6 @@ class OSM(Serializable):
         if not self.layers and not self.tag_sets:
             raise ValueError("OSM requires at least one layer or tag set")
         if self.tag_sets:
-            if self.pbf_file_url or self.source == "pbf":
-                raise ValueError("OSM tag_sets are read from Overpass only; a PBF extract cannot take them")
             if len(self.tag_sets) > 8:
                 raise ValueError("OSM takes at most 8 tag sets")
             names = [tag_set.name for tag_set in self.tag_sets]

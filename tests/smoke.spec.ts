@@ -22,6 +22,69 @@ declare global {
 
 let problems: string[] = [];
 
+test('lisbon_raster preserves RGB channels without a category palette', async ({ page }) => {
+    const example = spec(join(ROOT, 'tests', '.specs'), 'lisbon_raster.json');
+    const layer = example.map.layerRefs[0];
+    delete layer.colorMapDomain;
+    delete layer.colorMapCategoryColors;
+    await render(page, example);
+    const stats = await page.evaluate(async () => {
+        type Raster = { features: { properties: Record<string, ArrayLike<number>> }[] };
+        type Layer = { rasterMode: string; rasterData: Float32Array };
+        type Host = { __autarkGrammar: {
+            grammarEngine: { context: { getRaster(name: string): Promise<Raster> } };
+            maps: { layerManager: { searchByLayerId(name: string): Layer } }[];
+        } };
+        const grammar = (document.querySelector('#w0 > div') as unknown as Host).__autarkGrammar;
+        const { rasterMode, rasterData } = grammar.maps[0].layerManager.searchByLayerId('land_cover');
+        const source = await grammar.grammarEngine.context.getRaster('land_cover');
+        const { band_1: r, band_2: g, band_3: b } = source.features[0].properties;
+        let opaque = 0;
+        let different = 0;
+        for (let i = 0; i < r.length; i++) {
+            if (!rasterData[i * 4 + 3]) continue;
+            opaque++;
+            if (rasterData[i * 4] !== r[i] || rasterData[i * 4 + 1] !== g[i] || rasterData[i * 4 + 2] !== b[i]) different++;
+        }
+        return { rasterMode, opaque, different };
+    });
+    expect(stats.rasterMode).toBe('rgb');
+    expect(stats.opaque).toBeGreaterThan(0);
+    expect(stats.different).toBe(0);
+});
+
+test('heatmap smoothing and normalization operate on the raster values', async ({ page }) => {
+    const example = spec(join(ROOT, 'tests', '.specs'), 'heatmap_geojson.json');
+    const raw = example.data.find((entry: { type: string }) => entry.type === 'heatmap');
+    example.data.push({
+        ...raw, outputTableName: 'normalized', groupBy: [{ ...raw.groupBy[0], normalize: true }],
+    }, { ...raw, outputTableName: 'smoothed', smoothingSigma: 1.5 },
+    { ...raw, outputTableName: 'zero', smoothingSigma: 0 });
+    const result = await page.evaluate((input) => window.runWidget(input, 0), example);
+    expect(result.error).toBeNull();
+    const [counts, normalized, smoothed, zero] = await page.evaluate(async () => {
+        // Read the raster before the map applies its own color scale.
+        type Raster = { features: { properties: { band_1: ArrayLike<number> } }[] };
+        type Db = { getRaster(name: string): Promise<Raster> };
+        type Host = { __autarkGrammar: { grammarEngine: { context: Db } } };
+        const host = document.querySelector('#w0 > div') as unknown as Host;
+        const db = host.__autarkGrammar.grammarEngine.context;
+        const values = async (name: string) => Array.from((await db.getRaster(name)).features[0].properties.band_1);
+        return [await values('heatmap'), await values('normalized'), await values('smoothed'), await values('zero')];
+    });
+    expect(counts).toHaveLength(raw.grid.rows * raw.grid.columns);
+    expect(zero).toEqual(counts);
+    expect(smoothed).toHaveLength(counts.length);
+    expect(Math.max(...smoothed)).toBeLessThan(Math.max(...counts));
+    expect(smoothed.some(value => !Number.isInteger(value))).toBe(true);
+    expect(normalized).toHaveLength(counts.length);
+    const min = Math.min(...counts);
+    const range = Math.max(...counts) - min;
+    expect(range).toBeGreaterThan(1);
+    const errors = counts.map((value, i) => Math.abs((value - min) / range - normalized[i]));
+    expect(Math.max(...errors)).toBeLessThan(1e-6);
+});
+
 test.beforeEach(async ({ page }) => {
     problems = [];
     page.on('pageerror', (error) => problems.push(error.message));

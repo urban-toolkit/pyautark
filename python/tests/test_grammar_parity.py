@@ -135,6 +135,19 @@ class SourceTests(Validated):
         with self.assertRaisesRegex(ValueError, "give it after='compute'"):
             spec(True, None).to_dict()
 
+    def test_heatmap_smoothing(self) -> None:
+        def heat(**kwargs):
+            return ak.Heatmap("pts", output="h", near=ak.Near(10), grid=ak.HeatmapGrid(4, 4), **kwargs)
+
+        self.assertNotIn("smoothingSigma", heat().to_dict())
+        for sigma in (0, 1.5, 32):
+            with self.subTest(sigma=sigma):
+                spec = ak.Spec(data=[points()], transforms=[heat(smoothing_sigma=sigma)])
+                self.assertEqual(self.build(spec)["data"][-1]["smoothingSigma"], sigma)
+        for sigma in (-0.01, 32.01, True, False, "1", float("nan"), float("inf")):
+            with self.subTest(sigma=sigma), self.assertRaisesRegex(ValueError, "smoothing_sigma"):
+                heat(smoothing_sigma=sigma)
+
     def test_heatmap_after_compute_and_normalize(self) -> None:
         heatmap = ak.Heatmap("pts", output="h", near=ak.Near(10), grid=ak.HeatmapGrid(4, 4),
                              group_by=[ak.count(normalize=True)], after="compute")
@@ -174,10 +187,17 @@ class SourceTests(Validated):
         self.assertNotIn("autoLoadLayers", ak.OSM("o", layers=[], bbox=(0, 0, 1, 1),
                                                    tag_sets=[ak.TagSet("t", "points", ["amenity"])]).to_dict())
 
+    def test_pbf_tag_sets(self) -> None:
+        for layers in ([], ["roads"]):
+            osm = ak.OSM("o", layers=layers, bbox=(0, 0, 1, 1), source="pbf", pbf_file_url="x.pbf",
+                         tag_sets=[ak.TagSet("cafes", "points", ["amenity=cafe"])])
+            source = self.build(ak.Spec(data=[osm]))["data"][0]
+            self.assertEqual(source["pbfFileUrl"], "x.pbf")
+            self.assertEqual(source["tagSets"][0]["tags"], [{"key": "amenity", "value": "cafe"}])
+            self.assertEqual(osm.tag_set_source("cafes"), "o_cafes_points")
+
     def test_osm_tag_set_refusals(self) -> None:
         tag_set = ak.TagSet("cafes", "points", ["amenity=cafe"])
-        with self.assertRaisesRegex(ValueError, "Overpass only"):
-            ak.OSM("o", layers=["roads"], bbox=(0, 0, 1, 1), pbf_file_url="x.pbf", tag_sets=[tag_set])
         with self.assertRaisesRegex(ValueError, "share a name"):
             ak.OSM("o", layers=[], bbox=(0, 0, 1, 1), tag_sets=[tag_set, tag_set])
         with self.assertRaisesRegex(ValueError, "lowercase letter"):
@@ -208,6 +228,23 @@ class MapTests(Validated):
         with self.assertRaisesRegex(ValueError, "center and zoom"):
             ak.Map(basemap="osmLight", camera=ak.Camera(center=(-43.1, -22.9)))
 
+
+    def test_rgb_raster(self) -> None:
+        source = ak.GeoTIFF("rgb", "land.tif", resample_method="nearest")
+        bands = ("band_1", "band_2", "band_3")
+        for palette in (None, {"Water": "#0000ff", "Grass": "#00aa00"}):
+            layer = ak.Layer(source, rgb_bands=bands, rgb_palette=palette)
+            ref = self.build(ak.Spec(data=[source], views=[ak.Map([layer])]))["map"]["layerRefs"][0]
+            self.assertEqual(ref["rgbBands"], list(bands))
+            if palette:
+                self.assertEqual(ref["colorMapDomain"], list(palette))
+                self.assertEqual(ref["colorMapCategoryColors"], list(palette.values()))
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            ak.Layer(source, rgb_bands=("x", "y", "x")).to_dict()
+        with self.assertRaisesRegex(ValueError, "unique"):
+            ak.Layer(source, rgb_bands=bands, rgb_palette={"a": "#aaaaaa", "b": "#AAAAAA"}).to_dict()
+        with self.assertRaisesRegex(ValueError, "scalar"):
+            ak.Layer(source, rgb_bands=bands).encode(color="band_1").to_dict()
 
     def test_camera_fit_bounds(self) -> None:
         camera = ak.Camera(fit_bounds=True, pitch=15)

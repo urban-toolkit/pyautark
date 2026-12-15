@@ -10,10 +10,13 @@ version is below 1.0, a minor release may change the API.
 - Fit flat maps to their layers, choose planar point radii and scale road widths with the local grammar build.
 - Maps can start with only a basemap and a camera center and zoom. Add `ak.TerrainTiles()`
   for streaming AWS Terrarium elevation. Both features require the local grammar build.
+- Filter local OSM extracts with `tag_sets`. Draw GeoTIFFs with `Layer(rgb_bands=...)` and decode
+  categorical images with `rgb_palette`. Both features require the local grammar build.
 - `Map(params=[...])` accepts `MapParam` controls for style presets, layer opacity and borders in the widget
   and standalone HTML. Requires the local grammar build.
 - `Camera(route=ak.CameraRoute(...))` follows a street path, turns and rises to an overview. The widget offers Replay.
   This requires the local grammar build.
+- `Heatmap(smoothing_sigma=...)` smooths every band in grid-cell units. Requires the local grammar build.
 - Map controls can be configured independently with `show_ui={"legend": False, "menu": True}`.
 
 What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
@@ -22,7 +25,7 @@ What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's secti
 - A spec without views, to load and transform tables only.
 - `ak.Sql`, `ak.Update` and `ak.Drop` sources; `after="compute"` on them and on `SpatialJoin` and `Heatmap`;
   `write_back=True` on compute passes; `Compute.windows` and `Compute.clusters`.
-- `OSM(tag_sets=[ak.TagSet(...)], force_refresh=...)` (Overpass only).
+- `OSM(tag_sets=[ak.TagSet(...)], force_refresh=...)` works with Overpass. Local PBF tag sets require the local grammar build.
 - `Map(show_ui, highlight_color, invalid_value_color, terrain=ak.Terrain(...))` and `Map(style={...})` with a style's
   nine colors; `Camera(center=..., motion=[ak.CameraStep(...)])`.
 - `Layer(layer_type, pick, picked, skipped, legend, osm_elements, buildings_zero_height, width_by,

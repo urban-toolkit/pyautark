@@ -132,7 +132,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | a source's `url` / `values` | `geojsonFileUrl` / `geojsonObject` (`csvFileUrl`, `csvObject`, `jsonFileUrl`, ...) |
 | `ak.latlng(lat, lon)`, `ak.wkt(col)` | `geometryColumns` |
 | `OSM(area=..., layers=[...])`, `OSM(bbox=...)` | `queryArea`, `autoLoadLayers` |
-| `OSM(tag_sets=[ak.TagSet(name, type, ["amenity=cafe"])], force_refresh=True)` | `tagSets` (Overpass only; tables `<osm>_<set>_<type>`, `osm.tag_set_source(name)`), `forceRefresh` |
+| `OSM(tag_sets=[ak.TagSet(name, type, ["amenity=cafe"])], force_refresh=True)` | `tagSets` (Overpass or local PBF with the local grammar build, tables `<osm>_<set>_<type>`, `osm.tag_set_source(name)`), `forceRefresh` |
 | `Spec(workspaces=[ak.Workspace("EPSG:4326", 1e-7, name=None)])` | `workspaces[]`: `coordinateFormat`, `precisionGrid`, `name` |
 | a layer's source (name or object) | `dataRef` |
 | `Layer(id=...)` | `title` |
@@ -143,6 +143,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `ak.Scale(percentiles=(2, 98), catch_all="other", center=0, reverse=True)` | `normalization` (`percentile`, `lowerPercentile`, `upperPercentile`), `catchAllCategory`, `colorMapCenter`, `colorMapReverse` |
 | `.style(color, opacity, strokeColor, width, size)` | `color`, `opacity`, `stroke` (`stroke=False` draws no outline), `width`, `pointSize` |
 | `SpatialJoin(root, join)` | a `join` entry of `data`: `dataRef`, `joinDataRef` |
+| `Heatmap(..., smoothing_sigma=1.5)` | `smoothingSigma` applies Gaussian smoothing to each raster band after aggregation and normalization. Use 0–32 grid cells. Omit or use 0 to disable. |
 | `Heatmap(source, output)` | a `heatmap` entry of `data`: `joinDataRef`, `outputTableName` |
 | `Sql(name, query, layer_type)` | a `sql` entry of `data`: `outputTableName`, `query` |
 | `Update(table, strategy, rows=... \| features=..., id_column)`, `Drop(table)` | `update` (`jsonObject` / `geojsonObject`, `idColumn`) and `drop` entries of `data` |
@@ -189,6 +190,17 @@ Rules worth knowing:
 With the local grammar build, `ak.Layer(stops, point_size_units="planar").style(size=450)`
 passes a radius of 450 workspace units directly to autk-map. By default `size` is a radius
 in meters on the ground. Mercator maps convert that radius at the latitude of the layer's center.
+
+## Local PBF filters and RGB rasters
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), combine
+`pbf_file_url` with `tag_sets=[ak.TagSet("cafes", "points", ["amenity=cafe"])]`.
+Use `osm.tag_set_source("cafes")` to name the layer. See [Monaco](../examples/python/monaco_pbf.py).
+
+Use `ak.Layer(image, rgb_bands=("band_1", "band_2", "band_3"))` for a true-color image.
+To decode classes, set `resample_method="nearest"` on the GeoTIFF and add a dictionary of class
+names to distinct source colors such as `rgb_palette={"Water": "#0000ff", "Park": "#00aa00"}`.
+[Lisbon](../examples/python/lisbon_raster.py) demonstrates both modes and a scalar population grid.
 
 ## Live map controls
 

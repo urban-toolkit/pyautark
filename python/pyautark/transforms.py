@@ -157,8 +157,16 @@ class Heatmap(Serializable):
     workspace: str | None = None
     #: ``"compute"`` builds the heatmap after the compute passes, on the tables they kept with ``write_back``.
     after: Phase | None = None
+    #: Gaussian standard deviation in grid cells, applied after aggregation and normalization.
+    #: Omit or pass zero to leave the bands unsmoothed.
+    smoothing_sigma: float | None = None
 
     def __post_init__(self) -> None:
+        sigma = self.smoothing_sigma
+        if sigma is not None and (
+            isinstance(sigma, bool) or not isinstance(sigma, (int, float)) or not 0 <= sigma <= 32
+        ):
+            raise ValueError("Heatmap smoothing_sigma must be a finite number between 0 and 32 grid cells")
         # ``normalize=True`` rescales a band from 0 to 1 across the cells; autk-db names it ``<label>_norm``.
         for item in self.group_by or []:
             if item.op == "collect":
@@ -182,6 +190,8 @@ class Heatmap(Serializable):
             out["groupBy"] = [item.to_dict() for item in self.group_by]
         if self.workspace is not None:
             out["workspace"] = self.workspace
+        if self.smoothing_sigma is not None:
+            out["smoothingSigma"] = self.smoothing_sigma
         _phase("Heatmap", self.after, out)
         return out
 
