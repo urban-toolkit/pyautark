@@ -566,10 +566,11 @@ class Map(Serializable):
             buildings = by_id[analysis.buildings]
             if not buildings.pick and not buildings.picked:
                 raise ValueError(f"{where}: building_analysis requires pick=True on the buildings layer")
-        regions = {region.name for region in self.regions or []}
-        names = [item.name for item in [*(self.regions or []), *(self.flows or [])]]
-        if len(names) != len(set(names)) or any(not name.strip() for name in names):
+        region_names = [region.name for region in self.regions or []]
+        selection_names = region_names + [flow.name for flow in self.flows or []]
+        if len(selection_names) != len(set(selection_names)) or any(not name.strip() for name in selection_names):
             raise ValueError(f"{where}: regions and flows need unique nonempty names")
+        regions = set(region_names)
         for flow in self.flows or []:
             if flow.origin not in regions or flow.destination not in regions:
                 raise ValueError(f"{where}: flow {flow.name!r} names an unknown region")
