@@ -21,7 +21,9 @@
  *
  * The `feature_tooltip` trait shows a tooltip beside the pointer for the features of a table: `{ [table]: { [field]: label } }`
  * lists the properties to show, in order, under the labels given. The values come from the inline GeoJSON of that table
- * in the `spec` (feature `i` of the table is the `i`th feature drawn), and are shown as text.
+ * in the `spec` (feature `i` of the table is the `i`th feature drawn), else from the table itself, which the grammar
+ * reads once for every feature the layer draws (`rowValues`), so a GeoParquet table has a tooltip too. They are shown
+ * as text.
  */
 
 import { renderUrbanSpec } from './grammar-widget.js';
@@ -51,6 +53,7 @@ type GrammarHost = HTMLElement & {
     highlightOnMap?(table: string, ids: number[], index: number): void;
     maps?: readonly RuntimeMap[];
     setHidden?(table: string, ids: number[]): void;
+    rowValues?(table: string, columns: readonly string[]): Promise<Array<Record<string, unknown> | undefined>>;
   };
 };
 
@@ -133,16 +136,34 @@ function inlineFeatures(spec: UrbanSpec, table: string): { properties?: Record<s
   return source?.geojsonObject?.features as { properties?: Record<string, unknown> | null }[] | undefined;
 }
 
-/** Builds the tooltip content of feature `id`: one `label: value` row per listed property it has, as text. */
-function tooltipProvider(spec: UrbanSpec, table: string, fields: Record<string, string>) {
+/** The values of each feature a table's layer draws, by position, or undefined when none can be read. */
+type TooltipRows = ArrayLike<Record<string, unknown> | null | undefined>;
+
+/**
+ * The values a tooltip of `table` shows: the properties of its inline GeoJSON in the `spec`, else the `fields` of the
+ * table, which the grammar reads for every feature its layer draws.
+ */
+async function tooltipRows(container: GrammarHost, spec: UrbanSpec, table: string, fields: Record<string, string>): Promise<TooltipRows | undefined> {
   const features = inlineFeatures(spec, table);
-  if (!features) {
-    console.warn(`feature_tooltip: "${table}" is not an inline GeoJSON source, so its features have no properties to show`);
-    return null;
+  if (features) return features.map((feature) => feature?.properties);
+  const grammar = container.__autarkGrammar;
+  if (typeof grammar?.rowValues !== 'function') {
+    console.warn(`feature_tooltip: "${table}" is not an inline GeoJSON source, and this grammar cannot read its rows, so its features have no properties to show`);
+    return undefined;
   }
+  try {
+    return await grammar.rowValues(table, Object.keys(fields));
+  } catch (error) {
+    console.warn(`feature_tooltip: the values of "${table}" cannot be read, so its features have no tooltip: ${error instanceof Error ? error.message : String(error)}`);
+    return undefined;
+  }
+}
+
+/** Builds the tooltip content of feature `id`: one `label: value` row per listed field it has, as text. */
+function tooltipProvider(rows: TooltipRows, fields: Record<string, string>) {
   const entries = Object.entries(fields);
   return (id: number): HTMLElement | null => {
-    const properties = features[id]?.properties;
+    const properties = rows[id];
     if (!properties) return null;
     const box = document.createElement('div');
     for (const [field, label] of entries) {
@@ -164,9 +185,11 @@ function tooltipProvider(spec: UrbanSpec, table: string, fields: Record<string, 
 /**
  * Sets, on the layer that draws each table, the tooltip `fields` ask for, and removes one for a table that had it and no
  * longer does. autk-map shows a layer's tooltip only while the layer is the hovered one, so hover is switched on with
- * the tooltip and restored to the previous layer on removal. Returns the tables it set, for the next call.
+ * the tooltip and restored to the previous layer on removal. The values of a table may be read from the grammar first:
+ * `current` says whether the call still stands once they are, and a call that no longer does, as a newer spec or
+ * `feature_tooltip` replaced it, changes nothing. Returns the tables it set, for the next call.
  */
-function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipFields, previous: ReadonlySet<string>): Set<string> {
+async function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipFields, previous: ReadonlySet<string>, current: () => boolean): Promise<Set<string>> {
   const applied = new Set<string>();
   for (const table of new Set([...previous, ...Object.keys(fields)])) {
     const layer = layerOf(container, table);
@@ -175,7 +198,9 @@ function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipF
       console.warn('autk-map has no setTooltip, so the "feature_tooltip" trait cannot show a tooltip');
       return applied;
     }
-    const provider = table in fields ? tooltipProvider(spec, table, fields[table]) : null;
+    const rows = table in fields ? await tooltipRows(container, spec, table, fields[table]) : undefined;
+    if (!current()) return applied;
+    const provider = rows ? tooltipProvider(rows, fields[table]) : null;
     const { map, layerId } = layer;
     if (provider) {
       if (!hoverBeforeTooltip.has(map)) hoverBeforeTooltip.set(map, map.activeHoverLayer?.layerInfo.id);
@@ -213,6 +238,14 @@ async function render({ model, el }: RenderContext) {
   const wiredPicks = new WeakMap<object, Set<string>>();   // per map: the tables whose picks are already forwarded
   let hiddenTables: ReadonlySet<string> = new Set();
   let tooltipTables: ReadonlySet<string> = new Set();
+  let tooltipCall = 0;
+
+  /** Sets the tooltips `feature_tooltip` asks for; a later call, or a newer spec, supersedes one still reading values. */
+  const setTooltips = async (spec: UrbanSpec, previous: ReadonlySet<string>) => {
+    const call = ++tooltipCall;
+    const tables = await applyTooltips(container as GrammarHost, spec, currentTooltip(), previous, () => call === tooltipCall);
+    if (call === tooltipCall) tooltipTables = tables;
+  };
 
   const currentHidden = () => (model.get('hidden') as Positions | undefined) ?? {};
   const currentPickTables = () => (model.get('pick') as string[] | undefined) ?? [];
@@ -262,7 +295,8 @@ async function render({ model, el }: RenderContext) {
       hiddenTables = applyHidden(container as GrammarHost, currentHidden(), new Set());
       wirePicks();
       applyPicked(container as GrammarHost, currentPicked(), spec);
-      tooltipTables = applyTooltips(container as GrammarHost, spec, currentTooltip(), new Set());
+      tooltipTables = new Set();
+      await setTooltips(spec, new Set());
     } catch (error) {
       if (current === generation) {
         showError(container, error);
@@ -279,7 +313,7 @@ async function render({ model, el }: RenderContext) {
   const onPickChange = () => wirePicks();
   const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked(), model.get('spec') as UrbanSpec);
   const onTooltipChange = () => {
-    tooltipTables = applyTooltips(container as GrammarHost, model.get('spec') as UrbanSpec, currentTooltip(), tooltipTables);
+    void setTooltips(model.get('spec') as UrbanSpec, tooltipTables);
   };
   const onHeightChange = () => {
     container.style.height = (model.get('height') as string) || '640px';

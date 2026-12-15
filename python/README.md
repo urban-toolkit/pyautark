@@ -115,7 +115,9 @@ Two more traits work on a drawn map without rebuilding it:
   table left out is drawn in full.
 - `w.feature_tooltip = {table: {property: label, ...}}` shows a tooltip beside the pointer for the features of a table,
   listing those properties, in order, under the labels given. The values come from the table's inline GeoJSON
-  (`GeoJSON.from_geopandas` sends the properties), and are shown as text, never HTML. It switches hover on for the table's
+  (`GeoJSON.from_geopandas` sends the properties), else from the table the browser loaded (a GeoParquet source, a file
+  by URL), read once for every feature drawn; a table a transform made or changed has none. They are shown as text,
+  never HTML, a time as ISO 8601. It switches hover on for the table's
   layer, which also highlights the feature under the pointer; a map hovers one layer at a time, and hovering does not pick.
   Format a value in Python first (a column holding `"0.90 ha"`) if it needs units.
 
@@ -130,8 +132,8 @@ frames = ak.GeoParquet.from_geopandas("frames", frames_gdf, columns=["frame_id",
 `GeoParquet.from_geopandas` sends the frame as a GeoParquet file inside the spec (a `data:` URL), in its own CRS, which
 autk-db reads from the file. For many rows it is several times smaller than GeoJSON and keeps column types; it needs
 geopandas with pyarrow, and a frame with a CRS. `ak.GeoParquet("frames", url="frames.parquet")` loads a file instead.
-The widget's `feature_tooltip` reads inline GeoJSON only, so it shows nothing for a GeoParquet source yet. A GeoParquet
-source needs a widget built on autk-grammar and autk-db with GeoParquet loading.
+A GeoParquet source needs a widget built on autk-grammar and autk-db with GeoParquet loading, and its tooltip one with
+`rowValues`.
 
 A notebook kernel keeps the widget bundle it loaded. After rebuilding the bundle, restart the kernel and reload the page.
 

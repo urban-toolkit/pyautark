@@ -33,12 +33,20 @@ class WidgetTooltipTest(unittest.TestCase):
         # ipywidgets' own `tooltip` trait is a string, which the tooltip must not take the place of.
         self.assertIsNone(widget.tooltip)
 
-    def test_a_tooltip_on_a_table_loaded_by_url_warns_that_it_shows_nothing(self) -> None:
-        source = ak.GeoJSON("zones", url="https://example.org/zones.geojson")
-        spec = ak.Spec(data=[source], views=[ak.Map(layers=[ak.Layer(source)])])
-        widget = ak.create_widget(spec)
-        with self.assertWarnsRegex(UserWarning, "'zones', which is not an inline GeoJSON source"):
+    def test_a_tooltip_on_a_table_no_data_source_loads_warns_that_it_shows_nothing(self) -> None:
+        widget = ak.create_widget(_spec())
+        with self.assertWarnsRegex(UserWarning, "'zones', which no data source loads"):
             widget.feature_tooltip = {"zones": {"name": "Name"}}
+
+    def test_a_tooltip_on_a_table_loaded_by_url_or_as_geoparquet_does_not_warn(self) -> None:
+        import warnings
+        zones = ak.GeoJSON("zones", url="https://example.org/zones.geojson")
+        frames = ak.GeoParquet("frames", url="https://example.org/frames.parquet")
+        spec = ak.Spec(data=[zones, frames], views=[ak.Map(layers=[ak.Layer(zones), ak.Layer(frames)])])
+        widget = ak.create_widget(spec)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            widget.feature_tooltip = {"zones": {"name": "Name"}, "frames": {"frame_id": "Frame"}}
 
     def test_a_tooltip_on_an_inline_table_does_not_warn(self) -> None:
         widget = ak.create_widget(_spec())

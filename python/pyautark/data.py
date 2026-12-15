@@ -466,8 +466,8 @@ class GeoParquet(Serializable):
         loader refuses: set one with ``gdf.set_crs`` first.
 
         This is far smaller than ``GeoJSON.from_geopandas`` for many rows, and keeps column types (timestamps,
-        integers) that GeoJSON flattens. The widget's ``feature_tooltip`` reads inline GeoJSON only, so it shows
-        nothing for this source.
+        integers) that GeoJSON flattens. The widget's ``feature_tooltip`` reads its values from the table in the
+        browser.
 
         @param name: Data source name referenced by views/transforms.
         @param gdf: A geopandas GeoDataFrame.

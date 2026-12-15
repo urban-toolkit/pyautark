@@ -23,14 +23,10 @@ _WIDGET_ESM = _STATIC_DIR / "autark-widget.js"
 _widget_class: type | None = None
 
 
-def _tables_without_inline_features(spec: dict[str, Any], tables: list[str]) -> list[str]:
-    """The tables of ``tables`` that no inline GeoJSON source of ``spec`` writes, whose features a tooltip cannot read."""
-    inline = {
-        entry.get("outputTableName")
-        for entry in spec.get("data") or []
-        if isinstance(entry, dict) and isinstance(entry.get("geojsonObject"), dict)
-    }
-    return [table for table in tables if table not in inline]
+def _tables_without_source(spec: dict[str, Any], tables: list[str]) -> list[str]:
+    """The tables of ``tables`` that no ``data`` source of ``spec`` loads, whose rows a tooltip cannot read."""
+    loaded = {entry.get("outputTableName") for entry in spec.get("data") or [] if isinstance(entry, dict)}
+    return [table for table in tables if table not in loaded]
 
 
 def _read_widget_esm() -> str:
@@ -80,7 +76,9 @@ def _build_widget_class() -> type:
                 ``widget.observe(handler, names="picked")``.
             feature_tooltip: A tooltip beside the pointer for the features of a table: ``{table: {property: label,
                 ...}}``, the properties to show, in order, under the labels given. The values come from the table's
-                inline GeoJSON in ``spec`` (``GeoJSON.from_geopandas`` sends its properties) and are shown as text. It
+                inline GeoJSON in ``spec``, else from the table the browser loaded (a GeoParquet source, a file by
+                URL), read once for every feature drawn, and are shown as text. A table a transform made or changed
+                has no tooltip. It
                 switches hover on for that table's layer, which highlights the feature under the pointer; a map hovers
                 one layer at a time, and hovering does not pick (``pick`` does). A table left out has no tooltip.
         """
@@ -97,13 +95,12 @@ def _build_widget_class() -> type:
 
         @traitlets.observe("feature_tooltip", "spec")
         def _warn_on_tooltips_without_values(self, change: dict[str, Any]) -> None:
-            # The tooltip reads the properties from the spec's inline GeoJSON; for another source it shows nothing.
-            missing = _tables_without_inline_features(self.spec, list(self.feature_tooltip))
+            # The tooltip reads the rows of a table a data source loads; a table a transform makes has none to read.
+            missing = _tables_without_source(self.spec, list(self.feature_tooltip))
             if missing:
                 warnings.warn(
-                    f"feature_tooltip names {', '.join(map(repr, missing))}, which is not an inline GeoJSON source "
-                    "(GeoJSON(values=...) or GeoJSON.from_geopandas), so it shows no tooltip: its properties are read "
-                    "from the inline features.",
+                    f"feature_tooltip names {', '.join(map(repr, missing))}, which no data source loads, so it shows "
+                    "no tooltip: its values are read from the rows of a table a data source loads.",
                     stacklevel=2,
                 )
 
