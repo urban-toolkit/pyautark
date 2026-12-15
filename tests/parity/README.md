@@ -45,7 +45,7 @@ internal database in the browser. Recheck that access when changing grammar vers
 ## Reading the results
 
 The benchmark contains 53 cases across 39 examples. A successful exit means the assertions below held. Remaining differences are recorded in `parity.csv`.
-Screenshot output is optional. Only T04 measures image differences against JS automatically. The taxi tests check fill visibility separately. The tests exercise the example logic without reproducing the surrounding Gallery page.
+Saving screenshots is optional. T04, P02 and P08 compare images automatically. See [Phase 11 coverage](phase11.md) for results across the Gallery, Tutorial and Guide. The taxi tests check fill visibility separately. The tests exercise the example logic without reproducing the surrounding Gallery page.
 
 D01, D02, D04, S01, A01–A03 and A05–A06 also compare camera distance within 0.1
 workspace units. The file imports allow 0.01 units of difference in projected bounds.
@@ -84,7 +84,7 @@ workspace units. The file imports allow 0.01 units of difference in projected bo
 | P12 | Compare 800 sampled trips, 22 populated hourly bins, annotation labels and selected IDs in each cohort. | One histogram click and a change to pickup 87. |
 | P10 | Compare hourly rates, IDs, hexagons, annotation labels and linked selections. | No pixel comparison or timeline clicks. |
 | P09 | Brush the scatterplot, hover a point and a bin, then click the bin. Compare linked selections and hover IDs. | No pixel or geometry comparison. |
-| P02 | Drag across the left 40% of the scatterplot and compare highlighted IDs and mark counts. Hover a mark and a neighborhood, then leave each view. Verify matching IDs, clearing, unchanged brush IDs and no additional widget writes. | Double-click map selection and pixel fidelity are outside this check. |
+| P02 | Drag across the left 40% of the scatterplot and compare highlighted IDs and mark counts. Hover a mark and a neighborhood, then leave each view. Verify matching IDs, clearing, unchanged brush IDs and no additional widget writes. | Double-click map selection is outside this check. |
 
 ## D06 and B03 data sources
 
@@ -100,7 +100,7 @@ buffers. The smoke suite also checks direct RGB without a palette against all op
 
 [Boxplot district](../../examples/python/boxplot_district.py) groups neighborhoods by `cdta2020`.
 All 13 district summaries match the Gallery. Hovering and clicking the first nondegenerate box
-highlighted neighborhoods 0, 1 and 2. Reverse gestures and pixel fidelity remain unmeasured.
+highlighted neighborhoods 0, 1 and 2. Reverse gestures remain unmeasured.
 
 ## P11 and P12 taxi routes
 
@@ -198,3 +198,22 @@ in all three runs. Each highlight cleared on exit. All 22 brushed features staye
 The local smoothing build matches all 3,600 cells at sigma 1.5 and all 14,400 at sigma 3
 within 1e-6. Disabling smoothing in the JS control changes 2,786 and 10,888 cells respectively.
 The two resolutions are run separately. The interactive resolution selector remains outside this test.
+
+## P02 and P08 linked views
+
+Run `npm run test:parity -- P02 P08` with the environment above. At 1000 × 760,
+P02 compares views after brushing 22 of 38 features and P08 after clicking a box
+among 13 districts to highlight neighborhoods 0, 1 and 2. Each comparison uses the
+central 880 × 280 map region and the full chart SVG including labels. Blank images,
+different dimensions or a mean absolute RGB error of 2 or more on a 0–255 scale fail.
+
+| View | Size | JS vs grammar | JS vs Python widget |
+| --- | --- | ---: | ---: |
+| P02 map | 880 × 280 | 0 | 0 |
+| P02 scatterplot | 760 × 500 | 0 | 0.000645 |
+| P08 map | 880 × 280 | 0 | 0 |
+| P08 box plot | 1000 × 380 | 0 | 0.010439 |
+
+Before matching the JS camera with `ak.Camera(fit_bounds=True)`, the grammar map
+errors were 13.02 and 9.31. After fitting, widget errors were still 6.54 and 5.16.
+Reserving the chart height before camera initialization brought both to zero.

@@ -18,13 +18,13 @@ T03,gallery,gallery/src/autk-map/osm-layers-pbf-imagery-terrain.html,Imagery + v
 T01,gallery,gallery/src/autk-map/osm-layers-pbf-terrain.html,Vectors + terrain (stream),autark-5.0.0,blocked,blocked,partial,pass,unknown,unknown,unknown,tests/parity/README.md
 T04,gallery,gallery/src/autk-map/terrain-layers-niteroi.html,Vectors + terrain (local),autark-5.0.0,high,blocked,partial,pass,pass,pass,unknown,tests/parity/README.md
 P01,gallery,gallery/src/autk-plot/barchart-click.html,Compare categories with a bar chart,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
-P02,gallery,gallery/src/autk-plot/scatterplot-brush.html,Explore relationships with a scatterplot,autark-5.0.0,partial,partial,pass,pass,partial,unknown,partial,tests/parity/README.md
+P02,gallery,gallery/src/autk-plot/scatterplot-brush.html,Explore relationships with a scatterplot,autark-5.0.0,partial,partial,pass,pass,partial,pass,partial,tests/parity/README.md
 P03,gallery,gallery/src/autk-plot/histogram-brush.html,Explore distributions with a histogram,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
 P04,gallery,gallery/src/autk-plot/heatmatrix-click.html,Compare two dimensions with a heat matrix,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
 P05,gallery,gallery/src/autk-plot/table-click.html,Inspect records in a linked table,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
 P06,gallery,gallery/src/autk-plot/parallel-coordinates.html,Compare attributes with parallel coordinates,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
 P07,gallery,gallery/src/autk-plot/temporal-events-click.html,Explore Manhattan noise reports over time,autark-5.0.0,partial,partial,pass,pass,pass,unknown,partial,tests/parity/README.md
-P08,gallery,gallery/src/autk-plot/boxplot-district.html,Compare distributions with a box plot,autark-5.0.0,blocked,blocked,pass,pass,pass,unknown,partial,tests/parity/README.md
+P08,gallery,gallery/src/autk-plot/boxplot-district.html,Compare distributions with a box plot,autark-5.0.0,blocked,blocked,pass,pass,pass,pass,partial,tests/parity/README.md
 P09,gallery,gallery/src/autk-plot/two-linked-plots.html,Link two charts to the map,autark-5.0.0,partial,partial,pass,pass,unknown,unknown,pass,tests/parity/README.md
 P10,gallery,gallery/src/autk-plot/scatterplot-series.html,Manhattan’s noise rhythms,autark-5.0.0,blocked,blocked,partial,pass,pass,unknown,partial,tests/parity/README.md
 P11,gallery,gallery/src/autk-plot/bubble-annotations.html,"Two airports, one destination",autark-5.0.0,blocked,blocked,partial,pass,pass,unknown,partial,tests/parity/README.md
@@ -38,106 +38,158 @@ A06,gallery,gallery/src/autk-map/compute-render-osm-sky-exposure.html,Measure sk
 A07,gallery,gallery/src/autk-map/compute-render-osm-view-score.html,Calculate a view score,autark-5.0.0,blocked,blocked,partial,pass,pass,unknown,partial,tests/parity/README.md
 A08,gallery,gallery/src/autk-map/compute-render-osm-visibility.html,Analyze visibility,autark-5.0.0,blocked,blocked,partial,pass,pass,unknown,partial,tests/parity/README.md
 A09,gallery,gallery/src/autk-map/manhattan-taxi-flows.html,Explore Manhattan taxi flows,autark-5.0.0,blocked,blocked,pass,pass,pass,unknown,partial,tests/parity/README.md
-formats-01,tutorial,tutorial/formats.html,3.1 · Read a GeoJSON file,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-formats-02,tutorial,tutorial/formats.html,3.2 · Read a WKT file,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-formats-03,tutorial,tutorial/formats.html,3.2 · CSV with a WKT column,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-formats-04,tutorial,tutorial/formats.html,3.3 · Read GeoTIFF metadata,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-formats-05,tutorial,tutorial/formats.html,4.1 · An OSM XML file,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-formats-06,tutorial,tutorial/formats.html,4.1 · Query Overpass,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-01,tutorial,tutorial/db.html,1.1 · Create the database,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-02,tutorial,tutorial/db.html,1.2 · The current workspace,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-03,tutorial,tutorial/db.html,1.2 · Switch workspace,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-04,tutorial,tutorial/db.html,2.1 · Load OpenStreetMap,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-05,tutorial,tutorial/db.html,2.2 · Load GeoJSON,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-06,tutorial,tutorial/db.html,2.2 · Read the layer back,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-07,tutorial,tutorial/db.html,2.3 · Load CSV with WKT,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-08,tutorial,tutorial/db.html,2.3 · Read the layer back,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-09,tutorial,tutorial/db.html,2.4 · Load a GeoTIFF,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-10,tutorial,tutorial/db.html,2.4 · Read the raster back,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-11,tutorial,tutorial/db.html,3.1 · Filter,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-12,tutorial,tutorial/db.html,3.2 · Group by,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-13,tutorial,tutorial/db.html,4.1 · Spatial join,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-14,tutorial,tutorial/db.html,4.1 · Read the enriched table,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-15,tutorial,tutorial/db.html,4.2 · Build a heatmap,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-16,tutorial,tutorial/db.html,4.2 · Read the heatmap raster,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-01,tutorial,tutorial/map.html,0.1 · WebGPU check,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-02,tutorial,tutorial/map.html,0.2 · Load neighborhoods and noise events,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-03,tutorial,tutorial/map.html,1.1 · The first map,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-04,tutorial,tutorial/map.html,1.2 · Inspect the layers,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-05,tutorial,tutorial/map.html,2.1 · Several layers,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-06,tutorial,tutorial/map.html,3.1 · OSM base map,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-07,tutorial,tutorial/map.html,4.1 · Noise heatmap,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-08,tutorial,tutorial/map.html,5.1 · Road classes,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-09,tutorial,tutorial/map.html,5.2 · Neighborhood area,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-10,tutorial,tutorial/map.html,5.3 · Noise near buildings,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-map-11,tutorial,tutorial/map.html,"6.1 · Picking, highlight and skip",autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-plot-01,tutorial,tutorial/plot.html,1.3 · Load the neighborhoods,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-plot-02,tutorial,tutorial/plot.html,1.3 · A scatter plot,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-plot-03,tutorial,tutorial/plot.html,2.1 · A histogram with binning-1d,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-plot-04,tutorial,tutorial/plot.html,3.2 · Two linked plots,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-01,tutorial,tutorial/compute.html,1.3 · Load the sample buildings,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-02,tutorial,tutorial/compute.html,1.3 · Floor-area proxy,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-03,tutorial,tutorial/compute.html,2.2 · Validate inputs,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-04,tutorial,tutorial/compute.html,2.4 · Two outputs in one pass,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-05,tutorial,tutorial/compute.html,2.5 · Building compactness,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-06,tutorial,tutorial/compute.html,3.2 · Load buildings and roads,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-07,tutorial,tutorial/compute.html,3.4 · Sky exposure per road,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-compute-08,tutorial,tutorial/compute.html,3.4 · Roads with the most sky,autark-5.0.0,,,unknown,unknown,unknown,unknown,unknown,
-db-5.1,tutorial,tutorial/db.html,5.1 Named selections,report-4,,,unknown,unknown,unknown,unknown,unknown,
-map-7.1,tutorial,tutorial/map.html,7.1 Region editor,report-4,,,unknown,unknown,unknown,unknown,unknown,
-plot-4.1,tutorial,tutorial/plot.html,"4.1 Series, domains and annotations",report-4,,,unknown,unknown,unknown,unknown,unknown,
-plot-5.1,tutorial,tutorial/plot.html,5.1 Series-aware selections,report-4,,,unknown,unknown,unknown,unknown,unknown,
-compute-2.6,tutorial,tutorial/compute.html,2.6 GPU calculation (title unconfirmed),report-4,,,unknown,unknown,unknown,unknown,unknown,
-guide-01,guide-group,guide/introduction.md,"Quick Start (out=""dom"")",report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-02,guide-group,guide/autk-db/index.md,Init (introCode),report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-03,guide-group,guide/autk-db/index.md,Basic workflow,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-04,guide-group,guide/autk-db/loading-data.md,OSM PBF (loadPbf),report-3,high,partial,unknown,unknown,unknown,unknown,unknown,
-guide-05,guide-group,guide/autk-db/loading-data.md,Custom OSM tagSets,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-06,guide-group,guide/autk-db/loading-data.md,"JSON, GeoJSON, GeoTIFF, CSV, CSV WKT",report-3,high (load),partial,unknown,unknown,unknown,unknown,unknown,
-guide-07,guide-group,guide/autk-db/retrieving-data.md,"Tables, Layers, Rasters",report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-08,guide-group,guide/autk-db/retrieving-data.md,Raster on map (rasterMap),report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-09,guide-group,guide/autk-db/retrieving-data.md,Bounding boxes,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-10,guide-group,guide/autk-db/analyzing-data.md,"Centroid, Joins, Heatmap",report-3,high,high (+view),unknown,unknown,unknown,unknown,unknown,
-guide-11,guide-group,guide/autk-db/analyzing-data.md,Bands & smoothing,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-12,guide-group,guide/autk-db/analyzing-data.md,Raw SQL,report-3,high,blocked,pass,unknown,unknown,unknown,unknown,examples/python/sql_tables.py
-guide-13,guide-group,guide/autk-db/named-selections.md,Region & Flow queries,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-14,guide-group,guide/autk-db/updating-tables.md,Replace layer / rows,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-15,guide-group,guide/autk-db/updating-tables.md,Update records & Remove,report-3,high,blocked,pass,unknown,unknown,unknown,unknown,examples/python/update_drop.py
-guide-16,guide-group,guide/autk-db/workspaces.md,Coordinate systems,report-3,high,incorrect,pass,unknown,unknown,unknown,unknown,examples/python/workspace_crs.py
-guide-17,guide-group,guide/autk-db/workspaces.md,Switching workspaces,report-3,high,high (+views),unknown,unknown,unknown,unknown,unknown,
-guide-18,guide-group,guide/autk-map/index.md,Init & CRS,report-3,high,high / partial,unknown,unknown,unknown,unknown,unknown,
-guide-19,guide-group,guide/autk-map/index.md,UI options & lifecycle,report-3,partial,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-20,guide-group,guide/autk-map/layers.md,Physical layers,report-3,high,high,unknown,unknown,unknown,unknown,unknown,
-guide-21,guide-group,guide/autk-map/layers.md,Building geometry/parts,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-22,guide-group,guide/autk-map/layers.md,Vector layers (pointSize),report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-23,guide-group,guide/autk-map/layers.md,Raster layers,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-24,guide-group,guide/autk-map/layers.md,Update raster / RGB / Mesh,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-25,guide-group,guide/autk-map/styling.md,"Styles, opacity, colormap",report-3,high,high,unknown,unknown,unknown,unknown,unknown,
-guide-26,guide-group,guide/autk-map/thematic.md,"Categorical, Custom, Diverging, Joins",report-3,high,partial,unknown,unknown,unknown,unknown,unknown,
-guide-27,guide-group,guide/autk-map/interactions.md,"Click (out=""both"")",report-3,partial,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-28,guide-group,guide/autk-map/interactions.md,Hover & tooltips,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-29,guide-group,guide/autk-map/interactions.md,Selection & skip,report-3,high,blocked,pass,unknown,unknown,unknown,unknown,examples/python/picked_hidden.py
-guide-30,guide-group,guide/autk-map/interactions.md,Visibility & Camera,report-3,high,high,unknown,unknown,unknown,unknown,unknown,
-guide-31,guide-group,guide/autk-map/selections.md,"Region editor, UI opts, Flows",report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-32,guide-group,guide/autk-map/terrain.md,Fixed elevation raster,report-3,high,blocked,pass,unknown,unknown,unknown,unknown,examples/python/terrain_raster.py
-guide-33,guide-group,guide/autk-map/terrain.md,Streamed elevation tiles,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-34,guide-group,guide/autk-map/imagery.md,Basemap & Custom provider,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-35,guide-group,guide/autk-compute/index.md,Property & Render,report-3,high,high (+view),unknown,unknown,unknown,unknown,unknown,
-guide-36,guide-group,guide/autk-compute/computing-properties.md,"Multi-col, Geometry, Roads",report-3,high,high (+view),unknown,unknown,unknown,unknown,unknown,
-guide-37,guide-group,guide/autk-compute/render-analysis.md,Sky exposure & Window views,report-3,high,high (+view),unknown,unknown,unknown,unknown,unknown,
-guide-38,guide-group,guide/autk-compute/patterns.md,Compute → write back → SQL,report-3,high,blocked,pass,unknown,unknown,unknown,unknown,examples/python/write_back_sql.py
-guide-39,guide-group,guide/autk-compute/patterns.md,Compute → map & plot,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-40,guide-group,guide/autk-compute/patterns.md,Selection → focused render,report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-41,guide-group,guide/autk-plot/index.md,Basic usage,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-42,guide-group,guide/autk-plot/index.md,Linked map & plot,report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-43,guide-group,guide/autk-plot/index.md,Numeric & Categorical color,report-3,high,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-44,guide-group,guide/autk-plot/index.md,"Manual scales, Filter & Top-K",report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-45,guide-group,guide/autk-plot/chart-types.md,Scatter & Parallel Coords,report-3,high,high,unknown,unknown,unknown,unknown,unknown,
-guide-46,guide-group,guide/autk-plot/chart-types.md,"Bubble, Hexbin, Density, Donut",report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-47,guide-group,guide/autk-plot/series.md,Toda a página (apis: [js]),report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-48,guide-group,guide/autk-plot/transformations.md,"binning-1d, binning-events, sort, binning-2d",report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-49,guide-group,guide/autk-plot/interactivity.md,"5 exemplos de Click / Brush (out=""both"")",report-3,partial,partial,unknown,unknown,unknown,unknown,unknown,
-guide-50,guide-group,guide/autk-plot/interactivity.md,Programmatic selection,report-3,high,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-51,guide-group,guide/autk-plot/annotations.md,Toda a página (apis: [js]),report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
-guide-52,guide-group,guide/autk-plot/composing-views.md,Multi-view layout,report-3,high,partial,unknown,unknown,unknown,unknown,unknown,
-guide-53,guide-group,guide/autk-plot/extending.md,Toda a página (apis: [js]),report-3,blocked,blocked,unknown,unknown,unknown,unknown,unknown,
+formats-01,tutorial,tutorial/formats.html#L138,3.1 · Read a GeoJSON file,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+formats-02,tutorial,tutorial/formats.html#L148,3.2 · Read a WKT file,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+formats-03,tutorial,tutorial/formats.html#L154,3.2 · CSV with a WKT column,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+formats-04,tutorial,tutorial/formats.html#L163,3.3 · Read GeoTIFF metadata,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+formats-05,tutorial,tutorial/formats.html#L187,4.1 · An OSM XML file,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+formats-06,tutorial,tutorial/formats.html#L195,4.1 · Query Overpass,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-01,tutorial,tutorial/db.html#L50,1.1 · Create the database,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-02,tutorial,tutorial/db.html#L65,1.2 · The current workspace,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-03,tutorial,tutorial/db.html#L72,1.2 · Switch workspace,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-04,tutorial,tutorial/db.html#L104,2.1 · Load OpenStreetMap,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-05,tutorial,tutorial/db.html#L161,2.2 · Load GeoJSON,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-06,tutorial,tutorial/db.html#L207,2.2 · Read the layer back,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-07,tutorial,tutorial/db.html#L218,2.3 · Load CSV with WKT,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+db-08,tutorial,tutorial/db.html#L261,2.3 · Read the layer back,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-09,tutorial,tutorial/db.html#L272,2.4 · Load a GeoTIFF,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+db-10,tutorial,tutorial/db.html#L319,2.4 · Read the raster back,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-11,tutorial,tutorial/db.html#L337,3.1 · Filter,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-12,tutorial,tutorial/db.html#L391,3.2 · Group by,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-13,tutorial,tutorial/db.html#L440,4.1 · Spatial join,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-14,tutorial,tutorial/db.html#L497,4.1 · Read the enriched table,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-15,tutorial,tutorial/db.html#L508,4.2 · Build a heatmap,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+db-16,tutorial,tutorial/db.html#L570,4.2 · Read the heatmap raster,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+db-5.1,tutorial,tutorial/db.html#L591,5.1 · Query a named region,autarkjs.org-0f3465d5,,,partial,partial,pass,unknown,unknown,tests/parity/phase11.md
+map-01,tutorial,tutorial/map.html#L43,0.1 · WebGPU check,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+map-02,tutorial,tutorial/map.html#L56,0.2 · Load neighborhoods and noise events,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+map-03,tutorial,tutorial/map.html#L89,1.1 · The first map,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+map-04,tutorial,tutorial/map.html#L150,1.2 · Inspect the layers,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+map-05,tutorial,tutorial/map.html#L181,2.1 · Several layers,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+map-06,tutorial,tutorial/map.html#L257,3.1 · OSM base map,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+map-07,tutorial,tutorial/map.html#L344,4.1 · Noise heatmap,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+map-08,tutorial,tutorial/map.html#L477,5.1 · Road classes,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+map-09,tutorial,tutorial/map.html#L570,5.2 · Neighborhood area,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+map-10,tutorial,tutorial/map.html#L649,5.3 · Noise near buildings,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+map-11,tutorial,tutorial/map.html#L776,"6.1 · Picking, highlight and skip",autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+map-7.1,tutorial,tutorial/map.html#L870,7.1 · Native region editor,autarkjs.org-0f3465d5,,,partial,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-01,tutorial,tutorial/plot.html#L68,1.3 · Load the neighborhoods,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-02,tutorial,tutorial/plot.html#L83,1.3 · A scatter plot,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-03,tutorial,tutorial/plot.html#L164,2.1 · A histogram with binning-1d,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-04,tutorial,tutorial/plot.html#L256,3.2 · Two linked plots,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-4.1,tutorial,tutorial/plot.html#L417,"4.1 · Series, domains, and references",autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+plot-5.1,tutorial,tutorial/plot.html#L462,5.1 · Series-aware linked selections,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+compute-01,tutorial,tutorial/compute.html#L67,1.3 · Load the sample buildings,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+compute-02,tutorial,tutorial/compute.html#L74,1.3 · Floor-area proxy,autarkjs.org-0f3465d5,,,pass,pass,partial,unknown,unknown,tests/parity/phase11.md
+compute-03,tutorial,tutorial/compute.html#L148,2.2 · Validate inputs,autarkjs.org-0f3465d5,,,n/a,pass,unknown,unknown,unknown,tests/parity/phase11.md
+compute-04,tutorial,tutorial/compute.html#L172,2.4 · Two outputs in one pass,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+compute-05,tutorial,tutorial/compute.html#L246,2.5 · Building compactness,autarkjs.org-0f3465d5,,,pass,pass,unknown,unknown,unknown,tests/parity/phase11.md
+compute-2.6,tutorial,tutorial/compute.html#L316,2.6 · Measure a multipart road,autarkjs.org-0f3465d5,,,pass,pass,pass,unknown,unknown,tests/parity/phase11.md
+compute-06,tutorial,tutorial/compute.html#L416,3.2 · Load buildings and roads,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+compute-07,tutorial,tutorial/compute.html#L457,3.4 · Sky exposure per road,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+compute-08,tutorial,tutorial/compute.html#L523,3.4 · Roads with the most sky,autarkjs.org-0f3465d5,,,partial,partial,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-computing-properties-multiColCode,guide-playground,guide/autk-compute/computing-properties.md#L344,Multiple output columns (multiColCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-computing-properties-geometryComputeCode,guide-playground,guide/autk-compute/computing-properties.md#L352,"Geometry, arrays, and uniforms (geometryComputeCode)",autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-computing-properties-roadsCode,guide-playground,guide/autk-compute/computing-properties.md#L368,OSM road example (roadsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-index-tabs-package-installation,guide-tabs,guide/autk-compute/index.md#L178,Package installation,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-compute-index-gpgpuCode,guide-playground,guide/autk-compute/index.md#L227,Property computation (gpgpuCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-index-renderCode,guide-playground,guide/autk-compute/index.md#L235,Render analysis (renderCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-patterns-writeBackCode,guide-playground,guide/autk-compute/patterns.md#L294,Compute → write back → SQL query (writeBackCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-compute-patterns-linkedComputeCode,guide-playground,guide/autk-compute/patterns.md#L322,Compute → map and plot (linkedComputeCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-patterns-selectionRenderCode,guide-playground,guide/autk-compute/patterns.md#L359,Selection → focused render analysis (selectionRenderCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-compute-render-analysis-skyExposureCode,guide-playground,guide/autk-compute/render-analysis.md#L255,Class aggregation (skyExposureCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-compute-render-analysis-windowViewsCode,guide-playground,guide/autk-compute/render-analysis.md#L263,Viewpoint strategies and camera (windowViewsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-analyzing-data-centroidDistanceCode,guide-playground,guide/autk-db/analyzing-data.md#L474,Centroid distance versus geometry distance (centroidDistanceCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-analyzing-data-spatialQueryCode,guide-playground,guide/autk-db/analyzing-data.md#L484,Ungrouped joins (spatialQueryCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-analyzing-data-groupQueryCode,guide-playground,guide/autk-db/analyzing-data.md#L496,Aggregated joins (groupQueryCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-analyzing-data-heatmapCode,guide-playground,guide/autk-db/analyzing-data.md#L554,Build heatmap (heatmapCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-analyzing-data-smoothedHeatmapCode,guide-playground,guide/autk-db/analyzing-data.md#L566,Bands and smoothing (smoothedHeatmapCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-analyzing-data-rawQueryCode,guide-playground,guide/autk-db/analyzing-data.md#L656,Raw SQL (rawQueryCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-index-tabs-package-installation,guide-tabs,guide/autk-db/index.md#L86,Package installation,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-index-introCode,guide-playground,guide/autk-db/index.md#L138,Initialization (introCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-index-workflowCode,guide-playground,guide/autk-db/index.md#L194,Basic workflow (workflowCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-loadPbfCode,guide-playground,guide/autk-db/loading-data.md#L355,OpenStreetMap (loadPbfCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-tagSetsCode,guide-playground,guide/autk-db/loading-data.md#L375,Loading custom OSM tag sets (tagSetsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-loading-data-loadJsonCode,guide-playground,guide/autk-db/loading-data.md#L456,JSON tables (loadJsonCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-loadGeojsonCode,guide-playground,guide/autk-db/loading-data.md#L510,GeoJSON (loadGeojsonCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-loadGeoTiffCode,guide-playground,guide/autk-db/loading-data.md#L582,GeoTIFF (loadGeoTiffCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-loadCsvCode,guide-playground,guide/autk-db/loading-data.md#L641,CSV (loadCsvCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-loading-data-loadWktCsvCode,guide-playground,guide/autk-db/loading-data.md#L647,CSV (loadWktCsvCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-named-selections-selectionCode,guide-playground,guide/autk-db/named-selections.md#L124,Query a region (selectionCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-named-selections-flowCode,guide-playground,guide/autk-db/named-selections.md#L138,Places and flows (flowCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-retrieving-data-getTableRowsCode,guide-playground,guide/autk-db/retrieving-data.md#L213,Tables (getTableRowsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-retrieving-data-getLayerCode,guide-playground,guide/autk-db/retrieving-data.md#L230,Vector layers (getLayerCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-retrieving-data-getRasterCode,guide-playground,guide/autk-db/retrieving-data.md#L273,Raster tables (getRasterCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-retrieving-data-rasterMapCode,guide-playground,guide/autk-db/retrieving-data.md#L288,Raster tables (rasterMapCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-retrieving-data-getLayerBboxCode,guide-playground,guide/autk-db/retrieving-data.md#L296,Bounding boxes (getLayerBboxCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-updating-tables-replaceLayerCode,guide-playground,guide/autk-db/updating-tables.md#L213,Vector layers (replaceLayerCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-updating-tables-replaceRowsCode,guide-playground,guide/autk-db/updating-tables.md#L221,Tabular data (replaceRowsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-updating-tables-updateByIdCode,guide-playground,guide/autk-db/updating-tables.md#L233,Update records (updateByIdCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-updating-tables-removeLayerCode,guide-playground,guide/autk-db/updating-tables.md#L275,Remove a table (removeLayerCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-db-workspaces-crsCode,guide-playground,guide/autk-db/workspaces.md#L149,Coordinate systems (crsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-db-workspaces-switchWorkspaceCode,guide-playground,guide/autk-db/workspaces.md#L181,Switching workspaces (switchWorkspaceCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-imagery-tilesCode,guide-playground,guide/autk-map/imagery.md#L156,Loading a basemap (tilesCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-imagery-customTilesCode,guide-playground,guide/autk-map/imagery.md#L201,Custom providers (customTilesCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-index-tabs-package-installation,guide-tabs,guide/autk-map/index.md#L161,Package installation,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-index-introCode,guide-playground,guide/autk-map/index.md#L213,Initialization (introCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-index-crsMapCode,guide-playground,guide/autk-map/index.md#L231,Coordinate systems (crsMapCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-index-lifecycleCode,guide-playground,guide/autk-map/index.md#L269,UI options and lifecycle (lifecycleCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-interactions-pickingCode,guide-playground,guide/autk-map/interactions.md#L263,Click (pickingCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-interactions-hoverCode,guide-playground,guide/autk-map/interactions.md#L301,Hover and tooltips (hoverCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-interactions-highlightCode,guide-playground,guide/autk-map/interactions.md#L323,Selection and skip (highlightCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-interactions-visibilityCode,guide-playground,guide/autk-map/interactions.md#L353,Layer visibility (visibilityCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-interactions-cameraCode,guide-playground,guide/autk-map/interactions.md#L379,Camera controls (cameraCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-layers-tabs-layer-basics,guide-tabs,guide/autk-map/layers.md#L329,Layer basics,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-layers-physicalLayersCode,guide-playground,guide/autk-map/layers.md#L423,Physical layers (physicalLayersCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-layers-buildingPartsCode,guide-playground,guide/autk-map/layers.md#L435,Building geometry and parts (buildingPartsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-layers-vectorLayersCode,guide-playground,guide/autk-map/layers.md#L453,Vector layers (vectorLayersCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-layers-rasterLayersCode,guide-playground,guide/autk-map/layers.md#L465,Raster layers (rasterLayersCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-layers-updateRasterCode,guide-playground,guide/autk-map/layers.md#L473,Updating band values (updateRasterCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-layers-tabs-rgb-band-values,guide-tabs,guide/autk-map/layers.md#L486,RGB band values,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-layers-meshCode,guide-playground,guide/autk-map/layers.md#L516,3D mesh layers (meshCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-selections-editorCode,guide-playground,guide/autk-map/selections.md#L131,Region editor (editorCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-selections-uiOptionsCode,guide-playground,guide/autk-map/selections.md#L139,UI options (uiOptionsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-selections-programmaticCode,guide-playground,guide/autk-map/selections.md#L157,Programmatic selection (programmaticCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-styling-mapStyleCode,guide-playground,guide/autk-map/styling.md#L266,Base map styles (mapStyleCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-styling-opacityCode,guide-playground,guide/autk-map/styling.md#L300,Layer render state (opacityCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-styling-colorMapCode,guide-playground,guide/autk-map/styling.md#L357,Color-map configuration (colorMapCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-terrain-fixedTerrainCode,guide-playground,guide/autk-map/terrain.md#L130,Fixed elevation raster (fixedTerrainCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-terrain-streamedTerrainCode,guide-playground,guide/autk-map/terrain.md#L168,Streamed elevation tiles (streamedTerrainCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-map-thematic-categoricalCode,guide-playground,guide/autk-map/thematic.md#L552,Categorical attributes (categoricalCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-thematic-customPaletteCode,guide-playground,guide/autk-map/thematic.md#L562,Custom palettes (customPaletteCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-thematic-divergingCode,guide-playground,guide/autk-map/thematic.md#L582,Diverging attributes (divergingCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-thematic-spatialJoinBuildingsCode,guide-playground,guide/autk-map/thematic.md#L590,Spatial joins (spatialJoinBuildingsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-map-thematic-spatialJoinRoadsCode,guide-playground,guide/autk-map/thematic.md#L596,Spatial joins (spatialJoinRoadsCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-annotations-fixedAnnotationsCode,guide-playground,guide/autk-plot/annotations.md#L88,Fixed reference marks (fixedAnnotationsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-annotations-statsAnnotationsCode,guide-playground,guide/autk-plot/annotations.md#L98,Statistical references (statsAnnotationsCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-chart-types-scatterCode,guide-playground,guide/autk-plot/chart-types.md#L226,Scatter plot (scatterCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-chart-types-parallelCode,guide-playground,guide/autk-plot/chart-types.md#L234,Parallel coordinates (parallelCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-chart-types-bubbleCode,guide-playground,guide/autk-plot/chart-types.md#L242,Bubble chart (bubbleCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-chart-types-hexbinCode,guide-playground,guide/autk-plot/chart-types.md#L250,Hexbin (hexbinCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-chart-types-densityCode,guide-playground,guide/autk-plot/chart-types.md#L258,Density plot (densityCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-chart-types-donutCode,guide-playground,guide/autk-plot/chart-types.md#L266,Donut chart (donutCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-composing-views-layoutCode,guide-playground,guide/autk-plot/composing-views.md#L118,Multi-view layout (layoutCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-extending-registeredPlotCode,guide-playground,guide/autk-plot/extending.md#L143,Registering a chart (registeredPlotCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-extending-registeredTransformCode,guide-playground,guide/autk-plot/extending.md#L173,Registering a transform (registeredTransformCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-extending-checkContractCode,guide-playground,guide/autk-plot/extending.md#L183,Checking a definition (checkContractCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-index-tabs-installation,guide-tabs,guide/autk-plot/index.md#L340,Installation,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-index-basicCode,guide-playground,guide/autk-plot/index.md#L374,Basic usage (basicCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-index-linkedCode,guide-playground,guide/autk-plot/index.md#L382,Linked map and plot (linkedCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-index-numericColorCode,guide-playground,guide/autk-plot/index.md#L392,Numeric color scale and tick formats (numericColorCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-index-categoricalColorCode,guide-playground,guide/autk-plot/index.md#L418,Categorical color scale (categoricalColorCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-index-manualScalesCode,guide-playground,guide/autk-plot/index.md#L438,Manual scale domains (manualScalesCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-index-filterTopKCode,guide-playground,guide/autk-plot/index.md#L456,Filtering and top-K (filterTopKCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-interactivity-barClickCode,guide-playground,guide/autk-plot/interactivity.md#L449,Bar chart click (barClickCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-interactivity-tableClickCode,guide-playground,guide/autk-plot/interactivity.md#L455,Table click (tableClickCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-interactivity-scatterBrushCode,guide-playground,guide/autk-plot/interactivity.md#L465,Scatter plot brush (scatterBrushCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-interactivity-heatBrushCode,guide-playground,guide/autk-plot/interactivity.md#L471,Heat matrix brush (heatBrushCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-interactivity-axisBrushCode,guide-playground,guide/autk-plot/interactivity.md#L479,Axis brushes (axisBrushCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-interactivity-programmaticCode,guide-playground,guide/autk-plot/interactivity.md#L487,Programmatic selection (programmaticCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-series-barsCode,guide-playground,guide/autk-plot/series.md#L114,"Grouped bars, scatterplots, and bubbles (barsCode)",autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-series-linesCode,guide-playground,guide/autk-plot/series.md#L130,Grouped line charts (linesCode),autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+autk-plot-transformations-barCode,guide-playground,guide/autk-plot/transformations.md#L373,Bar chart (barCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-transformations-lineCode,guide-playground,guide/autk-plot/transformations.md#L381,Line chart (lineCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-transformations-tableCode,guide-playground,guide/autk-plot/transformations.md#L393,Table (tableCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+autk-plot-transformations-heatCode,guide-playground,guide/autk-plot/transformations.md#L401,Heat matrix (heatCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md
+introduction-tabs-installation,guide-tabs,guide/introduction.md#L132,Installation,autarkjs.org-0f3465d5,,,unknown,unknown,unknown,unknown,unknown,
+introduction-introCode,guide-playground,guide/introduction.md#L187,Quick Start (introCode),autarkjs.org-0f3465d5,,,partial,unknown,unknown,unknown,unknown,tests/parity/phase11.md

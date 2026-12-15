@@ -13,9 +13,9 @@ def main() -> None:
     counts = Counter((row["surface"], row["origin"]) for row in rows)
     expected = {
         ("gallery", "autark-5.0.0"): 39,
-        ("tutorial", "autark-5.0.0"): 45,
-        ("tutorial", "report-4"): 5,
-        ("guide-group", "report-3"): 53,
+        ("tutorial", "autarkjs.org-0f3465d5"): 50,
+        ("guide-playground", "autarkjs.org-0f3465d5"): 98,
+        ("guide-tabs", "autarkjs.org-0f3465d5"): 7,
     }
     if counts != expected:
         raise ValueError(f"Unexpected reference coverage: {counts}")

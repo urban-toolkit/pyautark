@@ -8,13 +8,13 @@ Status legend: `[ ]` todo · `[~]` in progress or covered elsewhere · `[x]` don
 ## Current status · 2026-12-14
 
 The goal is to close the gaps against Autark 5.0.0 and submit coordinated changes for maintainer review.
-The earlier phases below record the migration history. Phases 8–10 track current verification and delivery.
+The earlier phases below record the migration history. Phases 8–12 track current verification and delivery.
 
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
 | Gallery | All 39 examples passed in one benchmark run (53 cases including variants). | Repeat on the released grammar before merging. |
-| Fidelity | T04 has a visual comparison against JS. D06 compares geometries and B03 compares raster values and RGBA buffers. | Compare rendered views and replay the remaining interactions. |
-| Tutorial and Guide | The [inventory](parity.csv) includes 50 tutorial entries and 53 Guide groups. | Verify five report-only entries, run tutorial cells in sequence and split Guide groups into individual examples. |
+| Fidelity | T04, P02 and P08 have automated visual comparisons against JS. D06 compares geometries and B03 compares raster values and RGBA buffers. | Other views and gestures remain unmeasured. |
+| Tutorial and Guide | Six notebooks ran in order. The [inventory](parity.csv) identifies 50 tutorial figures and 105 Guide components. | Resolve substitute exercises and unverified operations. Guide browser behavior remains open. |
 | Local builds | 135 Python tests and 93 offline widget browser tests passed. The grammar build passed schema and unit tests. | Run the full grammar browser suite and verify the release pin from a clean install. |
 
 **Next up** is coordinated review (Phase 10). Request a grammar release from Fabio and copy Marcos. Fabio will choose the version.
@@ -23,7 +23,9 @@ Visual fidelity, live controls and the remaining chart types are separate work.
 
 **Dependency status.** The Python branch uses the [local grammar build](README.md#testing-an-unreleased-grammar).
 A fresh `npm ci` restores 5.7.3. The widget build rejects that version before touching packaged files.
-All changes remain local. No PRs have been opened.
+[Grammar PR #53](https://github.com/urban-toolkit/autk-grammar/pull/53) and
+[draft pyautark PR #11](https://github.com/urban-toolkit/pyautark/pull/11) are open for review.
+See the [updated gap report in Portuguese](tests/parity/gap-report-pt.md).
 
 ## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
 
@@ -215,8 +217,8 @@ line in `CHANGELOG.md` and the naming table in `python/README.md`.
   citywide extent first. Browser tests check visible fills and a double-click in Midtown Center.
   A general warning for clipped geometry and an explicit extent option remain open.
 - **Styling and events.** Per-feature opacity, size and height, stroke width, declarative map tooltips,
-  region editing and `selectFields` still need work. Jupyter supports `feature_tooltip`.
-- **Guide corrections.** Check Autark’s `guide/pyautark/index.md` for the old `max_raster_cells` and
+  general selection SQL and `selectFields` still need work. Jupyter supports `feature_tooltip`.
+- **Guide corrections.** The local website branch corrects the old `max_raster_cells` and
   `ak.selection()` names. The Python API uses `max_pixels` and `ak.point()`, `ak.interval()` or `ak.multi()`.
 
 ## Phase 7 — Consolidate the runtime for 0.3.0
@@ -238,10 +240,9 @@ line in `CHANGELOG.md` and the naming table in `python/README.md`.
 [parity.csv](parity.csv) tracks Python coverage. The reference is Autark 5.0.0
 (`27750076fdacf02151cc8eb27947717d54d32c59`). Gallery IDs and paths come from `gallery/catalog.ts`.
 Tutorial IDs with two-digit suffixes follow the order of the example figures in each HTML file.
-The reference contains 39 Gallery examples and 45 tutorial cells. Five additional cells come from
-section 4 of the December 2026 gap report (`report-4`). Verify their titles and code against the audited tutorial.
-The 53 `guide-group` rows follow section 3 (`report-3`). Split them into individual playgrounds and API tabs
-when the Guide source is available. Do not count grouped rows as individual playgrounds.
+The Gallery has 39 entries. Documentation at `autarkjs.org@0f3465d5` supplies 50 tutorial figures,
+98 Guide playgrounds and seven API tab groups. Five figures retain section IDs from the gap report.
+The [53 historical Guide assessments](tests/parity/guide-report.csv) are archived separately.
 
 The report columns preserve historical assessments from sections 3 and 5. Blank means no individual rating.
 Use the detailed Gallery lists when the summary totals disagree. The remaining columns track this branch.
@@ -289,8 +290,8 @@ Mark each dimension independently as `unknown`, `pass`, `partial`, `fail` or `n/
 - [x] Check T04 terrain camera distance and sampled image differences against the Gallery at zoom 13.
 - [x] Check P09 brush, hover and bin clicks against JS. Test intersecting filters and row identity separately.
 - [ ] Compare the full Gallery UI separately.
-- [ ] Run tutorial cells in sequence so shared state is part of the comparison.
-- [ ] Record unmeasured examples separately from absent features. Keep each dimension unknown until tested.
+- [x] Run six Python notebooks in order, preserving cell state within each lesson.
+- [x] Record unmeasured examples separately from absent features. Keep each dimension unknown until tested.
 
 ## Phase 9 — Extend grammar and Python together
 
@@ -354,8 +355,8 @@ to multiple buildings. This test change left the adapter archive byte for byte i
 The larger workload remains a separate issue for upstream investigation.
 
 The complete pyautark run passed 135 Python tests, 93 offline browser tests, 17 example
-schema checks and 53 Gallery cases. The inventory check covered 142 references. Only T04
-has an automated image comparison. The network-dependent Overpass tests were excluded.
+schema checks and 53 Gallery cases. The pre-Phase 11 inventory covered 142 rows. At that point only T04
+had an automated image comparison. The network-dependent Overpass tests were excluded.
 A browser regression verifies that an object link to an unnamed plot filters the plot while
 the map layer sharing its table name remains visible. A string target still selects the layer.
 
@@ -384,10 +385,42 @@ assets with a build from the released grammar before merging.
       `npm run test:parity` and `python3 tests/check_parity.py`.
 - [~] The full grammar browser run passed 192 of 193 cases. The revised window test
       passed individually. The second full run stopped after 80 passes.
-- [ ] Open the **autk-grammar** PR first with schema, adapter, examples, tests and migration notes.
-- [ ] Submit the **pyautark** changes in the review units above. Link the grammar PR and
+- [x] Open the **autk-grammar** PR first with schema, adapter, examples, tests and migration notes.
+- [x] Submit the **pyautark** changes in the review units above. Link the grammar PR and
       document how to reproduce the local build while its release is pending.
 - [ ] Coordinate the adapter release with Fabio, copying Marcos. The upstream publish workflow runs after
       successful CI on a push to main and skips an already published version such as 5.7.3.
 - [ ] Before merging pyautark, pin the released grammar, refresh the lockfile, rebuild the bundled widget
       and schema together, and repeat verification from a clean install. Record any remaining limitations.
+
+## Phase 11 — Measure linked views and tutorial coverage
+
+See the [measurements and reproduction steps](tests/parity/phase11.md) and [inventory](parity.csv).
+
+- [x] Verify the five report-only figures and replace grouped Guide ratings with individual source references.
+- [x] Run the six [Python lessons](https://github.com/ctsilva/pyautark-tutorial) in order.
+      Across 37 widgets, check the revised table layouts and document differences from the website.
+- [x] Build and validate all 56 Guide playgrounds with Python tabs. Leave browser execution unknown.
+- [x] Compare P02 and P08 after interaction in JS, grammar and Python. Fix camera fitting and
+      widget sizing. Both sampled maps matched exactly and both chart errors were below 0.011.
+
+Phase 12 adds a fixed region query and native editor. Series selection shares and Guide
+browser comparisons remain open. A missing Python tab alone says nothing about API support.
+The grammar release
+and clean-install verification remain tracked in Phase 10.
+
+## Phase 12 — Reconcile the gap report and the user-facing examples
+
+- [x] Map the 23 shared findings, nine Python findings and original recommendations to
+      [current evidence](tests/parity/gap-report-pt.md). Preserve execution and fidelity as separate measures.
+- [x] Add mixed WKT input, GeoTIFF tags, a named workspace, a spatial query and the native
+      region editor in the tutorial. Align the noise heatmap settings. The six lessons now contain
+      39 widgets. Of 50 reference exercises, 25 ran directly, 17 partially and eight remain unverified.
+- [x] Update 17 pages on the website branch `docs/pyautark-parity`. The embedded
+      runtime stays on pyautark 0.2.0 and grammar 5.7.0. Two separate preview examples validate locally.
+- [x] Correct the two type errors in map selection validation. Python 3.12 mypy passed all 13 files locally.
+- [x] Prepare the [tutorial preview](https://github.com/ctsilva/pyautark-tutorial/tree/preview/grammar-parity) and Guide against the revised widget.
+- [ ] After the package release, replace the preview Git pins with the released dependency.
+- [ ] Finish the Phase 10 release steps. Grammar PR #53 passed its three CI checks.
+      The schema comparison on draft PR #11 needs a matching grammar dependency.
+      Keep the check enabled and let Fabio choose the release version.
