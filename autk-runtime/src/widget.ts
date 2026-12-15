@@ -30,6 +30,11 @@
  * in the `spec` (feature `i` of the table is the `i`th feature drawn), else from the table itself, which the grammar
  * reads once for every feature the layer draws (`rowValues`), so a GeoParquet table has a tooltip too. They are shown
  * as text.
+ *
+ * A map layer whose spec sets `image` (pyautark's `Layer.image`) shows, beside the map, the picture of each feature
+ * picked on it, with its caption: the grammar fills in the layer's templates (`layerImages`), and the panel shows the
+ * pictures of the features picked last, until a pick clears them or the panel is closed. It needs no trait, so an HTML
+ * export, which carries only the spec, has it too.
  */
 
 import { renderUrbanSpec } from './grammar-widget.js';
@@ -52,6 +57,13 @@ interface RenderContext {
 
 type Positions = Record<string, number[]>;
 
+/** A picked feature's picture, as the grammar's `layerImages` gives it. */
+interface LayerImage {
+  position: number;
+  url: string | null;
+  caption?: string;
+}
+
 /** The parts of the grammar the runtime leaves on its container: the map layer that draws a table. */
 type GrammarHost = HTMLElement & {
   __autarkGrammar?: {
@@ -61,6 +73,8 @@ type GrammarHost = HTMLElement & {
     setHidden?(table: string, ids: number[]): void;
     rowValues?(table: string, columns: readonly string[]): Promise<Array<Record<string, unknown> | undefined>>;
     filteredOut?(table: string, filters: readonly unknown[]): Promise<number[]>;
+    mapLayers?(table: string, mapId?: string | number): unknown[];
+    layerImages?(table: string, positions: readonly number[], mapId?: string | number): Promise<LayerImage[]>;
   };
 };
 
@@ -252,6 +266,96 @@ async function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: To
   return applied;
 }
 
+/** The most pictures the panel shows at once; it says how many more were picked. */
+const MAX_PICTURES = 24;
+
+/**
+ * Whether the panel may show a picture at `url`: an address on the web or on the page's own host, a file beside the page,
+ * an image in a `data:` or `blob:` address. Anything else, such as a `javascript:` address, is refused, since the
+ * picture is also a link.
+ */
+function safePictureUrl(url: string): boolean {
+  if (/^data:image\//i.test(url)) return true;
+  try {
+    return ['http:', 'https:', 'blob:', 'file:'].includes(new URL(url, document.baseURI).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** One picture of the panel, a link to it at full size, and its caption; text where there is no picture. */
+function pictureFigure(image: LayerImage): HTMLElement {
+  const figure = document.createElement('figure');
+  figure.style.cssText = 'margin:0 0 10px 0;';
+  const note = (text: string) => {
+    const span = document.createElement('div');
+    span.style.cssText = 'padding:12px;background:#f3f3f3;color:#666;text-align:center;';
+    span.textContent = text;
+    return span;
+  };
+  if (image.url === null) figure.appendChild(note('No picture for this feature'));
+  else if (!safePictureUrl(image.url)) figure.appendChild(note('Picture address refused'));
+  else {
+    const link = document.createElement('a');
+    link.href = image.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const img = document.createElement('img');
+    img.src = image.url;
+    img.loading = 'lazy';
+    img.alt = image.caption ?? '';
+    img.style.cssText = 'display:block;width:100%;height:auto;background:#f3f3f3;';
+    img.addEventListener('error', () => link.replaceWith(note(`Could not load ${image.url}`)), { once: true });
+    link.appendChild(img);
+    figure.appendChild(link);
+  }
+  if (image.caption) {
+    const caption = document.createElement('figcaption');
+    caption.style.cssText = 'margin-top:4px;color:#333;overflow-wrap:anywhere;';
+    caption.textContent = image.caption;
+    figure.appendChild(caption);
+  }
+  return figure;
+}
+
+/** Shows `images`, out of `count` picked, in the panel, or hides it when nothing is picked. */
+function showPictures(panel: HTMLElement, images: readonly LayerImage[], count: number): void {
+  if (count === 0) {
+    panel.style.display = 'none';
+    panel.replaceChildren();
+    return;
+  }
+  const header = document.createElement('div');
+  header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600;';
+  const title = document.createElement('span');
+  title.textContent = count === 1 ? '1 picked' : `${count} picked`;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '×';
+  close.title = 'Close';
+  close.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;';
+  close.addEventListener('click', () => showPictures(panel, [], 0));
+  header.append(title, close);
+  const figures = images.slice(0, MAX_PICTURES).map(pictureFigure);
+  panel.replaceChildren(header, ...figures);
+  if (count > MAX_PICTURES) {
+    const more = document.createElement('div');
+    more.style.color = '#666';
+    more.textContent = `and ${count - MAX_PICTURES} more`;
+    panel.appendChild(more);
+  }
+  panel.style.display = 'block';
+}
+
+/** The tables of the spec's maps whose layers set `image`, with the index of their map. */
+function imageLayers(spec: UrbanSpec): Array<{ table: string; mapIndex: number }> {
+  const maps = (spec as { map?: unknown }).map;
+  const list = (Array.isArray(maps) ? maps : maps ? [maps] : []) as Array<{ layerRefs?: Array<{ dataRef?: string; image?: unknown }> }>;
+  return list.flatMap((map, mapIndex) =>
+    (map.layerRefs ?? []).filter((layer) => layer.image !== undefined && typeof layer.dataRef === 'string').map((layer) => ({ table: layer.dataRef!, mapIndex })),
+  );
+}
+
 function showError(container: HTMLElement, error: unknown): void {
   const pre = document.createElement('pre');
   pre.style.whiteSpace = 'pre-wrap';
@@ -261,10 +365,18 @@ function showError(container: HTMLElement, error: unknown): void {
 }
 
 async function render({ model, el }: RenderContext) {
+  // The panel of pictures sits over the maps, outside the container a new spec empties.
+  const frame = document.createElement('div');
+  frame.style.position = 'relative';
   const container = document.createElement('div');
   container.style.width = '100%';
   container.style.height = (model.get('height') as string) || '640px';
-  el.appendChild(container);
+  const panel = document.createElement('div');
+  panel.style.cssText = 'display:none;position:absolute;top:8px;right:8px;width:320px;max-height:calc(100% - 16px);overflow:auto;'
+    + 'box-sizing:border-box;padding:8px 10px;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,0.3);'
+    + 'font:12px system-ui,sans-serif;z-index:10;';
+  frame.append(container, panel);
+  el.appendChild(frame);
 
   let generation = 0;
   let stopGrammar: (() => void) | undefined;
@@ -274,6 +386,33 @@ async function render({ model, el }: RenderContext) {
   let filterCall = 0;
   let tooltipTables: ReadonlySet<string> = new Set();
   let tooltipCall = 0;
+  let pictureCall = 0;
+
+  /** Shows the pictures of the features picked on a layer with `image`; a later pick supersedes one still reading. */
+  const showPicked = async (table: string, mapIndex: number, selection: readonly number[]) => {
+    const call = ++pictureCall;
+    const grammar = (container as GrammarHost).__autarkGrammar;
+    try {
+      const images = selection.length > 0 && grammar?.layerImages ? await grammar.layerImages(table, selection, mapIndex) : [];
+      if (call === pictureCall) showPictures(panel, images, selection.length);
+    } catch (error) {
+      if (call !== pictureCall) return;
+      console.warn(`The pictures of the features picked on "${table}" could not be read:`, error);
+      showPictures(panel, [], 0);
+    }
+  };
+
+  /** Shows the pictures of what is picked on each layer whose spec sets `image`, on the maps of this run. */
+  const wireImages = (spec: UrbanSpec) => {
+    const grammar = (container as GrammarHost).__autarkGrammar;
+    for (const { table, mapIndex } of imageLayers(spec)) {
+      const layer = grammar?.mapLayers?.(table, mapIndex).pop() as LayerHandle | undefined;
+      if (!layer) continue;
+      layer.map.events.on(CLICK_EVENT, ({ selection, layerId }) => {
+        if (layerId === layer.layerId) void showPicked(table, mapIndex, selection);
+      });
+    }
+  };
 
   /** Sets the tooltips `feature_tooltip` asks for; a later call, or a newer spec, supersedes one still reading values. */
   const setTooltips = async (spec: UrbanSpec, previous: ReadonlySet<string>) => {
@@ -324,6 +463,8 @@ async function render({ model, el }: RenderContext) {
       stopGrammar?.();
       stopGrammar = undefined;
       container.replaceChildren();
+      pictureCall++;
+      showPictures(panel, [], 0);
       const spec = model.get('spec') as UrbanSpec;
       const stop = await renderUrbanSpec(container, spec, (plot, ids) => {
         if (typeof model.set === 'function' && typeof model.save_changes === 'function') {
@@ -341,6 +482,7 @@ async function render({ model, el }: RenderContext) {
       hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, new Set());
       await applyFilters();
       wirePicks();
+      wireImages(spec);
       applyPicked(container as GrammarHost, currentPicked(), spec);
       tooltipTables = new Set();
       await setTooltips(spec, new Set());

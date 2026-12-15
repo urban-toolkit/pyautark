@@ -213,6 +213,8 @@ class Layer(Serializable):
     wedge: dict[str, Any] | None = None
     #: Conditions on the columns of the layer's table, as :meth:`where` adds them.
     filters: tuple[dict[str, Any], ...] = ()
+    #: The picture shown for a picked feature, as :meth:`image` sets it.
+    picture: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         where = f"layer {self.id or ref_name(self.source)}"
@@ -285,6 +287,32 @@ class Layer(Serializable):
         ak.Layer(frames).where("captured_at", min="2016-06-28T14:00:00Z").where("camera_slot", one_of=[3])
         """
         return replace(self, filters=(*self.filters, filter(column, min=min, max=max, one_of=one_of)))
+
+    def image(self, url: str, caption: str | None = None) -> "Layer":
+        """Show a picture beside the map for each feature picked on the layer (a double click), such as a frame's photo.
+
+        ``url`` and ``caption`` are templates over the columns of the layer's table: ``{name}`` stands for the row's
+        value in the column ``name``. A template that is one placeholder, such as ``"{image_url}"``, takes the value as
+        it is; any other escapes each value as part of a path and keeps its slashes, as in ``"images/{path}"``. A
+        relative address is read against the page that shows the map. A row with no value in a column ``url`` reads
+        shows no picture. The layer picks (``pick=True``), and it must be the only layer of its map that does.
+
+        @param url: The picture's address, with at least one column in braces.
+        @param caption: Text shown under the picture, such as its date and attribution.
+        @returns The layer with its picture.
+        @example
+        ak.Layer(frames).image("images/{path}", caption="{frame_id} · {captured_at}")
+        """
+        if not isinstance(url, str) or "{" not in url or "}" not in url:
+            raise ValueError(f"url must name a column in braces, such as 'images/{{path}}', not {url!r}")
+        if caption is not None and not isinstance(caption, str):
+            raise TypeError(f"caption must be text, not {type(caption).__name__}")
+        if self.pick is False:
+            raise ValueError("a layer with an image picks; drop pick=False")
+        picture: dict[str, Any] = {"url": url}
+        if caption is not None:
+            picture["caption"] = caption
+        return replace(self, picture=picture, pick=True)
 
     def style(self, **values: Any) -> "Layer":
         merged = dict(self.style_values or {})
@@ -396,6 +424,9 @@ class Layer(Serializable):
             out.update(self.wedge)
         if self.filters:
             out["filter"] = [dict(f) for f in self.filters]
+        if self.picture:
+            out["isPick"] = True
+            out["image"] = dict(self.picture)
         return out
 
 

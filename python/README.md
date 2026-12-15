@@ -154,6 +154,17 @@ a column for each its own, such as a camera's field of view; 60 degrees when omi
 ak.Layer(frames).encode(color="camera_slot").wedges("heading_deg", spread=90).style(size=8)
 ```
 
+`Layer.image(url, caption=None)` shows, beside the map, the picture of each feature picked on the layer (a double
+click), such as a frame's photo, with its caption. Both are templates over the columns of the layer's table: `{name}`
+stands for the row's value in the column `name`. A template that is one placeholder (`"{image_url}"`) takes the value
+as it is; any other escapes each value as part of a path and keeps its slashes. A relative address is read against the
+page that shows the map, so in an HTML file written beside an `images` folder `"images/{path}"` reads the photos there.
+The layer picks, and must be the only layer of its map that does. The panel needs no trait, so an HTML export has it.
+
+```python
+ak.Layer(frames).wedges("heading_deg").image("images/{path}", caption="{frame_id} · {captured_at}")
+```
+
 A notebook kernel keeps the widget bundle it loaded. After rebuilding the bundle, restart the kernel and reload the page.
 
 ## Names and rules
