@@ -474,6 +474,15 @@ class PlotTests(Validated):
         with self.assertRaisesRegex(ValueError, "rrggbb"):
             ak.Barchart("pts", "kind", "v", annotations=[{**line, "color": "red"}]).to_dict()
 
+    def test_unnamed_plot_and_layer_share_table(self) -> None:
+        select = ak.point("source")
+        source = ak.Scatterplot("pts", "v", "v", selection=select)
+        detail = ak.Table("pts", columns=["v"])
+        views = [ak.Map([ak.Layer("pts")]), source, detail]
+        for target, expected in [(detail, {"target": "pts"}), ("pts", {"target": "map1", "layer": "pts"})]:
+            spec = ak.Spec(data=[points()], views=views, links=[ak.Link(select, target, action="filter")])
+            self.assertEqual(self.build(spec)["links"], [{"source": "source", "action": "filter", **expected}])
+
     def test_bad_plot_fields(self) -> None:
         for opts in [{"top_k": True}, {"top_k": 0}, {"group_by": "city", "color": "kind"},
                      {"group_by": "city", "top_k": 2}, {"scales": {"x": ["a", "a"]}},
@@ -483,6 +492,27 @@ class PlotTests(Validated):
                 ak.Barchart("pts", "kind", "v", **opts).to_dict()
         with self.assertRaises(ValueError):
             ak.Hexbin("pts", "x", "y", radius=0).to_dict()
+
+
+    def test_direct_plot_links_and_filters(self) -> None:
+        brush = ak.interval("brush")
+        click = ak.point("bin")
+        dot = ak.Scatterplot("pts", x="v", y="kind", selection=brush)
+        bars = ak.Histogram("pts", x="v", selection=click)
+        for target in (bars, click, "bin"):
+            out = self.build(ak.Spec(data=[points()], views=[dot, bars], links=[
+                ak.Link(brush, target, action="filter"), ak.Link(click, dot),
+            ]))
+            self.assertEqual(out["links"], [{"source": "brush", "target": "bin", "action": "filter"},
+                                            {"source": "bin", "target": "brush"}])
+            self.assertEqual(out["plot"][1]["events"], ["click"])
+        view = ak.Map([ak.Layer("pts", id="trees", skipped=[0])])
+        out = self.build(ak.Spec(data=[points()], views=[view, dot], links=[ak.Link(brush, "trees", "filter")]))
+        self.assertEqual(out["links"], [{"source": "brush", "target": "map1", "layer": "trees", "action": "filter"}])
+        with self.assertRaisesRegex(ValueError, "same table"):
+            ak.Spec(views=[dot, ak.Table("other", columns=["v"], name="t")], links=[ak.Link(brush, "t")]).to_dict()
+        with self.assertRaisesRegex(ValueError, "target"):
+            ak.Spec(views=[dot], links=[ak.Link(brush, dot)]).to_dict()
 
 
     def test_hover_preserves_selection_events(self) -> None:

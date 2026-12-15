@@ -451,8 +451,8 @@ class SpecTests(unittest.TestCase):
             ak.Spec(views=views, links=[ak.Link(brush, target="nope")]).to_dict()
         with self.assertRaisesRegex(ValueError, "selection 'other'"):
             ak.Spec(views=views, links=[ak.Link("other", target="la")]).to_dict()
-        with self.assertRaisesRegex(NotImplementedError, "filter"):
-            ak.Spec(views=views, links=[ak.Link(brush, target="la", action="filter")]).to_dict()
+        with self.assertRaisesRegex(NotImplementedError, "erase"):
+            ak.Spec(views=views, links=[ak.Link(brush, target="la", action="erase")]).to_dict()
 
     def test_examples_build_without_warnings(self) -> None:
         with warnings.catch_warnings():

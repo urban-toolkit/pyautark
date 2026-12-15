@@ -171,7 +171,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `scales`, `filter`, `annotations`, `top_k` | `scales`, `filter`, `annotations`, `topK` (bars, histograms, pies and donuts) |
 | On every plot: `axis_labels`, `tick_formats`, `selected=[...]`, `mark_color`, `highlight_color`, `osm_elements` | `axisLabels` (a table's headers), `tickFormats`, `selection`, `markColor`, `highlightColor`, `osmElements` |
 | `color=..., scale=ak.Scale(...)` on `Scatterplot`, `Barchart`, `ParallelCoordinates` | `color`, `colorMapInterpolator` / `categoricalColorMapInterpolator`, `colorMapRange` / `colorMapDomain`, `normalization` |
-| `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
+| `Link(selection, target, action="highlight")` | `links[]` from a plot to another plot or a map layer. Actions are `highlight` and `filter`. |
 
 Rules worth knowing:
 
@@ -181,7 +181,7 @@ Rules worth knowing:
 - **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id` (else its table), by the `Layer` itself, or by a `(map, layer)` pair, where the map is a `Map` or its name. A layer id that two maps draw (two workspaces may each have a `roads`) is refused with the names of both maps; name the map then. An unnamed map gets `map1`, `map2`, ... when a link needs it.
 - **Sources run before compute passes, unless `after="compute"`.** A source that reads a table a compute pass made is refused without it. With it, the source reads what autk-db holds, so the pass that last writes each table it reads needs `write_back=True`, or it is refused.
 - **A spec may have no views**: one that only loads and transforms tables.
-- **`picked` on a layer and `selected` on a plot linked to it are refused together**: both say what the two show first.
+- **`picked` on a layer and `selected` on a plot linked by highlighting are refused together**: both say what the two show first.
 - **Plots share one mark color and one highlight color per page**: plots that set different ones are refused.
 - **Camera zoom** follows `AutkMap.setView` in the [local grammar build](../README.md#testing-an-unreleased-grammar).
   Use levels 0 through 30, including fractional levels. Each level doubles the scale. The map uses 256 CSS pixel
@@ -192,7 +192,7 @@ Rules worth knowing:
   The old workaround of zoom 26 now gives a close-up. For a Mercator map 600 CSS pixels high with the default
   field of view, adding about 3.5 to the old level preserves framing. Keep relative tour steps unchanged.
 - **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
-- **Links highlight.** Other actions are refused.
+- **Links highlight by default.** Use `action="filter"` to restrict the target to matching rows in the local grammar build.
 - **Give plots in a grid a `width` and `height`** (pixels) so they fit their cells.
 - **What the grammar has no field for is reported with a `UserWarning` and left out**, for example `strokeWidth`, or sizing or opacity driven by a field.
 - `metadata` (title, ...) is for the page that shows the spec and is not serialized.
@@ -265,6 +265,32 @@ With the [local grammar build](../README.md#testing-an-unreleased-grammar), use
 `ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=ak.point("districts"), hover=True)`
 to compare areas by district. [The complete example](../examples/python/boxplot_district.py)
 links each box to neighborhoods on the map.
+
+## Linked plots and filters
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), a brush can filter a table and
+a map together. Use a GeoJSON source with the fields shown below.
+
+```python
+brush = ak.interval("area_brush")
+points = ak.Scatterplot(areas, x="shape_area", y="shape_leng", selection=brush)
+details = ak.Table(areas, columns=["ntaname", "shape_area"], name="details")
+layer = ak.Layer(areas, id="districts")
+spec = ak.Spec(
+    data=[areas],
+    views=[ak.Map([layer]), points, details],
+    links=[ak.Link(brush, details, action="filter"), ak.Link(brush, layer, action="filter")],
+)
+```
+
+Filters on the same target intersect. Clearing a brush removes only its filter. Independently hidden
+map features stay hidden. Even when a table shows a subset, its selections report original row positions.
+
+Omit `action` to highlight. Pass the target plot, its selection, or its id. A layer wins a name collision,
+so pass the plot object to disambiguate. Direct plot links and filters require the same table and workspace.
+Each gesture travels one link. For two-way highlighting, add a link in each direction. Enable `hover=True`
+on the source to forward temporary highlights. Hover leaves filters unchanged. See
+[two_linked_plots.py](../examples/python/two_linked_plots.py) for a scatterplot and clickable histogram.
 
 ## Live map controls
 

@@ -9,6 +9,7 @@ from ._serialise import Serializable, ref_name, to_plain
 from .display import open_window, to_embedded_html
 from .data import Workspace
 from .links import Link
+from .selections import Selection
 from .transforms import Compute
 from .views import Barchart, Boxplot, Bubble, Density, Pie, EventSeries, Heatmatrix, Hexbin, Histogram, Layer, Map, ParallelCoordinates, Scatterplot, Table, Timeseries
 
@@ -115,7 +116,7 @@ class AutarkSpec(Serializable):
         plots: list[Any],
         plot_dicts: list[dict[str, Any]],
     ) -> list[dict[str, str]]:
-        """Resolves each link to the plot that owns the selection and the map that draws the layer."""
+        """Resolves each link to the plot that owns the selection and its target plot or map layer."""
         if not self.links:
             return []
         plot_ids = {
@@ -126,6 +127,8 @@ class AutarkSpec(Serializable):
         # A map a link points at needs an id; unnamed maps get map1, map2, ... by position, skipping the names other
         # maps already have, so a generated id never collides with an explicit one.
         taken = {map_dict["id"] for map_dict in map_dicts if "id" in map_dict}
+        plot_keys = {p.get("id", p["dataRef"]): p for p in plot_dicts}
+        taken.update(plot_keys)
         for index, map_dict in enumerate(map_dicts, start=1):
             if "id" not in map_dict:
                 number = index
@@ -143,21 +146,44 @@ class AutarkSpec(Serializable):
 
         out = []
         for link in self.links:
-            action = link.action or "highlight"
-            if action != "highlight":
-                raise NotImplementedError(f"Link action {action!r}: UrbanSpec links by highlighting only")
+            action = "highlight" if link.action is None else link.action
+            if action not in ("highlight", "filter"):
+                raise NotImplementedError(f"Unknown link action {action!r}")
             selection = ref_name(link.selection)
             if selection not in plot_ids:
                 raise ValueError(f"Link refers to selection {selection!r}, which no view declares")
+            source = plot_keys[plot_ids[selection]]
+            extra = {"action": action} if action == "filter" else {}
+            target = next((key for key, view in zip(plot_keys, plots) if view is link.target), None)
+            if isinstance(link.target, Selection):
+                target = link.target.name
+            elif isinstance(link.target, str) and link.target in plot_keys and not any(
+                entry[3] == link.target for entry in layers
+            ):
+                target = link.target
+            if target is not None:
+                if target not in plot_keys or target == plot_ids[selection]:
+                    raise ValueError(f"Invalid plot link target {target!r}")
+                other = plot_keys[target]
+                if (source["dataRef"] != other["dataRef"] or source.get("workspace", "autk") != other.get("workspace", "autk")
+                        or bool(source.get("osmElements")) != bool(other.get("osmElements"))):
+                    raise ValueError("Linked plots must use the same table, workspace and osm_elements setting")
+                out.append({"source": plot_ids[selection], "target": target, **extra})
+                continue
             map_id, layer_key = _link_target(link.target, layers)
             plot = next(plot for plot in plots if plot.selection is not None and plot.selection.name == selection)
             layer = next(entry[2] for entry in layers if entry[1] == map_id and entry[3] == layer_key)
-            if plot.selected is not None and layer.picked:
+            if action == "filter":
+                view = next(view for view, name, _, _ in layers if name == map_id)
+                if (source["dataRef"] != ref_name(layer.source)
+                        or source.get("workspace", "autk") != (view.workspace or "autk")):
+                    raise ValueError("A filter must target a layer of the same table and workspace")
+            elif plot.selected is not None and layer.picked:
                 raise ValueError(
                     f"Layer {layer_key!r} sets picked and the plot of {selection!r}, linked to it, sets selected; "
                     "both say what the two show at first, so set one of them"
                 )
-            out.append({"source": plot_ids[selection], "target": map_id, "layer": layer_key})
+            out.append({"source": plot_ids[selection], "target": map_id, "layer": layer_key, **extra})
         return out
 
     def to_json(self, *, indent: int | None = 2) -> str:

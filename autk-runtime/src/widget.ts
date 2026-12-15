@@ -108,11 +108,16 @@ function applyHidden(container: GrammarHost, hidden: Positions, previous: Readon
       console.warn('autk-map has no setSkipped, so the "hidden" trait cannot hide features');
       return applied;
     }
-    layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
+    const grammar = container.__autarkGrammar;
+    if (grammar?.setHidden) grammar.setHidden(table, hidden[table] ?? []);
+    else layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
     if (table in hidden) applied.add(table);
   }
   return applied;
 }
+
+// Restore any grammar hover link when the widget removes its tooltip.
+const hoverBeforeTooltip = new WeakMap<RuntimeMap, string | undefined>();
 
 type TooltipFields = Record<string, Record<string, string>>;
 

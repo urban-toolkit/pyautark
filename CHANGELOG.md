@@ -17,6 +17,8 @@ version is below 1.0, a minor release may change the API.
 - Group bars, scatterplots and time series with `group_by`. Set axis domains with `scales`, add
   `annotations`, filter rows with `filter` and rank bars with `top_k`. Use `ak.Hexbin` for
   two-dimensional counts. These features require the local grammar build.
+- Link plots directly with `ak.Link(selection, target_plot)`. Choose `action="filter"` for a plot or vector
+  layer to show matching rows. Earlier versions rejected filter links. Requires the local grammar build.
 - `Map(params=[...])` accepts `MapParam` controls for style presets, layer opacity and borders in the widget
   and standalone HTML. Requires the local grammar build.
 - `Camera(route=ak.CameraRoute(...))` follows a street path, turns and rises to an overview. The widget offers Replay.

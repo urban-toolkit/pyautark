@@ -144,6 +144,59 @@ async function hover(page: Page, where: { x: number; y: number }) {
     await page.waitForTimeout(600);
 }
 
+test('a filter targets an unnamed plot sharing its table name with a layer', async ({ page }) => {
+    const info = await page.evaluate(s => window.runWidget(s, 0), {
+        ...SPEC,
+        map: { id: 'map1', layerRefs: [{ dataRef: 'zones' }] },
+        plot: [
+            { id: 'source', dataRef: 'zones', mark: 'scatter', axis: ['population', 'population'], events: ['click'], height: 170 },
+            { dataRef: 'zones', mark: 'table', axis: ['name', 'population'] },
+        ],
+        links: [{ source: 'source', target: 'zones', action: 'filter' }],
+    });
+    expect(info.error).toBeNull();
+    const rows = page.locator('#w0 tr.autkMark');
+    await expect(rows).toHaveCount(2);
+    await page.locator('#w0 circle.autkMark').nth(1).click({ force: true });
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('East');
+    expect((await zonesLayer(page, 'zones')).skipped).toEqual([]);
+});
+
+test('filtering keeps original plot positions and respects live hidden rows on clear', async ({ page }) => {
+    const spec = {
+        ...SPEC,
+        map: { ...SPEC.map, id: 'm' },
+        plot: [
+            { id: 'source', dataRef: 'zones', mark: 'scatter', axis: ['population', 'population'], events: ['click'], height: 170 },
+            { id: 'detail', dataRef: 'zones', mark: 'table', axis: ['name', 'population'], events: ['click'] },
+        ],
+        links: [
+            { source: 'source', target: 'detail', action: 'filter' },
+            { source: 'source', target: 'm', action: 'filter' },
+            { source: 'detail', target: 'm' },
+        ],
+    };
+    const info = await page.evaluate(s => window.runWidget(s, 0), spec);
+    expect(info.error).toBeNull();
+    const rows = page.locator('#w0 tr.autkMark');
+    const east = page.locator('#w0 circle.autkMark').nth(1);
+    await expect(rows).toHaveCount(2);
+    await east.click({ force: true });
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('East');
+    expect((await zonesLayer(page)).skipped).toEqual([0]);
+    await rows.first().click();
+    expect((await zonesLayer(page)).highlighted).toEqual([1]);
+    const writes = await page.evaluate(() => window.writes);
+    expect(writes.at(-1)?.selections).toEqual({ source: [1], detail: [1] });
+    await page.evaluate(() => window.setTrait(0, 'hidden', { zones: [1] }));
+    expect((await zonesLayer(page)).skipped).toEqual([0, 1]);
+    await east.click({ force: true });
+    await expect(rows).toHaveCount(2);
+    expect((await zonesLayer(page)).skipped).toEqual([1]);
+});
+
 test('map parameters stay local to a map and release controls on a new spec', async ({ page }) => {
     const map = {
         ...SPEC.map, params: [
