@@ -427,6 +427,79 @@ def _lonlat(p: tuple[float, float]) -> None:
 
 
 @dataclass(frozen=True)
+class NamedRegion(Serializable):
+    """An editable closed ring of longitude and latitude pairs."""
+
+    name: str
+    ring: list[tuple[float, float]]
+    color: str = "#126a82"
+
+    def __post_init__(self) -> None:
+        require_hex("NamedRegion color", self.color)
+        if len(self.ring) < 4 or self.ring[0] != self.ring[-1]:
+            raise ValueError("NamedRegion needs a closed ring of at least four coordinates")
+        for point in self.ring:
+            _lonlat(point)
+
+
+@dataclass(frozen=True)
+class NamedFlow(Serializable):
+    """A directed flow between named regions. Coordinates a and b anchor the arrow."""
+
+    name: str
+    origin: str = dataclass_field(metadata={"json": "from"})
+    destination: str = dataclass_field(metadata={"json": "to"})
+    a: tuple[float, float]
+    b: tuple[float, float]
+    color: str = "#6d28d9"
+
+    def __post_init__(self) -> None:
+        require_hex("NamedFlow color", self.color)
+        _lonlat(self.a)
+        _lonlat(self.b)
+
+
+@dataclass(frozen=True)
+class TripSummary(Serializable):
+    """Column names for hourly brushing, five-minute duration bins and mean fare."""
+
+    hour: str
+    duration_seconds: str
+    fare_usd: str
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(key, str) and key.strip() for key in (self.hour, self.duration_seconds, self.fare_usd)):
+            raise ValueError("TripSummary requires nonempty column names")
+
+    def to_dict(self) -> dict[str, str]:
+        return {"hour": self.hour, "durationSeconds": self.duration_seconds, "fareUsd": self.fare_usd}
+
+
+@dataclass(frozen=True)
+class FlowData(Serializable):
+    """Longitude and latitude column pairs for a map's origin and destination points."""
+
+    source: object
+    origin: tuple[str, str]
+    destination: tuple[str, str]
+    limit: int = 2500
+    trip_summary: TripSummary | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        for pair in (self.origin, self.destination):
+            if (not isinstance(pair, (tuple, list)) or len(pair) != 2
+                    or not all(isinstance(key, str) and key.strip() for key in pair)):
+                raise ValueError("FlowData needs two column names per endpoint")
+        if type(self.limit) is not int or self.limit < 1:
+            raise ValueError("FlowData limit must be a positive integer")
+        out: dict[str, Any] = {"dataRef": ref_name(self.source), "origin": list(self.origin),
+                               "destination": list(self.destination), "limit": self.limit}
+        if self.trip_summary is not None:
+            out["tripSummary"] = self.trip_summary.to_dict()
+        return out
+
+
+@dataclass(frozen=True)
 class Map(Serializable):
     layers: list[Layer] = dataclass_field(default_factory=list)
     name: str | None = None
@@ -446,6 +519,9 @@ class Map(Serializable):
     #: A 3D ground from an elevation raster or streaming tiles.
     terrain: Terrain | TerrainTiles | None = None
     params: list[MapParam] | None = None
+    regions: list[NamedRegion] | None = None
+    flows: list[NamedFlow] | None = None
+    flow_data: FlowData | None = None
 
     def __post_init__(self) -> None:
         if self.camera and self.camera.fit_bounds and self.terrain:
@@ -456,6 +532,13 @@ class Map(Serializable):
             if self.camera is None or self.camera.center is None or self.camera.zoom is None:
                 raise ValueError("A map with only tiles requires a camera center and zoom")
         where = f"map {self.name or ''}".strip()
+        regions = {region.name for region in self.regions or []}
+        names = [item.name for item in [*(self.regions or []), *(self.flows or [])]]
+        if len(names) != len(set(names)) or any(not name.strip() for name in names):
+            raise ValueError(f"{where}: regions and flows need unique nonempty names")
+        for flow in self.flows or []:
+            if flow.origin not in regions or flow.destination not in regions:
+                raise ValueError(f"{where}: flow {flow.name!r} names an unknown region")
         if self.params:
             ids = {layer.id or ref_name(layer.source) for layer in self.layers}
             if len({p.name for p in self.params}) != len(self.params):
@@ -527,6 +610,12 @@ class Map(Serializable):
             out["params"] = to_plain(self.params)
         if self.show_ui is not None:
             out["showUi"] = self.show_ui
+        if self.regions:
+            out["regions"] = to_plain(self.regions)
+        if self.flows:
+            out["flows"] = to_plain(self.flows)
+        if self.flow_data:
+            out["flowData"] = self.flow_data.to_dict()
         if self.highlight_color is not None:
             out["highlightColor"] = self.highlight_color
         if self.invalid_value_color is not None:

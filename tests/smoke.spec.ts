@@ -202,6 +202,40 @@ async function render(page: Page, spec: unknown, index = 0) {
     return info;
 }
 
+test('Manhattan flow brushing and dragging a region update trips and attached arrows', async ({ page }) => {
+    await render(page, spec(join(ROOT, 'tests', '.specs'), 'manhattan_flows.json'));
+    const summary = page.locator('#w0 section output');
+    await expect(summary).toHaveText('2 trips · $22.00 avg fare · 21.1 min avg');
+    const box = (await page.locator('[data-trip-chart="hour"] rect.overlay').first().boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 1, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(summary).toHaveText('0 trips · No matching trips');
+    await page.mouse.click(box.x + box.width * 0.75, y);
+    await expect(summary).toHaveText('2 trips · $22.00 avg fare · 21.1 min avg');
+    await page.mouse.move(box.x + box.width * 0.55, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 1, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(summary).toHaveText('1 trip · $25.50 avg fare · 30.2 min avg');
+
+    await page.locator('[data-selection-tool="move"]').click({ timeout: 5000 });
+    const canvas = page.locator('#w0 canvas').first();
+    const mapBox = (await canvas.boundingBox())!;
+    const [start, end] = await page.evaluate(() => {
+        type MapHost = { __autarkGrammar: { maps: { lonLatToScreen(x: number, y: number): number[] }[] } };
+        const map = (document.querySelector('#w0 > div') as unknown as MapHost).__autarkGrammar.maps[0];
+        return [-73.985, -73.975].map(lon => map.lonLatToScreen(lon, 40.755));
+    });
+    await page.mouse.move(mapBox.x + start[0], mapBox.y + start[1]);
+    await page.mouse.down();
+    await page.mouse.move(mapBox.x + end[0], mapBox.y + end[1], { steps: 8 });
+    await page.mouse.up();
+    await expect(summary).toHaveText('1 trip · $18.50 avg fare · 12.0 min avg');
+});
+
 for (const file of SPEC_FILES) {
     test(`draws examples/specs/${file}`, async ({ page }) => {
         const info = await render(page, spec(join(ROOT, 'examples', 'specs'), file));

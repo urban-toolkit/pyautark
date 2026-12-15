@@ -214,6 +214,41 @@ class MapTests(Validated):
         with self.assertRaisesRegex(ValueError, "point_size_units"):
             ak.Layer("dots", point_size_units="planar").to_dict()
 
+    def test_trip_summary(self) -> None:
+        trips = ak.FlowData("rides", ("x", "y"), ("u", "v"))
+        self.assertNotIn("tripSummary", trips.to_dict())
+        summary = ak.TripSummary("hour", "seconds", "fare")
+        rides = ak.FlowData("rides", ("x", "y"), ("u", "v"), trip_summary=summary)
+        view = ak.Map([ak.Layer("zones")], flow_data=rides)
+        result = self.build(ak.Spec(views=[view]))["map"]["flowData"]
+        self.assertEqual(result["tripSummary"], {
+            "hour": "hour", "durationSeconds": "seconds", "fareUsd": "fare",
+        })
+        with self.assertRaisesRegex(ValueError, "nonempty"):
+            ak.TripSummary("hour", "seconds", " ")
+
+    def test_named_regions_and_flows(self) -> None:
+        start = ak.NamedRegion("A", [(0, 0), (1, 0), (1, 1), (0, 0)])
+        end = ak.NamedRegion("B", [(2, 0), (3, 0), (3, 1), (2, 0)])
+        flow = ak.NamedFlow("route", "A", "B", (0.5, 0.2), (2.5, 0.2))
+        layers = [ak.Layer("zones")]
+        view = ak.Map(layers, regions=[start, end], flows=[flow], show_ui={"selection": True},
+                      flow_data=ak.FlowData("trips", ("x", "y"), ("u", "v"), limit=1))
+        result = self.build(ak.Spec(views=[view]))["map"]
+        self.assertEqual(result["flows"][0]["from"], "A")
+        self.assertEqual(result["flowData"]["dataRef"], "trips")
+        self.assertTrue(result["showUi"]["selection"])
+        with self.assertRaisesRegex(ValueError, "unknown region"):
+            ak.Map(layers, regions=[start], flows=[flow])
+        with self.assertRaisesRegex(ValueError, "unique"):
+            ak.Map(layers, regions=[start, start])
+        with self.assertRaisesRegex(ValueError, "closed"):
+            ak.NamedRegion("bad", [(0, 0), (1, 0), (1, 1), (0, 1)])
+        with self.assertRaisesRegex(ValueError, "longitude"):
+            ak.NamedRegion("bad", [(0, 0), (200, 0), (1, 1), (0, 0)])
+        with self.assertRaisesRegex(ValueError, "positive"):
+            ak.FlowData("trips", ("x", "y"), ("u", "v"), limit=0).to_dict()
+
     def test_tile_only_map(self) -> None:
         camera = ak.Camera(center=(-43.1, -22.9), zoom=13)
         for terrain in (None, ak.TerrainTiles()):

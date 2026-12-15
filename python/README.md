@@ -412,6 +412,38 @@ python ../examples/python/spatial_join.py --validate
 
 MIT License
 
+### Named regions and flows
+
+The [Manhattan example](../examples/python/manhattan_flows.py) uses four illustrative trips offline.
+Use the local grammar build and set `show_ui={"selection": True}` to enable the map editor.
+
+- `ak.NamedRegion(name, ring, color)` takes a closed ring of longitude and latitude pairs in degrees.
+- `ak.NamedFlow(name, origin, destination, a, b, color)` links two regions by name. The coordinates
+  `a` and `b` anchor the arrow. Use a distinct name for each region and flow.
+- `ak.FlowData(trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"))` reads the
+  endpoint columns once when the map loads. Pass it as `flow_data` alongside `regions` and `flows` on `ak.Map`.
+
+With arrows present, trips must follow at least one arrow from origin to destination. Remove all arrows
+to show trips with either endpoint in a region. Boundary points count. Clear the regions to remove the
+point layers. The map draws up to `limit` matching pairs (2,500 by default). Rebuild the map if the
+source changes. Editing happens in the browser and leaves the Python spec unchanged.
+
+To link a pickup-hour chart and a duration chart to the map, supply the names of the local hour
+(0–23), elapsed seconds and US dollar fare columns in the same table.
+
+```python
+flow_data = ak.FlowData(
+    trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"),
+    trip_summary=ak.TripSummary("hour", "duration_sec", "fare_usd"),
+)
+```
+
+The bars show all trips and highlight the share matching your selection. Drag across pickup hours
+to narrow the map points, duration highlights and averages. The display limit applies only to
+point pairs. Click outside the brush to restore the spatial selection. Moving a region resets
+the brush and moves its attached arrows. Without a region or flow, brushing filters the duration
+chart and averages across the full table and leaves the map without trip points.
+
 ### Basemaps
 
 With the local grammar build, a center and zoom let you open a map without any data tables.

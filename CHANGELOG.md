@@ -9,6 +9,10 @@ version is below 1.0, a minor release may change the API.
 
 - Fit flat maps to their layers, choose planar point radii and scale road widths with the local grammar build.
 - Add Bubble, Density, Pie and Donut views and table column formats with the local grammar build.
+- Add `trip_summary=ak.TripSummary("hour", "duration_sec", "fare_usd")` to `FlowData` to link
+  an hourly brush to trip endpoints, duration bars and average fares with the local grammar build.
+- Use `NamedRegion`, `NamedFlow` and `FlowData` with the local grammar build to edit regions and
+  filter trip endpoints on a map. Enable the editor with `show_ui={"selection": True}`.
 - Maps can start with only a basemap and a camera center and zoom. Add `ak.TerrainTiles()`
   for streaming AWS Terrarium elevation. Both features require the local grammar build.
 - Filter local OSM extracts with `tag_sets`. Draw GeoTIFFs with `Layer(rgb_bands=...)` and decode
