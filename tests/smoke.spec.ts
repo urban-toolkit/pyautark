@@ -236,6 +236,51 @@ test('Manhattan flow brushing and dragging a region update trips and attached ar
     await expect(summary).toHaveText('1 trip · $18.50 avg fare · 12.0 min avg');
 });
 
+test('building summary reports a hovered height, a pick and a clear', async ({ page }) => {
+    const features = [10, 12, 14].map((height, i) => {
+        const x = -73.99 + i * 0.0004;
+        return { type: 'Feature', properties: { name: 'Block ' + i, height },
+            geometry: { type: 'Polygon', coordinates: [[[x, 40.75], [x + 0.0002, 40.75],
+                [x + 0.0002, 40.7502], [x, 40.7502], [x, 40.75]]] } };
+    });
+    await render(page, {
+        data: [{ type: 'geojson', outputTableName: 'city', layerType: 'buildings',
+            geojsonObject: { type: 'FeatureCollection', features } }],
+        map: { camera: { fitBounds: true }, layerRefs: [{ dataRef: 'city', isPick: true }],
+            buildingAnalysis: { type: 'summary', buildings: 'city' } },
+    });
+    const [x, y] = await page.evaluate(() => {
+        type Host = { __autarkGrammar: { maps: { lonLatToScreen(x: number, y: number): number[] }[] } };
+        return (document.querySelector('#w0 > div') as unknown as Host).__autarkGrammar.maps[0]
+            .lonLatToScreen(-73.9895, 40.7501);
+    });
+    const canvas = page.locator('#w0 canvas').first();
+    const clear = page.getByRole('button', { name: 'Clear selection', exact: true });
+    await expect(clear).toBeDisabled();
+    await canvas.dblclick({ position: { x, y } });
+    await expect(page.locator('#w0 output').first()).toContainText('Tallest: 12 m · Average display height: 12 m');
+    await canvas.hover({ position: { x, y } });
+    await expect(page.getByText('Block 1', { exact: false })).toBeVisible();
+    await clear.click();
+    await expect(clear).toBeDisabled();
+    await expect(page.locator('#w0 output').first()).toContainText('Double-click buildings');
+});
+
+test('building analysis responds to kernel picks and clears the result', async ({ page }) => {
+    await render(page, spec(join(ROOT, 'tests', '.specs'), 'building_analysis.json'));
+    const summary = page.locator('#w0 output').first();
+    await expect(summary).toContainText('Double-click a building');
+    const select = (ids: number[]) => page.evaluate(ids => window.setTrait(0, 'picked', { table_osm_buildings: ids }), ids);
+    await select([0]);
+    await expect(summary).toContainText('1940 windows', { timeout: 30000 });
+    await select([1]);
+    await expect(summary).toContainText('Analyzing building 1');
+    await select([]);
+    await expect(summary).toContainText('Double-click a building');
+    await select([0]);
+    await expect(summary).toContainText('Building 0 · 1940 windows', { timeout: 30000 });
+});
+
 for (const file of SPEC_FILES) {
     test(`draws examples/specs/${file}`, async ({ page }) => {
         const info = await render(page, spec(join(ROOT, 'examples', 'specs'), file));

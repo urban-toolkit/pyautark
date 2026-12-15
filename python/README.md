@@ -412,6 +412,34 @@ python ../examples/python/spatial_join.py --validate
 
 MIT License
 
+### Building analysis
+
+The [Lower Manhattan example](../examples/python/building_analysis.py) uses a bundled OSM extract
+and the local grammar build. Double-click a building to run the analysis, then double-click empty
+space to clear it. The map requires WebGPU. Pass the names of the displayed layers, using the
+layer ID when set and the table name otherwise.
+
+```python
+analysis = ak.BuildingAnalysis("view_score", "city", "parks", "water")
+view = ak.Map(
+    [ak.Layer("parks"), ak.Layer("water"), ak.Layer("city", pick=True)],
+    building_analysis=analysis,
+)
+```
+
+The selected building is excluded from the rendered scene. The window mesh uses ten floors
+and scores each window by its view of water (20%), parks (35%) and sky (45%). The summary
+reports the mean across windows. Use `ak.BuildingAnalysis("visibility", "city")` to color
+surrounding buildings by their average visible share from vertical viewpoints instead.
+A later pick supersedes an earlier one. Results stay in the browser.
+
+To inspect heights across a selection, use `ak.BuildingAnalysis("summary", "city")`
+with a pickable buildings layer. Hover to see its name, height and source. Double-click to
+toggle buildings, or use **Clear selection**. The panel reports the share with height data,
+the tallest tagged building and the average display height. The calculation includes building
+parts, estimates three meters per floor when only levels are available, and uses a 20 m display
+height when no tags are available. Try `building_spec("summary")` in the example above.
+
 ### Named regions and flows
 
 The [Manhattan example](../examples/python/manhattan_flows.py) uses four illustrative trips offline.

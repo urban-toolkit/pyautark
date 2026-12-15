@@ -214,6 +214,31 @@ class MapTests(Validated):
         with self.assertRaisesRegex(ValueError, "point_size_units"):
             ak.Layer("dots", point_size_units="planar").to_dict()
 
+    def test_building_summary(self) -> None:
+        summary = ak.BuildingAnalysis("summary", "blocks")
+        view = ak.Map([ak.Layer("blocks", pick=True)], building_analysis=summary)
+        spec = self.build(ak.Spec(views=[view]))
+        self.assertEqual(spec["map"]["buildingAnalysis"], {"type": "summary", "buildings": "blocks"})
+        with self.assertRaisesRegex(ValueError, "only buildings"):
+            ak.BuildingAnalysis("summary", "blocks", parks="parks")
+
+    def test_building_analysis(self) -> None:
+        buildings = ak.Layer("blocks", id="city", pick=True)
+        layers = [buildings, ak.Layer("park"), ak.Layer("river")]
+        analysis = ak.BuildingAnalysis("view_score", "city", "park", "river")
+        spec = self.build(ak.Spec(views=[ak.Map(layers, building_analysis=analysis)]))
+        self.assertEqual(spec["map"]["buildingAnalysis"], {
+            "type": "viewScore", "buildings": "city", "parks": "park", "water": "river",
+        })
+        with self.assertRaisesRegex(ValueError, "unknown layer"):
+            ak.Map([buildings], building_analysis=analysis)
+        with self.assertRaisesRegex(ValueError, "parks and water"):
+            ak.BuildingAnalysis("view_score", "city")
+        visibility = ak.BuildingAnalysis("visibility", "city")
+        with self.assertRaisesRegex(ValueError, "pick=True"):
+            ak.Map([ak.Layer("city")], building_analysis=visibility)
+        self.assertEqual(visibility.to_dict(), {"type": "visibility", "buildings": "city"})
+
     def test_trip_summary(self) -> None:
         trips = ak.FlowData("rides", ("x", "y"), ("u", "v"))
         self.assertNotIn("tripSummary", trips.to_dict())

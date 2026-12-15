@@ -500,6 +500,30 @@ class FlowData(Serializable):
 
 
 @dataclass(frozen=True)
+class BuildingAnalysis(Serializable):
+    """Summarize picked building heights or compute visibility or window view scores. Names are layer IDs."""
+
+    mode: Literal["summary", "visibility", "view_score"]
+    buildings: str
+    parks: str | None = None
+    water: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.mode not in ("summary", "visibility", "view_score"):
+            raise ValueError("BuildingAnalysis expects summary, visibility or view_score")
+        if self.mode != "view_score" and (self.parks is not None or self.water is not None):
+            raise ValueError(f"{self.mode} uses only buildings")
+        ids = [self.buildings] if self.mode != "view_score" else [self.buildings, self.parks, self.water]
+        if any(not key for key in ids) or len(set(ids)) != len(ids):
+            raise ValueError("BuildingAnalysis needs distinct layer IDs, including parks and water for view_score")
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.mode != "view_score":
+            return {"type": self.mode, "buildings": self.buildings}
+        return {"type": "viewScore", "buildings": self.buildings, "parks": self.parks, "water": self.water}
+
+
+@dataclass(frozen=True)
 class Map(Serializable):
     layers: list[Layer] = dataclass_field(default_factory=list)
     name: str | None = None
@@ -522,6 +546,7 @@ class Map(Serializable):
     regions: list[NamedRegion] | None = None
     flows: list[NamedFlow] | None = None
     flow_data: FlowData | None = None
+    building_analysis: BuildingAnalysis | None = None
 
     def __post_init__(self) -> None:
         if self.camera and self.camera.fit_bounds and self.terrain:
@@ -532,6 +557,15 @@ class Map(Serializable):
             if self.camera is None or self.camera.center is None or self.camera.zoom is None:
                 raise ValueError("A map with only tiles requires a camera center and zoom")
         where = f"map {self.name or ''}".strip()
+        if self.building_analysis:
+            analysis = self.building_analysis
+            by_id = {layer.id or ref_name(layer.source): layer for layer in self.layers}
+            for key in (analysis.buildings, analysis.parks, analysis.water):
+                if key is not None and key not in by_id:
+                    raise ValueError(f"{where}: building_analysis names unknown layer {key!r}")
+            buildings = by_id[analysis.buildings]
+            if not buildings.pick and not buildings.picked:
+                raise ValueError(f"{where}: building_analysis requires pick=True on the buildings layer")
         regions = {region.name for region in self.regions or []}
         names = [item.name for item in [*(self.regions or []), *(self.flows or [])]]
         if len(names) != len(set(names)) or any(not name.strip() for name in names):
@@ -614,6 +648,8 @@ class Map(Serializable):
             out["regions"] = to_plain(self.regions)
         if self.flows:
             out["flows"] = to_plain(self.flows)
+        if self.building_analysis:
+            out["buildingAnalysis"] = self.building_analysis.to_dict()
         if self.flow_data:
             out["flowData"] = self.flow_data.to_dict()
         if self.highlight_color is not None:

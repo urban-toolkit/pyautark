@@ -85,13 +85,18 @@ function layerOf(container: GrammarHost, table: string): LayerHandle | undefined
  * Highlights on each table's layer exactly the features `picked` lists (and clears the layer when it lists none),
  * leaving a layer alone when it already shows them, so the change that picking itself makes is not answered again.
  */
-function applyPicked(container: GrammarHost, picked: Positions): void {
+function applyPicked(container: GrammarHost, picked: Positions, spec: UrbanSpec): void {
+  const maps = Array.isArray(spec.map) ? spec.map : [spec.map];
   for (const [table, ids] of Object.entries(picked)) {
     const layer = layerOf(container, table);
     if (!layer) continue;
     const shown = layer.map.layerManager.searchByLayerId(layer.layerId)?.highlightedIds ?? [];
     if (sameIds(shown, ids)) continue;
-    layer.map.setSelection?.(layer.layerId, ids);
+    const grammar = container.__autarkGrammar;
+    const index = grammar?.maps?.indexOf(layer.map) ?? -1;
+    if (grammar?.highlightOnMap && maps[index]?.buildingAnalysis?.buildings === layer.layerId)
+      grammar.highlightOnMap(table, ids, index);
+    else layer.map.setSelection?.(layer.layerId, ids);
   }
 }
 
@@ -256,7 +261,7 @@ async function render({ model, el }: RenderContext) {
       stopGrammar = stop;
       hiddenTables = applyHidden(container as GrammarHost, currentHidden(), new Set());
       wirePicks();
-      applyPicked(container as GrammarHost, currentPicked());
+      applyPicked(container as GrammarHost, currentPicked(), spec);
       tooltipTables = applyTooltips(container as GrammarHost, spec, currentTooltip(), new Set());
     } catch (error) {
       if (current === generation) {
@@ -272,7 +277,7 @@ async function render({ model, el }: RenderContext) {
     hiddenTables = applyHidden(container as GrammarHost, currentHidden(), hiddenTables);
   };
   const onPickChange = () => wirePicks();
-  const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked());
+  const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked(), model.get('spec') as UrbanSpec);
   const onTooltipChange = () => {
     tooltipTables = applyTooltips(container as GrammarHost, model.get('spec') as UrbanSpec, currentTooltip(), tooltipTables);
   };
