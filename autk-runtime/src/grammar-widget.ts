@@ -35,30 +35,56 @@ export async function renderUrbanSpec(
 
   const maps = spec.map === undefined ? [] : Array.isArray(spec.map) ? spec.map : [spec.map];
   const mapIds = maps.map((_, i) => `${prefix}-map-${i}`);
-  for (const id of mapIds) {
+  const controlIds = mapIds.map(id => id + '-controls');
+  for (const [index, id] of mapIds.entries()) {
     const frame = document.createElement('div');
     frame.style.cssText = 'position:relative;flex:1 1 0;min-height:400px;min-width:0';
     const canvas = document.createElement('canvas');
     canvas.id = id;
     canvas.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%';
     frame.appendChild(canvas);
-    root.appendChild(frame);
+    if (maps[index].params?.length || maps[index].buildingAnalysis || maps[index].flowData?.tripSummary) {
+      const panel = document.createElement('div');
+      panel.style.cssText = 'display:flex;flex-direction:column;flex:1 1 0;min-width:0';
+      const controls = document.createElement('div');
+      controls.id = controlIds[index];
+      panel.append(controls, frame);
+      root.appendChild(panel);
+    } else root.appendChild(frame);
   }
 
   const plots = spec.plot === undefined ? [] : Array.isArray(spec.plot) ? spec.plot : [spec.plot];
   const plotIds = plots.map((_, i) => `${prefix}-plot-${i}`);
-  for (const id of plotIds) {
+  for (const [index, id] of plotIds.entries()) {
     const frame = document.createElement('div');
     frame.id = id;
-    frame.style.cssText = 'flex:0 0 auto;min-width:0';
+    // A responsive plot needs a share of the row before the grammar measures its container.
+    const flexible = kind === 'horizontal' && plots[index].width === 'auto';
+    frame.style.cssText = flexible ? 'flex:1 1 0;min-width:0' : 'flex:0 0 auto;min-width:0';
     root.appendChild(frame);
   }
 
   const grammar = new AutkGrammar({
+    controls: controlIds,
     ...(mapIds.length > 0 && { map: Array.isArray(spec.map) ? mapIds : mapIds[0] }),
     ...(plotIds.length > 0 && { plot: plotIds }),
   });
   await grammar.run(spec);
+  grammar.tours.forEach((tour, index) => {
+    const replay = tour?.replay;
+    if (!tour || !replay) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Replay';
+    button.style.cssText = 'position:absolute;bottom:12px;left:12px;z-index:2;padding:6px 12px';
+    document.getElementById(mapIds[index])!.parentElement!.appendChild(button);
+    const watch = (done: Promise<void>) => {
+      button.disabled = true;
+      void done.then(() => { button.disabled = false; });
+    };
+    watch(tour.done);
+    button.onclick = () => watch(replay().done);
+  });
   // Exposed for tests and debugging.
   (container as HTMLElement & { __autarkGrammar?: AutkGrammar }).__autarkGrammar = grammar;
 

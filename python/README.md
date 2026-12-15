@@ -137,7 +137,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | a layer's source (name or object) | `dataRef` |
 | `Layer(id=...)` | `title` |
 | `Layer(visible=False)` | `isSkip`: the layer is loaded but not drawn; the map's layer list can show it |
-| `Layer(layer_type, pick, picked=[...], skipped=[...], legend, osm_elements, buildings_zero_height, width_by, transfer_function)` | `layerType`, `isPick`, `pickedComps`, `skippedComps`, `legend`, `osmElements`, `buildingsZeroHeight`, `widthBy`, `transferFunction` (`ak.TransferFunction`) |
+| `Layer(layer_type, pick, picked=[...], skipped=[...], legend, osm_elements, buildings_zero_height, width_by, width_scale, transfer_function)` | `layerType`, `isPick`, `pickedComps`, `skippedComps`, `legend`, `osmElements`, `buildingsZeroHeight`, `widthBy`, `widthScale`, `transferFunction` (`ak.TransferFunction`) |
 | `.encode(color=ak.field(path, scale))` | `getFnv`, `isColorMap`, `colorMapInterpolator`, ... |
 | `ak.Scale(type="categorical", domain=[...], colors=[...])` | `colorMapDomain`, `colorMapCategoryColors`: one `#rrggbb` per category, in order |
 | `ak.Scale(percentiles=(2, 98), catch_all="other", center=0, reverse=True)` | `normalization` (`percentile`, `lowerPercentile`, `upperPercentile`), `catchAllCategory`, `colorMapCenter`, `colorMapReverse` |
@@ -152,6 +152,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `Compute.windows(source, output, floors)`, `Compute.clusters(source, result_field)` | `compute` entries with `type: 'windows'` and `'clusters'` |
 | `write_back=True` on a compute pass | `writeBack` |
 | `Map(name=...)`, `Camera(pitch, bearing, zoom, center=(lng, lat), motion=[ak.CameraStep(...)])` | `map` with `id`, `camera` (`center`, `motion`) |
+| `Map(show_ui={"legend": False})` | Hide the legend and keep the layer menu. Use `{"menu": False}` for the reverse, or `False` to hide both. Omit `Layer(legend=True)` when hiding the legend. |
 | `Map(show_ui, highlight_color, invalid_value_color, terrain=ak.Terrain(source, band), style={...})` | `showUi`, `highlightColor`, `invalidValueColor`, `terrain`, `style` (a name, or the nine colors of a style of your own) |
 | `Map(basemap="esriWorldImagery")`, `Basemap(source, opacity, title)` | `map.basemap`: web map tiles under the layers |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
@@ -163,18 +164,54 @@ Rules worth knowing:
 
 - **The first source sets the workspace.** Autark cuts every later source to the extent of the first one, so a table that lies outside it comes out empty. Put the source that covers the area of interest first.
 - **Workspaces keep areas apart.** `workspace="name"` on a source, a join, a heatmap, a compute pass, a map or a plot puts it in a named workspace, with its own extent; the entries without one share the default workspace. Two areas that must not clip each other go in two workspaces, and each workspace may hold a table of the same name (see `examples/python/osm_layers_workspaces.py`).
-- **A table is drawn from its geometry** (points, lines or polygons); a layer does not say. A collection that mixes types goes in as one source per type.
+- **A table defaults to its geometry type.** Use `Layer(layer_type=...)` to override how it is drawn. A collection that mixes types goes in as one source per type.
 - **A plot with a selection takes the selection's name as its id**, which is also the key of `widget.selections`. A link points to a layer by its `id` (else its table), by the `Layer` itself, or by a `(map, layer)` pair, where the map is a `Map` or its name. A layer id that two maps draw (two workspaces may each have a `roads`) is refused with the names of both maps; name the map then. An unnamed map gets `map1`, `map2`, ... when a link needs it.
 - **Sources run before compute passes, unless `after="compute"`.** A source that reads a table a compute pass made is refused without it. With it, the source reads what autk-db holds, so the pass that last writes each table it reads needs `write_back=True`, or it is refused.
 - **A spec may have no views**: one that only loads and transforms tables.
 - **`picked` on a layer and `selected` on a plot linked to it are refused together**: both say what the two show first.
 - **Plots share one mark color and one highlight color per page**: plots that set different ones are refused.
-- **In an `EPSG:4326` workspace, give the map a `Camera(zoom=...)`**: autk-map fits its first view in meters and leaves a map in degrees empty; zoom 26 shows a city.
+- **Camera zoom** follows `AutkMap.setView` in the [local grammar build](../README.md#testing-an-unreleased-grammar).
+  Use levels 0 through 30, including fractional levels. Each level doubles the scale. The map uses 256 CSS pixel
+  tiles and takes the viewport height and field of view into account. To frame a flat map automatically,
+  use `ak.Camera(fit_bounds=True)`. The map fits the first layer before applying pitch and bearing.
+  Leave out zoom, center and route when fitting.
+  For a workspace in degrees (`EPSG:4326`), set an explicit zoom. Try `ak.Camera(zoom=11.6)` for Manhattan.
+  The old workaround of zoom 26 now gives a close-up. For a Mercator map 600 CSS pixels high with the default
+  field of view, adding about 3.5 to the old level preserves framing. Keep relative tour steps unchanged.
 - **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
 - **Links highlight.** Other actions are refused.
 - **Give plots in a grid a `width` and `height`** (pixels) so they fit their cells.
 - **What the grammar has no field for is reported with a `UserWarning` and left out**, for example `strokeWidth`, or sizing or opacity driven by a field.
 - `metadata` (title, ...) is for the page that shows the spec and is not serialized.
+
+## Point radius units
+
+With the local grammar build, `ak.Layer(stops, point_size_units="planar").style(size=450)`
+passes a radius of 450 workspace units directly to autk-map. By default `size` is a radius
+in meters on the ground. Mercator maps convert that radius at the latitude of the layer's center.
+
+## Live map controls
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), add controls to a map
+as in [layer_opacity.py](../examples/python/layer_opacity.py).
+
+```python
+view = ak.Map(
+    layers=[ak.Layer(neighborhoods, id="areas").style(stroke="#193675")],
+    params=[
+        ak.MapParam("Style", "style", "google"),
+        ak.MapParam("Area opacity", "opacity", 0.30, layer="areas"),
+        ak.MapParam("Show borders", "showBorders", True, layer="areas"),
+    ],
+)
+```
+
+Each name labels one control. Choose a unique name and one control per property on each layer.
+Use the layer id or, when omitted, the source table name. Style affects the whole map and accepts
+`google`, `apple`, `osm`, `light` and `dark`. Opacity ranges from 0 to 1. A parameter's initial value
+takes precedence over a static setting. Edits stay in the browser, preserving the map's camera and
+selection without writing to Python. Replacing the spec restores the new spec's initial settings.
+The same controls work in exported HTML with inline data or accessible absolute URLs.
 
 ## Example styles
 
@@ -275,10 +312,40 @@ MIT License
 
 ### Basemaps
 
+With the local grammar build, a center and zoom let you open a map without any data tables.
+Omit `terrain` for imagery alone. Use `ak.TerrainTiles()` to stream AWS Terrarium elevation
+with imagery or vector layers. These providers require network access.
+
+```python
+import pyautark as ak
+
+view = ak.Map(
+    camera=ak.Camera(center=(-43.1, -22.9), zoom=13),
+    basemap="esriWorldImagery",
+    terrain=ak.TerrainTiles(),
+)
+spec = ak.Spec(views=[view])
+```
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), a flat map can follow a route.
+Pass the resulting camera to `ak.Map(layers, camera=camera)` on a Lower Manhattan map.
+
+```python
+camera = ak.Camera(route=ak.CameraRoute(
+    path=[(-74.0169951, 40.704975), (-74.0164673, 40.7063299), (-74.015177, 40.7099828)],
+    bbox=(-74.019, 40.700, -74.003, 40.714),
+    drive_seconds=12, turn_seconds=3, rise_seconds=5,
+))
+```
+
+Use longitude and latitude in degrees. The optional overview bounds run west, south, east, north.
+The camera drives, turns and rises over 42, 8 and 20 seconds by default. `eye_height` and `look_ahead`
+default to 12 and 45 workspace units. The route sets the whole view, so omit other camera fields.
+Dragging, scrolling or using the keyboard on the map stops playback. Select **Replay** to restart.
+
 `Map(basemap=...)` draws web map tiles under the layers, fetched as the camera moves: a preset (`"esriWorldImagery"` for
 satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
-`Basemap({"urlTemplate": ..., "attribution": ...})`. The tiles are placed from the map's first layer, or its terrain, so
-the map needs one of them. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
+`Basemap({"urlTemplate": ..., "attribution": ...})`. The first layer, raster terrain or camera sets the origin. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
 title, `Basemap` by default, must differ from the map's layers. Its attribution is shown on the map and must stay
 visible; each provider sets its own terms of use. Imagery is the provider's own, with its own capture dates, not the
 date of your data.

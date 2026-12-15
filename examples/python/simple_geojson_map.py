@@ -36,7 +36,7 @@ spec = ak.Spec(
     data=[neighborhoods],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=13),
+            camera=ak.Camera(zoom=15.5),
             layers=[
                 ak.Layer(neighborhoods, id="neighborhoods_layer").style(
                     color="#3498db",

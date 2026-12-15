@@ -43,7 +43,7 @@ spec = ak.Spec(
     data=[area, temperature],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=11),
+            camera=ak.Camera(zoom=12.3),
             layers=[
                 ak.Layer(area, id="area").style(color="#dddddd", opacity=0.3),
                 ak.Layer(temperature, id="temperature")

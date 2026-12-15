@@ -23,9 +23,8 @@ spec = ak.Spec(
     views=[
         ak.Map(
             show_ui=False,
-            # autk-map fits its first view in meters; in degrees that fit leaves the map empty, so the view is given.
-            # zoom 26 puts the eye 10000 / 2^16, about 0.15 degrees, above Manhattan.
-            camera=ak.Camera(zoom=26),
+            # The same web map zoom frames Manhattan in degrees and in Mercator.
+            camera=ak.Camera(zoom=11.6),
             layers=[ak.Layer(neighborhoods, id="neighborhoods").style(color="#9ecae9", strokeColor="#08519c")],
         )
     ],

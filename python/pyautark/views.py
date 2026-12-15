@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field as dataclass_field, replace
 from typing import Any, Literal
 
+from ._plot_fields import number
 from ._serialise import Serializable, ref_name, to_plain
 from .encodings import (
     Encoding,
@@ -46,23 +48,67 @@ class CameraStep(Serializable):
 
 
 @dataclass(frozen=True)
+class CameraRoute(Serializable):
+    """Drive along WGS84 (longitude, latitude) points, turn and rise to an overview on a flat map.
+
+    The overview fits ``bbox`` (west, south, east, north) or the map bounds. Heights and distances use
+    workspace units. By default the three phases last 42, 8 and 20 seconds, with eye height 12 and look-ahead 45.
+    """
+
+    path: list[tuple[float, float]]
+    bbox: tuple[float, float, float, float] | None = None
+    drive_seconds: float | None = dataclass_field(default=None, metadata={"json": "driveSeconds"})
+    turn_seconds: float | None = dataclass_field(default=None, metadata={"json": "turnSeconds"})
+    rise_seconds: float | None = dataclass_field(default=None, metadata={"json": "riseSeconds"})
+    eye_height: float | None = dataclass_field(default=None, metadata={"json": "eyeHeight"})
+    look_ahead: float | None = dataclass_field(default=None, metadata={"json": "lookAhead"})
+
+    def __post_init__(self) -> None:
+        def number(value: object) -> bool:
+            return isinstance(value, (float, int)) and not isinstance(value, bool) and math.isfinite(value)
+
+        for point in self.path:
+            if (not isinstance(point, (tuple, list)) or len(point) != 2 or not all(map(number, point))
+                    or abs(point[0]) > 180 or abs(point[1]) > 90):
+                raise ValueError("CameraRoute path points must be (longitude, latitude) in degrees")
+        if len({tuple(point) for point in self.path}) < 2:
+            raise ValueError("CameraRoute needs at least two distinct points")
+        b = self.bbox
+        if b is not None and (len(b) != 4 or not all(map(number, b))
+                              or not (-180 <= b[0] < b[2] <= 180 and -90 <= b[1] < b[3] <= 90)):
+            raise ValueError("CameraRoute bbox must be (west, south, east, north) in degrees")
+        for name in ("drive_seconds", "turn_seconds", "rise_seconds", "eye_height", "look_ahead"):
+            value = getattr(self, name)
+            if value is not None and (not number(value) or value <= 0):
+                raise ValueError(f"CameraRoute {name} must be positive and finite")
+
+
+@dataclass(frozen=True)
 class Camera(Serializable):
     """The map's first view. ``center`` is ``(longitude, latitude)`` in degrees; ``motion`` is a tour of
-    :class:`CameraStep` the view takes, one after another, once the map is drawn."""
+    :class:`CameraStep` the view takes, one after another, once the map is drawn. ``zoom`` is a web map
+    level from 0 to 30 using 256 CSS pixel tiles. Set ``fit_bounds=True`` to frame the first layer on a flat map."""
 
     pitch: float | None = None
     bearing: float | None = None
     zoom: float | None = None
     center: tuple[float, float] | None = None
     motion: list[CameraStep] | None = None
+    route: CameraRoute | None = None
+    fit_bounds: bool | None = dataclass_field(default=None, metadata={"json": "fitBounds"})
 
     def __post_init__(self) -> None:
+        if self.fit_bounds and any(v is not None for v in (self.center, self.zoom, self.route)):
+            raise ValueError("Camera fit_bounds excludes center, zoom and route")
+        if self.route is not None and any(v is not None for v in (self.pitch, self.bearing, self.zoom, self.center, self.motion)):
+            raise ValueError("Camera route defines the entire view and cannot be combined with other camera fields")
         if self.pitch is not None and not 0 <= self.pitch < 90:
             raise ValueError(f"Camera pitch must be from 0 to less than 90 degrees, got {self.pitch!r}")
         if self.bearing is not None and not 0 <= self.bearing <= 360:
             raise ValueError(f"Camera bearing must be from 0 to 360 degrees, got {self.bearing!r}")
-        if self.zoom is not None and self.zoom < 0:
-            raise ValueError(f"Camera zoom must not be negative, got {self.zoom!r}")
+        if self.zoom is not None and (isinstance(self.zoom, bool) or not isinstance(self.zoom, (int, float))
+                                      or not 0 <= self.zoom <= 30):
+            raise ValueError(f"Camera zoom must be between 0 and 30, got {self.zoom!r}")
         if self.center is not None:
             if len(self.center) != 2:
                 raise ValueError("Camera center is (longitude, latitude)")
@@ -113,6 +159,18 @@ class Terrain(Serializable):
         return out
 
 
+@dataclass(frozen=True)
+class TerrainTiles(Serializable):
+    """Stream AWS Terrarium elevation tiles as the camera moves."""
+
+    source: Literal["awsTerrarium"] = "awsTerrarium"
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.source != "awsTerrarium":
+            raise ValueError("TerrainTiles requires the awsTerrarium preset")
+        return {"tileSource": self.source}
+
+
 #: The keys of a map style of the spec's own: one ``#rrggbb`` color each.
 MAP_STYLE_KEYS = ("background", "surface", "parks", "water", "roads", "buildings", "points", "polylines", "polygons")
 
@@ -141,6 +199,10 @@ class Layer(Serializable):
     buildings_zero_height: bool | None = None
     #: Property that holds the width of each line of a roads layer, in the map's units (about meters).
     width_by: str | None = None
+    #: Explicit radius units for style(size=...). The default is meters on the ground.
+    point_size_units: Literal["meters", "planar"] | None = dataclass_field(default=None, kw_only=True)
+    #: Multiply each default road width by this positive factor.
+    width_scale: float | None = dataclass_field(default=None, kw_only=True)
     #: How opaque a raster layer's cells are by value.
     transfer_function: TransferFunction | None = None
 
@@ -237,6 +299,12 @@ class Layer(Serializable):
             hexed = hex_color(where, stroke)
             if hexed:
                 out["stroke"] = hexed
+        if self.width_scale is not None:
+            if not number(self.width_scale) or self.width_scale <= 0:
+                raise ValueError(f"{where}: width_scale must be positive")
+            if style.get("width") is not None or self.width_by is not None:
+                raise ValueError(f"{where}: width_scale excludes width and width_by")
+            out["widthScale"] = self.width_scale
         if style.get("width") is not None:
             if self.width_by is not None:
                 raise ValueError(f"{where}: give style(width=...) or width_by, not both")
@@ -248,6 +316,10 @@ class Layer(Serializable):
                 drop(where, f"the {key} encoding has no UrbanSpec equivalent")
         if style.get("size") is not None:
             out["pointSize"] = style["size"]
+        if self.point_size_units is not None:
+            if self.point_size_units not in ("meters", "planar") or style.get("size") is None:
+                raise ValueError(f"{where}: point_size_units requires style(size=...) and must be meters or planar")
+            out["pointSizeUnits"] = self.point_size_units
         if style.get("strokeWidth") is not None:
             drop(where, "style.strokeWidth has no UrbanSpec equivalent (autk-map draws no border width)")
         return out
@@ -302,28 +374,81 @@ class Basemap(Serializable):
 
 
 @dataclass(frozen=True)
+class MapParam(Serializable):
+    """A live control labelled by name. Layer targets use the layer id or, by default, the table name."""
+
+    name: str
+    target: Literal["style", "opacity", "showBorders"]
+    value: str | float | bool
+    layer: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("MapParam needs a nonempty name")
+        if self.target == "style":
+            if self.layer is not None or self.value not in ("google", "apple", "osm", "light", "dark"):
+                raise ValueError("MapParam style needs a preset and no layer")
+            return
+        if not isinstance(self.layer, str) or not self.layer:
+            raise ValueError("MapParam needs a layer id")
+        if self.target == "opacity":
+            if isinstance(self.value, bool) or not isinstance(self.value, (int, float)) or not 0 <= self.value <= 1:
+                raise ValueError("MapParam opacity must be a number from 0 to 1")
+        elif self.target != "showBorders" or not isinstance(self.value, bool):
+            raise ValueError("MapParam expects style, opacity or a boolean showBorders")
+
+
+def _lonlat(p: tuple[float, float]) -> None:
+    if (len(p) != 2 or not all(number(v) for v in p)
+            or abs(p[0]) > 180 or abs(p[1]) > 90):
+        raise ValueError("Expected a longitude and latitude in degrees")
+
+
+@dataclass(frozen=True)
 class Map(Serializable):
-    layers: list[Layer]
+    layers: list[Layer] = dataclass_field(default_factory=list)
     name: str | None = None
     camera: Camera | None = None
     style: str | dict[str, Any] | None = None
     workspace: str | None = None
-    #: Web map tiles under the layers: a preset name or a :class:`Basemap`. The tiles need at least one layer, which
-    #: sets the map's origin.
+    #: Web map tiles under the layers: a preset name or a :class:`Basemap`. Without layers or raster terrain,
+    #: supply a camera center and zoom.
     basemap: str | Basemap | None = None
     #: ``False`` hides autk-map's floating controls: the menu of its layers and the legend.
-    show_ui: bool | None = None
+    #: The menu and legend default to visible. Set selection=True in the dictionary to edit regions.
+    show_ui: bool | dict[str, bool] | None = None
     #: Color of the picked and highlighted features, ``#rrggbb``.
     highlight_color: str | None = None
     #: Color of the features of a layer colored by value whose value cannot be colored, ``#rrggbb``.
     invalid_value_color: str | None = None
-    #: A 3D ground from an elevation raster.
-    terrain: Terrain | None = None
+    #: A 3D ground from an elevation raster or streaming tiles.
+    terrain: Terrain | TerrainTiles | None = None
+    params: list[MapParam] | None = None
 
     def __post_init__(self) -> None:
-        if not self.layers:
-            raise ValueError("Map requires at least one layer")
+        if self.camera and self.camera.fit_bounds and self.terrain:
+            raise ValueError("Camera fit_bounds requires a flat map")
+        if not self.layers and not isinstance(self.terrain, Terrain):
+            if self.basemap is None and self.terrain is None:
+                raise ValueError("Map requires at least one layer, a basemap or terrain")
+            if self.camera is None or self.camera.center is None or self.camera.zoom is None:
+                raise ValueError("A map with only tiles requires a camera center and zoom")
         where = f"map {self.name or ''}".strip()
+        if self.params:
+            ids = {layer.id or ref_name(layer.source) for layer in self.layers}
+            if len({p.name for p in self.params}) != len(self.params):
+                raise ValueError(f"{where}: duplicate parameter name")
+            if len({(p.target, p.layer) for p in self.params}) != len(self.params):
+                raise ValueError(f"{where}: duplicate parameter target")
+            for p in self.params:
+                if p.layer is not None and p.layer not in ids:
+                    raise ValueError(f"{where}: parameter {p.name!r} names unknown layer {p.layer!r}")
+        if self.show_ui is not None and not isinstance(self.show_ui, bool):
+            if not isinstance(self.show_ui, dict) or any(
+                key not in ("menu", "legend", "selection") or not isinstance(flag, bool)
+                for key, flag in self.show_ui.items()
+            ):
+                raise ValueError(f"{where}: show_ui expects a boolean or boolean menu, legend and selection options")
         if isinstance(self.style, dict):
             missing = [key for key in MAP_STYLE_KEYS if key not in self.style]
             extra = [key for key in self.style if key not in MAP_STYLE_KEYS]
@@ -339,6 +464,11 @@ class Map(Serializable):
             color = getattr(self, attr)
             if color is not None:
                 require_hex(f"{where} {attr}", color)
+        legend_hidden = self.show_ui is False or (
+            isinstance(self.show_ui, dict) and self.show_ui.get("legend") is False
+        )
+        if legend_hidden and any(layer.legend for layer in self.layers):
+            raise ValueError(f"{where}: show_ui hides the legend requested by a layer with legend=True")
         if sum(1 for layer in self.layers if layer.legend) > 1:
             raise ValueError(f"{where}: one layer of a map at most shows its legend")
         if sum(1 for layer in self.layers if layer.pick or layer.picked) > 1:
@@ -371,6 +501,8 @@ class Map(Serializable):
             camera = to_plain(self.camera)
             if camera:
                 out["camera"] = camera
+        if self.params:
+            out["params"] = to_plain(self.params)
         if self.show_ui is not None:
             out["showUi"] = self.show_ui
         if self.highlight_color is not None:

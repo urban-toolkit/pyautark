@@ -19,7 +19,7 @@ const SPEC = {
 const WEST = { x: 0.3, y: 0.5 };
 const EAST = { x: 0.7, y: 0.5 };
 
-type Writes = { widget: number; picked?: Record<string, number[]> }[];
+type Writes = { widget: number; picked?: Record<string, number[]>; selections?: Record<string, number[]> }[];
 
 declare global {
     interface Window {
@@ -65,14 +65,14 @@ async function doubleClick(page: Page, where: { x: number; y: number }) {
 }
 
 /** What the zones layer shows: the ids it highlights and the ids it hides. */
-async function zonesLayer(page: Page): Promise<{ highlighted: number[]; skipped: number[] }> {
-    return page.evaluate(() => {
+async function zonesLayer(page: Page, id = 'zones_layer'): Promise<{ highlighted: number[]; skipped: number[] }> {
+    return page.evaluate(id => {
         const grammar = (document.querySelector('#w0 > div') as unknown as {
             __autarkGrammar: { maps: { layerManager: { layers: { layerInfo: { id: string }; highlightedIds?: number[]; skippedIds?: number[] }[] } }[] };
         }).__autarkGrammar;
-        const layer = grammar.maps[0].layerManager.layers.find((l) => l.layerInfo.id === 'zones_layer')!;
+        const layer = grammar.maps[0].layerManager.layers.find((l) => l.layerInfo.id === id)!;
         return { highlighted: [...(layer.highlightedIds ?? [])].sort(), skipped: [...(layer.skippedIds ?? [])].sort() };
-    });
+    }, id);
 }
 
 const lastPicked = async (page: Page) => (await page.evaluate(() => window.writes)).at(-1)?.picked;
@@ -143,6 +143,43 @@ async function hover(page: Page, where: { x: number; y: number }) {
     await page.mouse.move(x, y, { steps: 4 });
     await page.waitForTimeout(600);
 }
+
+test('map parameters stay local to a map and release controls on a new spec', async ({ page }) => {
+    const map = {
+        ...SPEC.map, params: [
+            { name: 'Style', target: 'style', value: 'dark' },
+            { name: 'Fill', target: 'opacity', layer: 'zones_layer', value: 0.375 },
+            { name: 'Outline', target: 'showBorders', layer: 'zones_layer', value: false },
+        ],
+    };
+    const result = await page.evaluate(s => window.runWidget(s, 0), { ...SPEC, map: [map, map] });
+    expect(result.error).toBeNull();
+    const fills = page.getByRole('slider', { name: 'Fill' });
+    await expect(fills).toHaveCount(2);
+    await expect(fills.first()).toHaveValue('0.375');
+    const old = await fills.first().elementHandle();
+    await fills.first().press('Home');
+    await expect(fills.first()).toHaveAttribute('aria-valuetext', '0%');
+    await page.getByRole('combobox', { name: 'Style' }).last().selectOption('apple');
+    await page.getByRole('checkbox', { name: 'Outline' }).first().check();
+    const states = await page.evaluate(() => {
+        const grammar = (document.querySelector('#w0 > div') as any).__autarkGrammar;
+        return grammar.maps.map((map: any) => {
+            const info = map.layerManager.searchByLayerId('zones_layer').layerRenderInfo;
+            return [map.style.currentStyle, info.opacity, info.showBorders];
+        });
+    });
+    expect(states).toEqual([['dark', 0, true], ['apple', 0.375, false]]);
+    expect(await page.evaluate(() => window.writes)).toEqual([]);
+    await page.evaluate(s => window.setTrait(0, 'spec', s), SPEC);
+    await expect(fills).toHaveCount(0);
+    await expect(page.locator('#w0 canvas')).toHaveCount(1);
+    await old.evaluate(node => {
+        (node as HTMLInputElement).value = '1';
+        node.dispatchEvent(new Event('input'));
+    });
+    expect(await old.getAttribute('aria-valuetext')).toBe('0%');
+});
 
 test('feature_tooltip: hovering a feature shows its listed properties, under their labels, in order', async ({ page }) => {
     await render(page, { feature_tooltip: { zones: { name: 'Zone', population: 'People' } } });

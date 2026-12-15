@@ -7,6 +7,14 @@ version is below 1.0, a minor release may change the API.
 
 ### Added
 
+- Fit flat maps to their layers, choose planar point radii and scale road widths with the local grammar build.
+- Maps can start with only a basemap and a camera center and zoom. Add `ak.TerrainTiles()`
+  for streaming AWS Terrarium elevation. Both features require the local grammar build.
+- `Map(params=[...])` accepts `MapParam` controls for style presets, layer opacity and borders in the widget
+  and standalone HTML. Requires the local grammar build.
+- `Camera(route=ak.CameraRoute(...))` follows a street path, turns and rises to an overview. The widget offers Replay.
+  This requires the local grammar build.
+- Map controls can be configured independently with `show_ui={"legend": False, "menu": True}`.
 
 What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
 
@@ -28,6 +36,9 @@ What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's secti
 
 ### Changed
 
+- `Camera(zoom=...)` now matches `AutkMap.setView` at levels 0 through 30 with the local grammar build.
+  Choose new zoom levels for existing views. For example, `simple_geojson_map` moved from 13 to 15.5
+  and `workspace_crs` from 26 to 11.6. See the [camera notes](python/README.md#names-and-rules).
 - `Aggregation(normalize=True)` is accepted on a `Heatmap` (it was refused).
 - A `Map(style={...})` is written to the spec instead of dropped with a warning.
 - A source that reads a compute pass's table is checked against every pass, wherever it is listed, and the error says

@@ -187,6 +187,56 @@ class SourceTests(Validated):
 
 
 class MapTests(Validated):
+    def test_planar_points(self) -> None:
+        dots = ak.Layer("dots", point_size_units="planar").style(size=160)
+        spec = self.build(ak.Spec(views=[ak.Map([dots])]))
+        self.assertEqual(spec["map"]["layerRefs"][0]["pointSizeUnits"], "planar")
+        with self.assertRaisesRegex(ValueError, "point_size_units"):
+            ak.Layer("dots", point_size_units="planar").to_dict()
+
+    def test_tile_only_map(self) -> None:
+        camera = ak.Camera(center=(-43.1, -22.9), zoom=13)
+        for terrain in (None, ak.TerrainTiles()):
+            view = ak.Map(camera=camera, basemap="osmLight", terrain=terrain)
+            spec = self.build(ak.Spec(views=[view]))
+            self.assertNotIn("data", spec)
+            self.assertEqual(spec["map"]["layerRefs"], [])
+            if terrain:
+                self.assertEqual(spec["map"]["terrain"], {"tileSource": "awsTerrarium"})
+        with self.assertRaisesRegex(ValueError, "center and zoom"):
+            ak.Map(terrain=ak.TerrainTiles(), camera=ak.Camera(zoom=13))
+        with self.assertRaisesRegex(ValueError, "center and zoom"):
+            ak.Map(basemap="osmLight", camera=ak.Camera(center=(-43.1, -22.9)))
+
+
+    def test_camera_fit_bounds(self) -> None:
+        camera = ak.Camera(fit_bounds=True, pitch=15)
+        view = ak.Map([ak.Layer("areas")], camera=camera)
+        self.assertEqual(self.build(ak.Spec(views=[view]))["map"]["camera"], {"fitBounds": True, "pitch": 15})
+        with self.assertRaisesRegex(ValueError, "fit_bounds"):
+            ak.Camera(fit_bounds=True, zoom=10)
+        with self.assertRaisesRegex(ValueError, "flat map"):
+            ak.Map([ak.Layer("areas")], camera=camera, terrain=ak.TerrainTiles())
+
+    def test_camera_route(self) -> None:
+        route = ak.CameraRoute([(0, 0), (1, 1)], bbox=(-1, -1, 2, 2), drive_seconds=3, turn_seconds=1,
+                               rise_seconds=2, eye_height=5, look_ahead=20)
+        view = ak.Map([ak.Layer("pts")], camera=ak.Camera(route=route))
+        spec = self.build(ak.Spec(data=[points()], views=[view]))
+        self.assertEqual(spec["map"]["camera"], {"route": {
+            "path": [[0, 0], [1, 1]], "bbox": [-1, -1, 2, 2], "driveSeconds": 3, "turnSeconds": 1,
+            "riseSeconds": 2, "eyeHeight": 5, "lookAhead": 20,
+        }})
+        with self.assertRaises(ValueError):
+            ak.Camera(route=route, pitch=0)
+        for path in [[], [(1, 2)], [(1, 2), (1, 2)], [(0, 0), (0, 91)]]:
+            with self.assertRaises(ValueError):
+                ak.CameraRoute(path)
+        for options in [{"turn_seconds": 0}, {"eye_height": float("nan")}, {"bbox": (1, 0, 0, 1)}]:
+            with self.assertRaises(ValueError):
+                ak.CameraRoute(route.path, **options)
+
+
     def test_map_options(self) -> None:
         style = {key: "#101010" for key in ak.views.MAP_STYLE_KEYS}
         dem = ak.GeoTIFF("dem", url="dem.tif")
@@ -215,6 +265,41 @@ class MapTests(Validated):
             "motion": [{"type": "bearing", "amount": 90, "seconds": 4},
                        {"type": "pitch", "amount": -20, "seconds": 2, "pan": 100}],
         })
+
+    def test_hidden_legend_conflict(self) -> None:
+        layer = ak.Layer("pts", legend=True).encode(color="v")
+        for ui in (False, {"legend": False}):
+            with self.assertRaisesRegex(ValueError, "show_ui hides the legend"):
+                ak.Map([layer], show_ui=ui)
+        self.assertTrue(ak.Map([layer], show_ui={"menu": False}).to_dict()["layerRefs"][0]["legend"])
+
+    def test_map_params(self) -> None:
+        layers = [ak.Layer("pts", id="Trees")]
+        opacity = ak.MapParam("Fill", "opacity", 0, layer="Trees")
+        view = ak.Map(layers, params=[ak.MapParam("Style", "style", "osm"), opacity,
+                                     ak.MapParam("Outline", "showBorders", False, layer="Trees")])
+        self.assertEqual(self.build(ak.Spec(data=[points()], views=[view]))["map"]["params"], [
+            {"name": "Style", "target": "style", "value": "osm"},
+            {"name": "Fill", "target": "opacity", "value": 0, "layer": "Trees"},
+            {"name": "Outline", "target": "showBorders", "value": False, "layer": "Trees"},
+        ])
+        for args in [("Fill", "opacity", True, "Trees"), ("Fill", "opacity", -1, "Trees"),
+                     ("Style", "style", "blue"), ("Edges", "showBorders", 1, "Trees")]:
+            with self.assertRaises(ValueError):
+                ak.MapParam(*args)
+        for other in [ak.MapParam("Fill", "style", "osm"), ak.MapParam("More", "opacity", 1, "Trees"),
+                      ak.MapParam("Other", "opacity", 0.5, "pts")]:
+            with self.assertRaises(ValueError):
+                ak.Map(layers, params=[opacity, other])
+
+    def test_web_map_zoom(self) -> None:
+        for zoom in (0, 11.6, 30):
+            view = ak.Map([ak.Layer("pts")], camera=ak.Camera(zoom=zoom))
+            spec = self.build(ak.Spec(data=[points()], views=[view]))
+            self.assertEqual(spec["map"]["camera"], {"zoom": zoom})
+        for zoom in (-0.1, 30.1, float("nan"), float("inf"), True, "13"):
+            with self.assertRaisesRegex(ValueError, "zoom"):
+                ak.Camera(zoom=zoom)
 
     def test_map_refusals(self) -> None:
         with self.assertRaisesRegex(ValueError, "missing water"):
