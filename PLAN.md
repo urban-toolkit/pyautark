@@ -5,10 +5,30 @@ the upstream `@urban-toolkit/autk` gallery to the declarative Python API.
 
 Status legend: `[ ]` todo · `[~]` in progress or covered elsewhere · `[x]` done · `[-]` dropped.
 
+## Current status · 2026-12-14
+
+The goal is to close the gaps against Autark 5.0.0 and submit coordinated changes for maintainer review.
+The earlier phases below record the migration history. Phases 8–10 track current verification and delivery.
+
+| Area | Evidence | Remaining work |
+| --- | --- | --- |
+| Gallery | All 39 examples passed in one benchmark run (53 cases including variants). | Repeat on the released grammar before merging. |
+| Fidelity | T04 has a visual comparison against JS. D06 compares geometries and B03 compares raster values and RGBA buffers. | Compare rendered views and replay the remaining interactions. |
+| Tutorial and Guide | The [inventory](parity.csv) includes 50 tutorial entries and 53 Guide groups. | Verify five report-only entries, run tutorial cells in sequence and split Guide groups into individual examples. |
+| Local builds | 135 Python tests and 93 offline widget browser tests passed. The grammar build passed schema and unit tests. | Run the full grammar browser suite and verify the release pin from a clean install. |
+
+**Next up** is coordinated review (Phase 10). Request a grammar release from Fabio and copy Marcos. Fabio will choose the version.
+Keep further feature expansion on hold.
+Visual fidelity, live controls and the remaining chart types are separate work.
+
+**Dependency status.** The Python branch uses the [local grammar build](README.md#testing-an-unreleased-grammar).
+A fresh `npm ci` restores 5.7.3. The widget build rejects that version before touching packaged files.
+All changes remain local. No PRs have been opened.
+
 ## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
 
 **Done** (branch `feat/urbanspec`, pushed to `urban-toolkit/pyautark`; the grammar changes were merged in autk-grammar
-#20, #21 and #22 and released as `@urban-toolkit/autk-grammar` 5.0.0; pyautark now depends on `^5.6.0`)
+#20, #21 and #22 and released as `@urban-toolkit/autk-grammar` 5.0.0; the current pin is in `autk-runtime/package.json`)
 - The Python builders emit an UrbanSpec (`AutarkSpec.to_dict()`); the widget runs it with `AutkGrammar`. Spec v0.1, its
   runtime, its schema and the throwaway compiler are deleted. `schema/urbanspec.json` is the grammar's generated schema.
 - Grammar additions that pyautark needed: `layout`, `camera`, ids and `links[]`, a list of plot targets, `geotiff` and
@@ -73,7 +93,7 @@ standalone script yet.
 - [x] `geojson-lines-vis` → `geojson_lines_vis.py`
 - [~] `csv-wkt-vis` (tutorial 02)
 - [ ] `json-wkt-vis` (see `examples/specs/13`)
-- [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, neighborhoods at 75%)
+- [x] `layer-opacity` → `layer_opacity.py` (OSM from the PBF, adjustable building and neighborhood opacity)
 - [-] `osm-layers-api` (single area), `-chicago`, `-niteroi`, `-paris`, `-multi` — skipped for now: they query Overpass, which cannot be checked offline (the `bbox` and PBF route is in `osm_layers_workspaces.py` and the tutorial)
 - [x] `osm-layers-api-workspaces` → `osm_layers_workspaces.py` (two areas from the PBF, one workspace and one map each; the
       grammar gained `workspace`)
@@ -135,7 +155,7 @@ Pull a subset of `.todo/gallery/public/data/` into `examples/data/`.
 
 Source: the gap report `grammar-pyautark-gap-report.md` (2026-12), which audits the Autark guide, tutorial and gallery
 against autk-grammar 5.7.0 and pyautark 0.2.0. Its section 2.2 lists what the grammar already runs and pyautark does
-not expose; this phase closes it. Everything below maps to a field of the schema pyautark ships
+not expose; this phase covers the supported builder options. Everything below maps to a field of the schema pyautark ships
 (`python/pyautark/static/urbanspec.json`, grammar 5.7.0), so no grammar or bundle change is needed. Branch
 `feat/grammar-parity`, from `origin/main`.
 
@@ -156,18 +176,18 @@ line in `CHANGELOG.md` and the naming table in `python/README.md`.
       refuse a table whose last pass writes it without `write_back`, as the grammar does at run time.
 - [x] `write_back=True` on `Compute.gpgpu` and `Compute.render`; new `Compute.windows` and `Compute.clusters` passes.
 - [x] `Aggregation(normalize=True)` on `Heatmap` (5.7.0 takes it; drop the refusal).
-- [x] `OSM(tag_sets=[ak.TagSet(name, type, tags)], force_refresh=...)`; refused with a PBF file, as the grammar does.
+- [x] `OSM(tag_sets=[ak.TagSet(name, type, tags)])` works with Overpass and, with the local grammar build,
+      PBF extracts. `force_refresh` affects only the Overpass cache.
 
 ### 6.3 Maps and layers
 - [x] `Map(show_ui=..., highlight_color=..., invalid_value_color=..., terrain=ak.Terrain(source, band=None))`.
-- [x] `Map(style={...})`: a dict of the nine colors → `MapStyleColors` (today it is dropped with a warning).
+- [x] `Map(style={...})`: a dict of the nine colors → `MapStyleColors`.
 - [x] `Camera(center=(lng, lat), motion=[ak.CameraStep(type, amount, seconds, pan=None)])`.
 - [x] `Layer(layer_type=..., pick=..., picked=[...], skipped=[...], legend=..., osm_elements=...,
       buildings_zero_height=..., width_by=..., transfer_function=...)` and `style(stroke=False)`.
 - [x] `Scale(catch_all=..., center=..., reverse=..., percentiles=(low, high))` → `catchAllCategory`, `colorMapCenter`,
       `colorMapReverse`, `normalization.lowerPercentile/upperPercentile`.
-- [-] A map with only a basemap: checked in the browser, 5.7.0 draws nothing ("Grammar engine produced no data
-      context", a blank canvas, with or without `camera.center`). `Map` still requires a layer; moved to upstream.
+- [x] B01 supports a basemap without data layers when the camera supplies its center and zoom.
 
 ### 6.4 Plots
 - [x] On every plot builder: `axis_labels`, `tick_formats`, `mark_color`, `highlight_color`, `selected` (rows selected
@@ -181,42 +201,193 @@ line in `CHANGELOG.md` and the naming table in `python/README.md`.
 - [x] `make test-python` and `npm test` pass: 67 browser tests and 109 Python tests (`python/tests/test_grammar_parity.py` validates every new
       field against the packaged schema); the seven new examples were also checked by screenshot.
 - Found while drawing them:
-  - **EPSG:4326 maps open empty** (upstream: autk-map, or the grammar's first view). The tables load, but the first view
-    is fitted in meters, so a map in degrees shows nothing, with no error; `Camera(zoom=26)` shows Manhattan.
-    `workspace_crs.py` sets it. Report it upstream; the guide's CRS example likely has the same problem.
+  - **EPSG:4326** can open empty with the default fit. The local web map zoom adapter frames Manhattan
+    at `Camera(zoom=11.6)` in `workspace_crs.py`.
   - autk-grammar refuses a layer's `pickedComps` together with a linked plot's `selection`; pyautark now refuses it
     when the spec is built.
   - autk-db moves the rows an `update` changed after the others (`update_drop.py` notes it).
   - The browser test counted the "Made with Autark" credit as a drawn map, so an empty map passed; it now skips it.
 
-### Not in this phase (needs autk-grammar or Autark first)
-From section 2.1 of the report; to raise with the grammar authors:
-`smoothingSigma` on heatmaps; `tagSets` with a PBF file; streamed terrain tiles; hover events and tooltips in the spec
-(the widget's `feature_tooltip` covers Jupyter); `showUi` as an object and the region editor; named selections and
-flows; RGB and categorical rasters; plot-to-plot links and `action: 'filter'`; the 18 missing chart types, 7 missing
-transforms, `series`, manual `scales`, `filter`, `topK` and annotations; declarative controls (`params`); per-feature
-opacity, size and height (still dropped with a warning); a map with only a basemap; click-triggered compute pipelines; `selectFields`, which the
-adapters ignore. The report also notes two errors in Autark's `guide/pyautark/index.md` (`max_raster_cells` is
-`max_pixels`; `ak.selection()` is `ak.point()` / `ak.interval()` / `ak.multi()`); that page lives in the Autark repo.
+### Known gaps and workarounds
 
-## Known gaps
+- **Workspace clipping.** The first polygon source can clip later layers. In the taxi examples this
+  left only slivers of the selectable zones. [TaxiZones](examples/taxi/routes.py) loads an undrawn
+  citywide extent first. Browser tests check visible fills and a double-click in Midtown Center.
+  A general warning for clipped geometry and an explicit extent option remain open.
+- **Styling and events.** Per-feature opacity, size and height, stroke width, declarative map tooltips,
+  region editing and `selectFields` still need work. Jupyter supports `feature_tooltip`.
+- **Guide corrections.** Check Autark’s `guide/pyautark/index.md` for the old `max_raster_cells` and
+  `ak.selection()` names. The Python API uses `max_pixels` and `ak.point()`, `ak.interval()` or `ak.multi()`.
 
-1. **Raster styling** — GeoTIFF layers draw (checked in the tutorial and in `examples/specs/08`). The options the
-   grammar offers for rasters (transfer function, color range, center, reverse) are exposed in Phase 6.3.
-2. **Stroke width and sizing by a field** — autk-map has no border width, and the grammar has no per-feature size.
-3. **The first geometry source is the workspace extent, and later sources are clipped to it** — found 2026-11-06 while
-   drawing one layer per class from separate sources. autk-db (`initializeSpatialMetadata`, `db.ts`) takes the first
-   geometry-bearing table as the workspace bounds and crop layer, and constrains every table loaded after it. A layer
-   that falls outside the first one's polygons is clipped to nothing and draws nothing; the only sign is
-   `Invalid Polygon Layer` in the console. So the order of `data` decides what draws, and UrbanSpec has no field to
-   name the extent source. Workaround: put a source that covers all the others first (and draw it as a base layer).
-   Still to do: confirm that `applyWorkspaceConstraints` is the clip; ask autk-db to warn when constraining removes
-   rows; have the grammar warn or throw when `getLayer` returns no features for a source that had some; decide with the
-   grammar authors whether UrbanSpec needs an explicit extent marker (for example `workspaceExtent` on a source). Check
-   whether `workspace` on sources and maps is a cleaner way to avoid it. Document the order rule in `python/README.md`.
-   Example: `~/src/landuse/scripts/autark_pilot.py`.
+## Phase 7 — Consolidate the runtime for 0.3.0
 
-## Suggested order
+- [x] Pin Autark 5.0.0 and grammar 5.7.3 in the runtime manifests. The local widget and schema
+      include unreleased grammar changes. Only a later published pin can reproduce those artifacts.
+- [x] Support independent menu and legend visibility and automatic plot width. Test a horizontal layout on resize.
+- [x] Chrome on 5.7.3 still requests no basemap tiles with empty layerRefs, even with an explicit center.
+      The local adapter supports basemap-only maps with a center and zoom. The workspace_crs
+      example uses web map zoom with the local adapter.
+- [x] Verify normalization in Chrome. The heatmap test compares all 900 cells with the min-max
+      transform of the raw counts, with absolute error below 1e-6.
+- [x] Run `make verify`, `make test-python` and `npm test` on the local grammar with Python 3.10+.
+- [ ] Exercise the network-dependent examples separately with `AUTARK_NETWORK=1 npm test`.
+- [ ] Review the branch against main and publish release notes after integration.
 
-Finish Phase 0 (grammar released, smoke test, `bbox` examples), then Phase 3 → Phase 2 (plot builders first, then the
-examples) → Phase 4 → Phase 5.
+## Phase 8 — Measure parity against JavaScript
+
+[parity.csv](parity.csv) tracks Python coverage. The reference is Autark 5.0.0
+(`27750076fdacf02151cc8eb27947717d54d32c59`). Gallery IDs and paths come from `gallery/catalog.ts`.
+Tutorial IDs with two-digit suffixes follow the order of the example figures in each HTML file.
+The reference contains 39 Gallery examples and 45 tutorial cells. Five additional cells come from
+section 4 of the December 2026 gap report (`report-4`). Verify their titles and code against the audited tutorial.
+The 53 `guide-group` rows follow section 3 (`report-3`). Split them into individual playgrounds and API tabs
+when the Guide source is available. Do not count grouped rows as individual playgrounds.
+
+The report columns preserve historical assessments from sections 3 and 5. Blank means no individual rating.
+Use the detailed Gallery lists when the summary totals disagree. The remaining columns track this branch.
+Run `python3 tests/check_parity.py` to validate IDs, source counts and evidence paths.
+Mark each dimension independently as `unknown`, `pass`, `partial`, `fail` or `n/a` and cite evidence for each assessment.
+
+| Dimension | Evidence required |
+| --- | --- |
+| api | A Python builder or example expresses the requested operation. |
+| execution | The corresponding example completes without errors in the browser. |
+| data | Compare tables, rasters or feature values on identical input with documented tolerances. |
+| visual | Compare against JS at the same viewport, camera, data and scale. |
+| interaction | Replay the same gestures and compare selections and resulting state. |
+
+- [ ] Start with the CRS, SQL, update/drop, picked/skipped, terrain and write-back examples.
+      Match their input and output to the Guide before recording execution or fidelity.
+- [x] Add all 39 Gallery examples to the [browser benchmark](tests/parity/README.md). The first 13 cover D03,
+      I02–I03, S03–S04, T04, A04, P02 and P08–P12. D06 and B03 add five query and raster variants.
+- [x] P01 and P03–P07 match plot data and linked feature IDs. P05 also matches formatted cells.
+      P07 checks road widths and thematic values for roads and neighborhoods in separate runs.
+      Reverse map events are simulated. Visual comparisons remain open.
+- [x] D01, D02 and D04 cover projected points, lines and polygons, two Chicago projections
+      and London CSV/JSON imports. Use planar radii and explicit camera fitting where the Gallery does.
+- [x] I01 compares all building tooltips and multi-selection heights. The widget also passes a
+      pointer test covering a double-click, hover and clear.
+- [x] S01 matches the resolved palettes, domains and thematic values of four Berlin scales.
+- [x] A01–A03 compare single, chained and proximity joins. A03 matches values by feature ID.
+- [x] A05 and A06 match GPU results for neighborhood compactness, road lengths and sky exposure.
+- [x] B01–B02 and T01–T03 match the initial center and rounded camera distance with local tile responses.
+      All three vector cases match the five layer counts. Live providers and interactive view changes remain untested.
+- [x] A07 and A08 match the Gallery scores and thematic buffers after two building picks. The benchmark
+      sends click events. A separate browser test double-clicks a building and clears the pick.
+- [x] A09 matches all selected trip rows against Gallery SQL. Moving Midtown changes 338 trips to 217.
+      Removing the arrow selects 7,871 trips. Clearing both regions removes the overlays.
+      The linked charts match totals, selected shares, average fares and durations. A separate offline
+      test drags Midtown with the mouse, verifies the resulting trip and checks brush clearing.
+- [x] D06 matches the Monaco extract for tags, named place and bounding box. The custom query returns
+      27 cafés and 1,178 roads. A separate grammar test checks that no Overpass request is made.
+- [x] B03 matches the population and land-cover rasters across 43,621 cells each. Compare the numeric
+      values and RGBA buffers and check the opacity slider. A separate test checks direct RGB channels.
+- [x] With the local smoothing adapter, A04 matches all 18,000 cells across the two Gallery resolutions.
+- [ ] Pin a published grammar with web map zoom, camera fitting, planar point sizes, building summaries, smoothing, linked hover, camera routes, map controls, plot filtering, additional chart types, PBF tag sets, RGB rasters, streaming terrain, named selections, trip summaries and building analysis. Rebuild the widget before release.
+- [x] Verify P02 hover in both directions, clearing and brush preservation against the Gallery.
+- [x] Match the I03 drive, turn, rise and replay across nine sampled camera poses.
+- [x] Check T04 terrain camera distance and sampled image differences against the Gallery at zoom 13.
+- [x] Check P09 brush, hover and bin clicks against JS. Test intersecting filters and row identity separately.
+- [ ] Compare the full Gallery UI separately.
+- [ ] Run tutorial cells in sequence so shared state is part of the comparison.
+- [ ] Record unmeasured examples separately from absent features. Keep each dimension unknown until tested.
+
+## Phase 9 — Extend grammar and Python together
+
+For each addition ship the schema, adapter, Python builder, example and regression test together.
+Target versions below are provisional.
+
+1. **0.4** — Direct plot links and selection filters are implemented locally. S03 and S04 support live style, opacity and
+   border controls in the widget and exported HTML. General parameter bindings remain open.
+2. **0.5** — Grouped series, domains, annotations, top-K, row filters and hexbins are implemented locally.
+   P10 matches report membership, hourly rates and linked selections. P08 matches district statistics and plot-to-map gestures.
+   P11 and P12 match the default chart data and one route change each. The notebook and standalone taxi pages
+   support zone picking, route controls and P11 brushing. Full visual comparisons remain open.
+3. **0.6** — Complete the remaining data, map and compute work in this order.
+   - [x] D06 — [Local PBF tag sets](examples/python/monaco_pbf.py).
+   - [x] B03 — [RGB images and categorical land cover](examples/python/lisbon_raster.py).
+   - [x] B01 and T01–T03 — Imagery-only maps, elevation tiles and terrain with vectors or imagery.
+   - [x] A09 — [Named regions and flows](examples/python/manhattan_flows.py). Verify membership and counts after edits.
+   - [x] A09 — Link hourly brushing, duration bars and fare summaries to the selected trips. Verify editor gestures.
+   - [x] A07–A08 — [Compute window scores and visibility on building picks](examples/python/building_analysis.py).
+   - [x] Add [bubble, density, pie and donut charts](examples/python/chart_families.py).
+         Verify bubble selection and sizes, density integral, category counts and weighted totals.
+   - [ ] Review general controls and remaining chart types (area, calendar, chord, ECDF, Pareto,
+         radar, Sankey, stacked bar, sunburst, treemap, violin and waffle).
+4. **0.7** — Design a stateful session for inspection, SQL and incremental updates. Establish ownership and
+   cleanup of browser resources and the cost of transferring results before committing to a public API.
+5. **1.0** — Review compatibility and publish measured coverage with known limitations.
+
+## Phase 10 — Prepare coordinated pull requests
+
+Open PRs at the end of implementation. Keep the dependency order visible to reviewers.
+Do not commit or push without explicit authorization.
+
+### Review checklist
+
+- [x] Record the grammar revision and working changes, reproduce the local archive and verify
+      its schema and bundle. Prevent an install of published 5.7.3 from silently overwriting them.
+- [x] Reconcile the changelog with the installed grammar. Document zoom migration, histogram
+      point selection and filter links. Verify tag sets, annotation colors, filters and link collisions.
+- [x] Trace new fixtures to upstream files. Record attribution, terms and any unresolved permissions.
+- [x] Document both NYC TLC derivatives, their FOIL history, [NYC Open Data reuse terms](https://www.nyc.gov/opendata/get-started/FAQs) and [fixture preparation](examples/data/README.md#taxi-data-and-reuse).
+      [Fixture provenance](examples/data/README.md) includes a reproducible check of all five inputs.
+- [x] Document the external Gallery checkout and how to provision it in CI.
+
+### Local reproduction evidence
+
+The [snapshot helper](scripts/build_local_grammar.py) captured the dirty `feat/heatmap-smoothing`
+worktree at `5359b9531e4cea85feed6128549aa2145cd5d9c4`, including six new adapter modules.
+The same changes are now committed locally at `9487da9888e5aacc799ebfb25600204fa3da279c`.
+The source patch SHA-256 is `3dae59f9647564b8cafdf167df2b286c7e02c5ac74eaf978477c93ad0e0a79b9`.
+Replaying from the same base with Node 24.20.0 and npm 11.19.0 reproduced the archive
+[documented here](README.md#testing-an-unreleased-grammar). A clean temporary pyautark
+install refused published 5.7.3 before changing either asset. The replayed archive passed
+`make verify` and reproduced the widget and schema byte for byte. The saved patches are
+local and ignored by Git. They do not replace the upstream grammar review and release.
+
+The grammar adapter built identically with Node 22.23.2 and 24.20.0. Both passed lint,
+type checking, 65 Gallery schema cases and the unit suite. The original two-floor window
+test lost the WebGPU device on Apple Metal, including on unmodified upstream `5359b95`.
+A smaller Wall Street query retains roads and both floors and checks that windows belong
+to multiple buildings. This test change left the adapter archive byte for byte identical.
+The larger workload remains a separate issue for upstream investigation.
+
+The complete pyautark run passed 135 Python tests, 93 offline browser tests, 17 example
+schema checks and 53 Gallery cases. The inventory check covered 142 references. Only T04
+has an automated image comparison. The network-dependent Overpass tests were excluded.
+A browser regression verifies that an object link to an unnamed plot filters the plot while
+the map layer sharing its table name remains visible. A string target still selects the layer.
+
+### Review units
+
+1. The four Phase 6 commits through `4b1c7c1` passed `make verify` and 109 Python tests in
+   isolation on Autark 5.0.0-rc.3 and grammar 5.7.0.
+2. Changing only the runtime manifest and lockfile to published Autark 5.0.0 and grammar
+   5.7.3 also passed both checks. Keep the old camera values in this unit.
+3. In Chrome at 1000 × 760, zoom 15.5 in `simple_geojson_map` yielded camera distances of
+   221 on the published grammar and 3,099 locally. In `workspace_crs`, zoom 11.6 yielded
+   3,299 and 0.416 respectively, in degrees. Keep the new zoom values
+   with the grammar-dependent Python and widget changes.
+4. Review the benchmark, dashboards and taxi fixtures separately. Before this patch the
+   isolated build passed `make verify` and 133 Python tests. Both taxi dashboard cases
+   passed again after updating the attribution.
+
+Local commits separate the generated grammar assets, Python feature families, taxi examples
+and benchmark. Keep the local critique and draft files out of the PR. Replace the local
+assets with a build from the released grammar before merging.
+
+- [x] Review both diffs against their local `origin/main` bases (grammar `5359b95`, pyautark `ab5b3eb`). Check for unrelated files, generated artifacts,
+      fixture provenance, licensing and compatibility with existing specs, particularly camera zoom.
+- [x] Run grammar builds, lint, schema and unit checks plus focused browser tests. Verify pyautark
+      using the matching archive with `make verify`, `make test-python`, `npm test`,
+      `npm run test:parity` and `python3 tests/check_parity.py`.
+- [~] The full grammar browser run passed 192 of 193 cases. The revised window test
+      passed individually. The second full run stopped after 80 passes.
+- [ ] Open the **autk-grammar** PR first with schema, adapter, examples, tests and migration notes.
+- [ ] Submit the **pyautark** changes in the review units above. Link the grammar PR and
+      document how to reproduce the local build while its release is pending.
+- [ ] Coordinate the adapter release with Fabio, copying Marcos. The upstream publish workflow runs after
+      successful CI on a push to main and skips an already published version such as 5.7.3.
+- [ ] Before merging pyautark, pin the released grammar, refresh the lockfile, rebuild the bundled widget
+      and schema together, and repeat verification from a clean install. Record any remaining limitations.
