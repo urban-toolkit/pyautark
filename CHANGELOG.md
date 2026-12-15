@@ -7,6 +7,7 @@ version is below 1.0, a minor release may change the API.
 
 ### Added
 
+
 What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
 
 - `Spec(workspaces=[ak.Workspace(coordinate_format, precision_grid, name)])`: a workspace's CRS and grid.
@@ -32,9 +33,8 @@ What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's secti
 - A source that reads a compute pass's table is checked against every pass, wherever it is listed, and the error says
   to use `after="compute"`.
 - The browser test no longer counts the "Made with Autark" credit as a drawn map.
-
-- The widget bundle is built on Autark `5.0.0-rc.3` (it was `5.0.0-rc.2`), which defines a recorded CRS in each
-  loaded copy of autk-core. autk-grammar stays at `5.7.0`.
+- The widget uses Autark `5.0.0` and an [unreleased local grammar](README.md#testing-an-unreleased-grammar).
+  Published grammar `5.7.3` remains the npm pin. A build with that version now stops before overwriting the widget.
 
 ## 0.2.0 (2026-12-04)
 
