@@ -259,12 +259,41 @@ To decode classes, set `resample_method="nearest"` on the GeoTIFF and add a dict
 names to distinct source colors such as `rgb_palette={"Water": "#0000ff", "Park": "#00aa00"}`.
 [Lisbon](../examples/python/lisbon_raster.py) demonstrates both modes and a scalar population grid.
 
-## District example
+## District and taxi examples
 
 With the [local grammar build](../README.md#testing-an-unreleased-grammar), use
 `ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=ak.point("districts"), hover=True)`
 to compare areas by district. [The complete example](../examples/python/boxplot_district.py)
 links each box to neighborhoods on the map.
+
+[Airport trips](../examples/python/airport_trips.py) compares median durations by pickup hour and
+15-minute duration shares for two airports. The last bin includes trips lasting 120 minutes or more.
+[Taxi cohorts](../examples/python/taxi_cohorts.py) uses a shared table for weekday and weekend plots
+so clicking an hour highlights trips in both. Both scripts open on the Gallery’s default routes.
+Use `airport_spec(destination=162)` or `route_spec(pickup=87, destination=230)` to switch routes
+by numeric TLC zone ID. The bundled CSV covers all 35 Gallery routes.
+
+For interactive maps and route controls, open [taxi_routes.ipynb](../examples/jupyter/taxi_routes.ipynb)
+with the widget dependencies installed and run the cells in order. The notebook uses the local
+grammar build, a live Python kernel and WebGPU for the maps. Double-click a selectable zone or
+use the dropdowns. Brush the airport timeline to recompute duration shares from the trips in the
+selected hours. Clearing the brush restores all trips. Changing the route clears the selection.
+### Standalone taxi dashboards
+
+From the repository root with the [local grammar build](../README.md#testing-an-unreleased-grammar),
+generate two pages with the same route menus, zone picking and linked plots.
+
+```sh
+python examples/taxi/export.py dist/taxi
+```
+
+Open `dist/taxi/taxi-airports.html` or `dist/taxi/taxi-cohorts.html` in a WebGPU browser.
+The pages embed the chart data, map boundaries and widget bundle. They need network access for
+DuckDB runtime assets. No Jupyter kernel or local web server is required after generation.
+
+The [taxi exporter](../examples/taxi/export.py) builds specs for the available routes and includes
+browser handlers for these particular dashboards. The ordinary `ak.to_embedded_html` function
+continues to export one spec without Python widget observers.
 
 ## Linked plots and filters
 

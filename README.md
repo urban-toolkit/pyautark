@@ -70,8 +70,10 @@ npm install --workspace @urban-toolkit/autk-runtime --no-save --ignore-scripts "
 make verify
 make test-python
 npm test
+npm run test:parity
 ```
 
+The last command also requires the [reference checkout](tests/parity/README.md).
 The adapter tarball used for review has SHA-256
 `24dbf419f4a822e2ed70681a03e6b40b442fdc7c1957d7844f385284739ee3ca`.
 Each build records archive, engine and schema checksums in `sha256.json`.
@@ -141,7 +143,7 @@ What the grammar has no field for is reported with a `UserWarning` and left out 
 - Native window display via pywebview
 - Selection state observable back in Python
 - pandas and GeoPandas helpers
-- Standalone HTML export
+- Standalone HTML export, including [interactive taxi dashboards](python/README.md#standalone-taxi-dashboards)
 
 ## Installation
 

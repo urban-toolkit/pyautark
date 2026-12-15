@@ -20,7 +20,12 @@ version is below 1.0, a minor release may change the API.
   for streaming AWS Terrarium elevation. Both features require the local grammar build.
 - Filter local OSM extracts with `tag_sets`. Draw GeoTIFFs with `Layer(rgb_bands=...)` and decode
   categorical images with `rgb_palette`. Both features require the local grammar build.
+- Generate standalone airport and fare comparisons with `python examples/taxi/export.py dist/taxi`.
+  Map picks, route menus and chart selections work in the browser without a Python kernel.
+- Explore all 35 Gallery taxi routes in `examples/jupyter/taxi_routes.ipynb`. Choose zones on
+  the map or with dropdowns and brush pickup hours to update airport duration shares.
 - Compare distributions with `ak.Boxplot(source, x, y)` using the local grammar build.
+  New examples cover district area statistics, airport travel times and weekday versus weekend taxi fares.
 - Group bars, scatterplots and time series with `group_by`. Set axis domains with `scales`, add
   `annotations`, filter rows with `filter` and rank bars with `top_k`. Use `ak.Hexbin` for
   two-dimensional counts. These features require the local grammar build.
@@ -34,6 +39,7 @@ version is below 1.0, a minor release may change the API.
 - `Heatmap(smoothing_sigma=...)` smooths every band in grid-cell units. Requires the local grammar build.
 - Map controls can be configured independently with `show_ui={"legend": False, "menu": True}`.
 - Plots accept `width="auto"` to follow the width of their container.
+- Compare all 39 Autark Gallery examples with the Python implementations in 53 benchmark cases.
 
 What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
 
