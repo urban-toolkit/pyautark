@@ -8,16 +8,23 @@ version is below 1.0, a minor release may change the API.
 ### Added
 
 - Fit flat maps to their layers, choose planar point radii and scale road widths with the local grammar build.
+- Add Bubble, Density, Pie and Donut views and table column formats with the local grammar build.
 - Maps can start with only a basemap and a camera center and zoom. Add `ak.TerrainTiles()`
   for streaming AWS Terrarium elevation. Both features require the local grammar build.
 - Filter local OSM extracts with `tag_sets`. Draw GeoTIFFs with `Layer(rgb_bands=...)` and decode
   categorical images with `rgb_palette`. Both features require the local grammar build.
+- Compare distributions with `ak.Boxplot(source, x, y)` using the local grammar build.
+- Group bars, scatterplots and time series with `group_by`. Set axis domains with `scales`, add
+  `annotations`, filter rows with `filter` and rank bars with `top_k`. Use `ak.Hexbin` for
+  two-dimensional counts. These features require the local grammar build.
 - `Map(params=[...])` accepts `MapParam` controls for style presets, layer opacity and borders in the widget
   and standalone HTML. Requires the local grammar build.
 - `Camera(route=ak.CameraRoute(...))` follows a street path, turns and rises to an overview. The widget offers Replay.
   This requires the local grammar build.
+- Plots accept `hover=True` for temporary highlighting in both directions on linked maps with the local grammar build.
 - `Heatmap(smoothing_sigma=...)` smooths every band in grid-cell units. Requires the local grammar build.
 - Map controls can be configured independently with `show_ui={"legend": False, "menu": True}`.
+- Plots accept `width="auto"` to follow the width of their container.
 
 What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's section 2.2):
 
@@ -39,6 +46,8 @@ What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's secti
 
 ### Changed
 
+- A histogram with `ak.point()` now emits `click` instead of `brushX`. Use `ak.interval()` for range brushing.
+- Plot annotation colors require `#rrggbb`. Filter tuples serialize as lists.
 - `Camera(zoom=...)` now matches `AutkMap.setView` at levels 0 through 30 with the local grammar build.
   Choose new zoom levels for existing views. For example, `simple_geojson_map` moved from 13 to 15.5
   and `workspace_crs` from 26 to 11.6. See the [camera notes](python/README.md#names-and-rules).

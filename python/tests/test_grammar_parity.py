@@ -303,6 +303,20 @@ class MapTests(Validated):
                        {"type": "pitch", "amount": -20, "seconds": 2, "pan": 100}],
         })
 
+    def test_independent_controls_and_responsive_plot(self) -> None:
+        for ui in ({"legend": False}, {"menu": False, "legend": True}):
+            with self.subTest(ui=ui):
+                spec = ak.Spec(data=[points()], views=[
+                    ak.Map([ak.Layer("pts")], show_ui=ui),
+                    ak.Scatterplot("pts", x="v", y="v2", width="auto"),
+                ])
+                out = self.build(spec)
+                self.assertEqual(out["map"]["showUi"], ui)
+                self.assertEqual(out["plot"]["width"], "auto")
+        for invalid in ({"selection": 1}, {"menu": 1}, {"legend": "no"}):
+            with self.assertRaisesRegex(ValueError, "show_ui"):
+                ak.Map([ak.Layer("pts")], show_ui=invalid)
+
     def test_hidden_legend_conflict(self) -> None:
         layer = ak.Layer("pts", legend=True).encode(color="v")
         for ui in (False, {"legend": False}):
@@ -396,6 +410,92 @@ class MapTests(Validated):
 
 
 class PlotTests(Validated):
+    def test_table_formats_and_road_widths(self) -> None:
+        table = ak.Table("roads", columns=["length"], column_formats={"length": ",.0f"})
+        roads = ak.Map([ak.Layer("roads", width_scale=2.5)])
+        out = self.build(ak.Spec(views=[roads, table]))
+        self.assertEqual(out["map"]["layerRefs"][0]["widthScale"], 2.5)
+        self.assertEqual(out["plot"]["columnFormats"], {"length": ",.0f"})
+        with self.assertRaisesRegex(ValueError, "column_formats"):
+            ak.Table("roads", columns=["length"], column_formats={"missing": ".2f"}).to_dict()
+        for layer in [ak.Layer("roads", width_scale=0), ak.Layer("roads", width_scale=True),
+                      ak.Layer("roads", width_scale=2, width_by="lanes"), ak.Layer("roads", width_scale=2).style(width=4)]:
+            with self.assertRaisesRegex(ValueError, "width_scale"):
+                layer.to_dict()
+
+    def test_additional_charts(self) -> None:
+        plots = [
+            ak.Bubble("t", "a", "b", "size", group_by="city", name="b"),
+            ak.Density("t", "a", group_by="city", bandwidth=2, points=24, name="d"),
+            ak.Pie("t", "city", top_k=2, name="p"),
+            ak.Donut("t", "city", "size", name="ring"),
+        ]
+        b, d, p, ring = self.build(ak.Spec(views=plots))["plot"]
+        self.assertEqual(b["axis"], ["a", "b", "size"])
+        self.assertEqual(b["series"], "city")
+        self.assertEqual(d["axis"], ["city", "a", "@transform"])
+        self.assertNotIn("series", d)
+        self.assertEqual(p["transform"]["options"], {"reducer": "count"})
+        self.assertEqual(ring["transform"]["options"], {"reducer": "sum", "value": "size"})
+        for invalid in [ak.Density("t", "a", points=1), ak.Density("t", "a", bandwidth=float("nan")),
+                        ak.Donut("t", "city", selection=ak.interval("brush"))]:
+            with self.assertRaises(ValueError):
+                invalid.to_dict()
+
+    def test_boxplot(self) -> None:
+        chart = ak.Boxplot("pts", "kind", "v", selection=ak.point("boxes"), hover=True)
+        plot = self.build(ak.Spec(data=[points()], views=[chart]))["plot"]
+        self.assertEqual(plot["axis"], ["kind", "v", "@transform"])
+        self.assertEqual(plot["transform"], {"preset": "box-stats"})
+        self.assertEqual(plot["events"], ["click", "hover"])
+
+    def test_plot_fields(self) -> None:
+        conditions = [{"attribute": "v", "op": ">=", "value": 0}, {"attribute": "kind", "op": "in", "value": ["a"]}]
+        bars = ak.Barchart("pts", x="kind", y="v", name="rank", top_k={"k": 2, "others": "Rest"}, filter=conditions)
+        lines = ak.Timeseries("pts", series="hourly", group_by="kind", name="lines", scales={"y": (0, 2)},
+                              annotations=[{"type": "line", "y": "mean", "id": "avg"}])
+        hexes = ak.Hexbin("pts", "v", "v", radius=7, name="cells")
+        a, b, c = self.build(ak.Spec(data=[points()], views=[bars, lines, hexes]))["plot"]
+        self.assertEqual(a["topK"], {"k": 2, "others": "Rest"})
+        self.assertEqual(a["filter"], conditions)
+        self.assertEqual((b["series"], b["axis"][0]), ("kind", "hourly"))
+        self.assertEqual(b["scales"], {"y": {"domain": [0, 2]}})
+        self.assertEqual(b["annotations"], lines.annotations)
+        self.assertEqual(c["transform"], {"preset": "binning-hex", "options": {"radius": 7}})
+
+    def test_plot_filter_tuples_and_annotation_colors(self) -> None:
+        clause = {"attribute": "kind", "op": "in", "value": ("a", "b")}
+        line = {"id": "zero", "type": "line", "y": 0, "color": "#Ab12cd"}
+        bars = ak.Barchart("pts", "kind", "v", filter=(clause,), annotations=[line])
+        plot = self.build(ak.Spec(data=[points()], views=[bars]))["plot"]
+        self.assertEqual(plot["filter"], [{**clause, "value": ["a", "b"]}])
+        self.assertEqual(clause["value"], ("a", "b"))
+        self.assertEqual(plot["annotations"], [line])
+        with self.assertRaisesRegex(ValueError, "rrggbb"):
+            ak.Barchart("pts", "kind", "v", annotations=[{**line, "color": "red"}]).to_dict()
+
+    def test_bad_plot_fields(self) -> None:
+        for opts in [{"top_k": True}, {"top_k": 0}, {"group_by": "city", "color": "kind"},
+                     {"group_by": "city", "top_k": 2}, {"scales": {"x": ["a", "a"]}},
+                     {"scales": {"y": [2, 1]}}, {"filter": {"attribute": "v", "op": "in", "value": 1}},
+                     {"annotations": [{"type": "point", "id": "p", "x": 1}]}]:
+            with self.subTest(opts=opts), self.assertRaises(ValueError):
+                ak.Barchart("pts", "kind", "v", **opts).to_dict()
+        with self.assertRaises(ValueError):
+            ak.Hexbin("pts", "x", "y", radius=0).to_dict()
+
+
+    def test_hover_preserves_selection_events(self) -> None:
+        for options, events in [
+            ({}, ["click"]),
+            ({"hover": True}, ["click", "hover"]),
+            ({"hover": True, "selection": ak.interval("brush")}, ["brush", "hover"]),
+        ]:
+            plot = ak.Scatterplot("pts", x="v", y="kind", **options)
+            spec = ak.Spec(data=[points()], views=[plot])
+            self.assertEqual(self.build(spec)["plot"]["events"], events)
+
+
     def test_plot_options(self) -> None:
         scatter = ak.Scatterplot(
             "pts", x="v", y="v2", name="s", color="kind", scale=ak.Scale(scheme="Set2", type="categorical", domain=["a"]),

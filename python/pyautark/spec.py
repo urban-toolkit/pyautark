@@ -10,7 +10,7 @@ from .display import open_window, to_embedded_html
 from .data import Workspace
 from .links import Link
 from .transforms import Compute
-from .views import Barchart, EventSeries, Heatmatrix, Histogram, Layer, Map, ParallelCoordinates, Scatterplot, Table, Timeseries
+from .views import Barchart, Boxplot, Bubble, Density, Pie, EventSeries, Heatmatrix, Hexbin, Histogram, Layer, Map, ParallelCoordinates, Scatterplot, Table, Timeseries
 
 SCHEMA_URL = "https://autarkjs.org/schema/autk-grammar/v1.json"
 
@@ -66,7 +66,7 @@ class AutarkSpec(Serializable):
         views = list(self.views or [])
         maps = [view for view in views if isinstance(view, Map)]
         plots = [view for view in views if not isinstance(view, Map)]
-        unknown = [view for view in plots if not isinstance(view, (Barchart, EventSeries, Heatmatrix, Histogram, ParallelCoordinates, Scatterplot, Table, Timeseries))]
+        unknown = [view for view in plots if not isinstance(view, (Barchart, Boxplot, Bubble, Density, Pie, EventSeries, Heatmatrix, Hexbin, Histogram, ParallelCoordinates, Scatterplot, Table, Timeseries))]
         if unknown:
             raise TypeError(f"Unknown view: {type(unknown[0]).__name__}")
 

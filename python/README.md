@@ -53,7 +53,7 @@ spec.window(height="760px")
 - **Data sources** - `GeoJSON`, `CSV` and `JSON` (latitude/longitude or WKT geometry), `OSM` (a place or a `bbox`, from Overpass or a PBF extract) and `GeoTIFF`
 - **Spatial operations** - `SpatialJoin` and `Heatmap`
 - **Compute transforms** - `Compute.gpgpu` (a WGSL function per feature) and `Compute.render` (render-based analysis such as sky exposure)
-- **Interactive visualizations** - `Map`; plots (`Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries`); and linked selections
+- **Interactive visualizations** - `Map`; plots (`Histogram`, `Barchart`, `Scatterplot`, `Boxplot`, `Hexbin`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries`); and linked selections
 - **Jupyter integration** - bundled anywidget rendering
 - **Script window display** - Open the bundled runtime in a native window via pywebview
 - **Selections back in Python** - observe `widget.selections` for brushes
@@ -94,6 +94,12 @@ w  # display; brush the plot, then:
 w.selections  # {'latitude_brush': [0, 2]}
 w.observe(lambda change: print(change["new"]), names="selections")
 ```
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), add `hover=True` to a plot such as
+`ak.Scatterplot(areas, x="area", y="perimeter", selection=brush, hover=True)`. Link the brush to a map layer
+with `ak.Link(brush, target="neighborhoods")`. Moving over a point highlights its neighborhood and moving over
+a neighborhood highlights its point. Leaving clears the temporary highlight. The brush stays selected and
+hover produces no kernel writes. A map tracks hover on one layer at a time.
 
 Features picked on a map sync back too. `w.pick = [table, ...]` switches picking on for those tables (a double click on the
 map, as autk-map does), and `w.picked` then reports what is picked as `{table: [position, ...]}`, positions in the row order
@@ -154,9 +160,15 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | `write_back=True` on a compute pass | `writeBack` |
 | `Map(name=...)`, `Camera(pitch, bearing, zoom, center=(lng, lat), motion=[ak.CameraStep(...)])` | `map` with `id`, `camera` (`center`, `motion`) |
 | `Map(show_ui={"legend": False})` | Hide the legend and keep the layer menu. Use `{"menu": False}` for the reverse, or `False` to hide both. Omit `Layer(legend=True)` when hiding the legend. |
+| `width="auto"` on a plot | Follow the available width as the widget resizes. Numeric widths stay fixed. |
 | `Map(show_ui, highlight_color, invalid_value_color, terrain=ak.Terrain(source, band), style={...})` | `showUi`, `highlightColor`, `invalidValueColor`, `terrain`, `style` (a name, or the nine colors of a style of your own) |
 | `Map(basemap="esriWorldImagery")`, `Basemap(source, opacity, title)` | `map.basemap`: web map tiles under the layers |
 | `Histogram`, `Barchart`, `Scatterplot`, `Table`, `ParallelCoordinates`, `Heatmatrix`, `EventSeries`, `Timeseries` | `plot` with `mark` `bar`, `scatter`, `table`, `parallel-coordinates`, `heatmatrix`, `linechart` and the matching `transform` |
+| `Bubble`, `Density`, `Pie`, `Donut` | `bubble`, `density`, `pie`, `donut` |
+| `Boxplot(source, x, y)` | `boxplot` with the `box-stats` transform |
+| `Hexbin(source, x, y, radius=10)` | `hexbin` with the `binning-hex` transform |
+| `group_by` on bars, scatterplots and time series | `series` (group field). `Timeseries(series="hourly")` still names the nested observations. |
+| `scales`, `filter`, `annotations`, `top_k` | `scales`, `filter`, `annotations`, `topK` (bars, histograms, pies and donuts) |
 | On every plot: `axis_labels`, `tick_formats`, `selected=[...]`, `mark_color`, `highlight_color`, `osm_elements` | `axisLabels` (a table's headers), `tickFormats`, `selection`, `markColor`, `highlightColor`, `osmElements` |
 | `color=..., scale=ak.Scale(...)` on `Scatterplot`, `Barchart`, `ParallelCoordinates` | `color`, `colorMapInterpolator` / `categoricalColorMapInterpolator`, `colorMapRange` / `colorMapDomain`, `normalization` |
 | `Link(selection, target)` | `links[]`: the plot that owns the selection, the map and layer that draw `target` (a layer id, a `Layer`, or `(map, layer)`) |
@@ -191,6 +203,51 @@ With the local grammar build, `ak.Layer(stops, point_size_units="planar").style(
 passes a radius of 450 workspace units directly to autk-map. By default `size` is a radius
 in meters on the ground. Mercator maps convert that radius at the latitude of the layer's center.
 
+## Bubble, density, pie and donut charts
+
+The [four-chart example](../examples/python/chart_families.py) uses the local grammar build.
+Each bubble represents a park, with tree count controlling size. The density curve estimates
+the distribution of park areas. Pie slices count parks and donut slices sum visits.
+
+```python
+ak.Bubble(parks, "area", "visits", "trees")
+ak.Density(parks, "area", bandwidth=2, points=48)
+ak.Pie(parks, "district")
+ak.Donut(parks, "district", "visits")
+```
+
+For [linked tables](../examples/python/table_click.py), pass
+`column_formats={"shape_area": ",.0f"}` to `ak.Table` to round displayed values and group
+thousands. Use the original column name even when changing the header with `axis_labels`.
+For [roads](../examples/python/temporal_events_click.py), `ak.Layer(roads, width_scale=2.5)`
+multiplies each road's native width. Use it alone, without `width` or `width_by`.
+
+## Grouping, ranking and annotations
+
+These examples use the [local grammar build](../README.md#testing-an-unreleased-grammar).
+In [plot_options.py](../examples/python/plot_options.py), the first chart groups stores by city
+and explicitly orders the days. The second removes zero sales before ranking stores.
+
+```python
+grouped = ak.Barchart(sales, "day", "amount", group_by="city", name="grouped",
+                      scales={"x": ["Tue", "Mon"], "y": [0, 50]})
+ranked = ak.Barchart(sales, "store", "amount", selection=ak.point("ranked"),
+                     filter={"attribute": "amount", "op": ">", "value": 0},
+                     top_k={"k": 1, "others": "Rest"})
+```
+
+Clicking **Rest** selects the original rows behind that bar. Use an integer such as `top_k=5`
+to keep only the highest bars. Supply a list or tuple of filter clauses to combine conditions.
+Membership filters accept lists or tuples for `value`. Tuples serialize as JSON arrays.
+For annotation colors, supply six hex digits after `#`, for example `"color": "#384859"`.
+Grouping cannot be combined with `color` or `top_k` on the same plot.
+
+[noise_series.py](../examples/python/noise_series.py) links a time series to a hexbin chart.
+It reads hourly observations with `series="hourly"`, separates weekdays and weekends with
+`group_by="group"` and marks the overnight period, mean and weekend peak with a band, line and point.
+For a scatterplot, use `annotations=[{"id": "trend", "type": "line", "fit": "linear"}]`
+to fit a regression line.
+
 ## Local PBF filters and RGB rasters
 
 With the [local grammar build](../README.md#testing-an-unreleased-grammar), combine
@@ -201,6 +258,13 @@ Use `ak.Layer(image, rgb_bands=("band_1", "band_2", "band_3"))` for a true-color
 To decode classes, set `resample_method="nearest"` on the GeoTIFF and add a dictionary of class
 names to distinct source colors such as `rgb_palette={"Water": "#0000ff", "Park": "#00aa00"}`.
 [Lisbon](../examples/python/lisbon_raster.py) demonstrates both modes and a scalar population grid.
+
+## District example
+
+With the [local grammar build](../README.md#testing-an-unreleased-grammar), use
+`ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=ak.point("districts"), hover=True)`
+to compare areas by district. [The complete example](../examples/python/boxplot_district.py)
+links each box to neighborhoods on the map.
 
 ## Live map controls
 

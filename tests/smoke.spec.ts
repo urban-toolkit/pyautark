@@ -22,6 +22,64 @@ declare global {
 
 let problems: string[] = [];
 
+test('chart families encode bubble radii, density, counts and weighted shares', async ({ page }) => {
+    await render(page, spec(join(ROOT, 'tests', '.specs'), 'chart_families.json'));
+    const panel = (n: number) => page.locator('#w0 [id$="-plot-' + n + '"]');
+    const circles = panel(0).locator('circle.autkMark');
+    const radii = await circles.evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('r'))));
+    expect(radii).toHaveLength(6);
+    expect(radii[0]).toBeCloseTo(16);
+    expect(new Set(radii).size).toBe(6);
+    await circles.first().click();
+    await expect.poll(() => page.evaluate(() => window.writes.at(-1)?.selections.sizes)).toEqual([5]);
+    const curve = await panel(1).locator('circle.autkMark').evaluateAll(nodes =>
+        nodes.map(node => (node as unknown as { __data__: { x: number; value: number } }).__data__));
+    expect(curve).toHaveLength(48);
+    expect(curve.every(row => Number.isFinite(row.value) && row.value >= 0)).toBe(true);
+    const integral = curve.reduce((sum, row) => sum + row.value, 0) * (curve[1].x - curve[0].x);
+    expect(integral).toBeCloseTo(1, 2);
+    const slices = (n: number) => panel(n).locator('path.autkMark').evaluateAll(nodes =>
+        Object.fromEntries(nodes.map(node => {
+            const row = (node as unknown as { __data__: { label: string; value: number } }).__data__;
+            return [row.label, row.value];
+        })));
+    expect(await slices(2)).toEqual({ East: 3, West: 2, North: 1 });
+    expect(await slices(3)).toEqual({ East: 490, West: 440, North: 360 });
+});
+
+test('plot_options preserves row IDs through filtering and ranking', async ({ page }) => {
+    await render(page, spec(join(ROOT, 'tests', '.specs'), 'plot_options.json'));
+    const grouped = page.locator('#w0 [id$="-plot-0"]');
+    await expect(grouped.locator('rect.autkMark')).toHaveCount(4);
+    const ticks = await grouped.locator('.tick text').allTextContents();
+    expect(ticks.filter(t => ['Mon', 'Tue'].includes(t))).toEqual(['Tue', 'Mon']);
+    expect(ticks).toContain('50');
+    const bars = page.locator('#w0 [id$="-plot-1"] rect.autkMark');
+    await expect(bars).toHaveCount(2);
+    const rows = await bars.evaluateAll(nodes => nodes.map(node =>
+        [...(node as Element & { __data__: { autkIds: number[] } }).__data__.autkIds].sort()));
+    expect(rows).toEqual(expect.arrayContaining([[3], [1, 2]]));
+    await bars.nth(rows.findIndex(ids => ids.length === 2)).click();
+    await expect.poll(() => page.evaluate(() => window.writes.at(-1)?.selections.ranked?.slice().sort())).toEqual([1, 2]);
+    const labels = page.locator('#w0 [id$="-plot-2"] text[data-annotation-id]');
+    expect((await labels.allTextContents()).sort()).toEqual(['Centroid', 'Fit']);
+});
+
+test('auto width follows a horizontal widget resize', async ({ page }) => {
+    const example = spec(join(ROOT, 'tests', '.specs'), 'scatterplot_click.json');
+    example.layout.type = 'horizontal';
+    example.plot.width = 'auto';
+    example.map.showUi = { legend: false };
+    const result = await page.evaluate((input) => window.runWidget(input, 0), example);
+    expect(result.error).toBeNull();
+    const plot = page.locator('#w0 [id$="-plot-0"] svg').first();
+    const width = () => plot.evaluate((el) => el.getBoundingClientRect().width);
+    await expect.poll(width).toBeGreaterThan(400);
+    await page.locator('#w0').evaluate((el) => { el.style.width = '700px'; });
+    await expect.poll(width).toBeLessThan(400);
+    expect(await width()).toBeGreaterThan(250);
+});
+
 test('lisbon_raster preserves RGB channels without a category palette', async ({ page }) => {
     const example = spec(join(ROOT, 'tests', '.specs'), 'lisbon_raster.json');
     const layer = example.map.layerRefs[0];

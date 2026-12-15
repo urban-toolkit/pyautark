@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, field as dataclass_field, replace
 from typing import Any, Literal
 
-from ._plot_fields import number
+from ._plot_fields import number, plot_annotations, plot_filters, plot_scales, plot_top_k
 from ._serialise import Serializable, ref_name, to_plain
 from .encodings import (
     Encoding,
@@ -546,9 +546,15 @@ class PlotOptions(Serializable):
     gives d3-format specifiers of the x and y tick labels, such as ``(",d", ".0%")``; ``selected`` lists the rows
     selected when the plot is drawn, by position; ``mark_color`` and ``highlight_color`` color the plain and the
     selected marks, one of each for the whole page; ``osm_elements`` plots an OpenStreetMap table as one row per OSM
-    element.
+    element. Set ``hover=True`` for temporary highlighting on the plot and its linked map layer.
     """
 
+    group_by: str | None = None
+    scales: dict[str, Any] | None = None
+    filter: dict[str, Any] | list[dict[str, Any]] | tuple[dict[str, Any], ...] | None = None
+    top_k: int | dict[str, Any] | None = None
+    annotations: list[dict[str, Any]] | None = None
+    hover: bool = False
     axis_labels: list[str] | None = None
     tick_formats: list[str] | tuple[str, ...] | None = None
     selected: list[int] | None = None
@@ -558,6 +564,25 @@ class PlotOptions(Serializable):
 
     def _options(self, out: dict[str, Any]) -> dict[str, Any]:
         where = f"plot {out.get('id') or out['dataRef']}"
+        if self.group_by is not None and out["mark"] != "density":
+            if not isinstance(self.group_by, str) or not self.group_by.strip() or "color" in out or self.top_k is not None:
+                raise ValueError(f"{where}: group_by needs a field and cannot be combined with color or top_k")
+            if not ((out["mark"] in ("scatter", "bubble", "bar") and "transform" not in out)
+                    or out.get("transform", {}).get("preset") == "reduce-series"):
+                raise ValueError(f"{where}: group_by requires Scatterplot, Bubble, Density, Barchart or Timeseries")
+            out["series"] = self.group_by
+        if self.scales is not None:
+            out["scales"] = plot_scales(self.scales, out["mark"])
+        if self.filter is not None:
+            out["filter"] = plot_filters(self.filter)
+        if self.top_k is not None:
+            if out["mark"] not in ("bar", "pie", "donut"):
+                raise ValueError(f"{where}: top_k requires a bar chart, histogram, pie or donut")
+            out["topK"] = plot_top_k(self.top_k)
+        if self.annotations is not None:
+            out["annotations"] = plot_annotations(self.annotations)
+        if self.hover:
+            out["events"].append("hover")
         if self.axis_labels is not None:
             labels = list(self.axis_labels)
             if len(set(labels)) != len(labels):
@@ -614,7 +639,7 @@ def _plot(
     name: str | None,
     selection: Selection | None,
     events: list[str],
-    width: int | None,
+    width: int | Literal["auto"] | None,
     height: int | None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {"dataRef": ref_name(source), "mark": mark, "axis": axis}
@@ -638,7 +663,7 @@ class Histogram(PlotOptions):
     name: str | None = None
     bins: int | None = None
     selection: Selection | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     title: str | None = None
@@ -647,7 +672,8 @@ class Histogram(PlotOptions):
 
     def to_dict(self) -> dict[str, Any]:
         out = _plot(
-            self.source, "bar", [_axis(self.x), "@transform"], self.name, self.selection, ["brushX"],
+            self.source, "bar", [_axis(self.x), "@transform"], self.name, self.selection,
+            ["click"] if self.selection and self.selection.type == "point" else ["brushX"],
             self.width, self.height,
         )
         out["transform"] = {"preset": "binning-1d", "options": {"bins": self.bins or 30}}
@@ -662,7 +688,7 @@ class Scatterplot(PlotOptions):
     name: str | None = None
     color: Field | str | None = None
     selection: Selection | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     title: str | None = None
@@ -681,12 +707,13 @@ class Scatterplot(PlotOptions):
 
 @dataclass(frozen=True)
 class Table(PlotOptions):
+    column_formats: dict[str, str] | None = dataclass_field(default=None, kw_only=True)
     source: object
     columns: list[Field | str]
     name: str | None = None
     selection: Selection | None = None
     sort: dict[str, Any] | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     title: str | None = None
@@ -702,6 +729,12 @@ class Table(PlotOptions):
             self.source, "table", columns, self.name, self.selection, _events(self.selection, "click"),
             self.width, self.height,
         )
+        if self.column_formats is not None:
+            if not isinstance(self.column_formats, dict) or any(
+                key not in columns or not isinstance(fmt, str) for key, fmt in self.column_formats.items()
+            ):
+                raise ValueError("column_formats must map table column names to D3 format strings")
+            out["columnFormats"] = dict(self.column_formats)
         sort = self.sort or {}
         out["transform"] = {
             "preset": "sort",
@@ -730,7 +763,7 @@ class Barchart(PlotOptions):
     name: str | None = None
     selection: Selection | None = None
     title: str | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
@@ -758,7 +791,7 @@ class ParallelCoordinates(PlotOptions):
     name: str | None = None
     selection: Selection | None = None
     title: str | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
@@ -780,6 +813,144 @@ class ParallelCoordinates(PlotOptions):
 
 
 @dataclass(frozen=True)
+class Boxplot(PlotOptions):
+    """Compare the distribution of numeric y values across x categories."""
+
+    source: object
+    x: Field | str
+    y: Field | str
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | Literal["auto"] | None = None
+    height: int | None = None
+    workspace: str | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out = _plot(self.source, "boxplot", [_axis(self.x), _axis(self.y), "@transform"], self.name,
+                    self.selection, _events(self.selection, "click"), self.width, self.height)
+        out["transform"] = {"preset": "box-stats"}
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+@dataclass(frozen=True)
+class Bubble(PlotOptions):
+    """Scatter points with a third numeric attribute encoded by area."""
+
+    source: object
+    x: Field | str
+    y: Field | str
+    size: Field | str
+    name: str | None = None
+    selection: Selection | None = None
+    color: Field | str | None = None
+    scale: Scale | None = None
+    title: str | None = None
+    width: int | Literal["auto"] | None = None
+    height: int | None = None
+    workspace: str | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        axes = [_axis(field) for field in (self.x, self.y, self.size)]
+        out = _plot(self.source, "bubble", axes, self.name, self.selection,
+                    _events(self.selection, "click"), self.width, self.height)
+        _plot_color(out, self.color, self.scale)
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+@dataclass(frozen=True)
+class Density(PlotOptions):
+    """Kernel density of a numeric field, optionally one curve per group."""
+
+    source: object
+    x: Field | str
+    bandwidth: float | None = None
+    points: int | None = None
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | Literal["auto"] | None = None
+    height: int | None = None
+    workspace: str | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.bandwidth is not None and (not number(self.bandwidth) or self.bandwidth <= 0):
+            raise ValueError("Density bandwidth must be positive and finite")
+        if self.points is not None and (type(self.points) is not int or self.points < 2):
+            raise ValueError("Density points must be an integer of at least two")
+        axes = [_axis(self.x), "@transform"]
+        if self.group_by is not None:
+            if not isinstance(self.group_by, str) or not self.group_by.strip():
+                raise ValueError("Density group_by needs a field")
+            axes.insert(0, self.group_by)
+        events = ["click"] if self.selection and self.selection.type == "point" else ["brushX"]
+        out = _plot(self.source, "density", axes, self.name, self.selection, events, self.width, self.height)
+        options = {k: v for k, v in (("bandwidth", self.bandwidth), ("points", self.points)) if v is not None}
+        out["transform"] = {"preset": "density", "options": options}
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+@dataclass(frozen=True)
+class Pie(PlotOptions):
+    """Count rows per category or sum a numeric value within each category."""
+
+    source: object
+    category: Field | str
+    value: Field | str | None = None
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | Literal["auto"] | None = None
+    height: int | None = None
+    workspace: str | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.selection and self.selection.type != "point":
+            raise ValueError("Pie and Donut require a point selection")
+        mark = "donut" if isinstance(self, Donut) else "pie"
+        out = _plot(self.source, mark, [_axis(self.category), "@transform"], self.name,
+                    self.selection, ["click"], self.width, self.height)
+        options = {"reducer": "count"} if self.value is None else {"reducer": "sum", "value": _axis(self.value)}
+        out["transform"] = {"preset": "binning-1d", "options": options}
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+@dataclass(frozen=True)
+class Donut(Pie):
+    """A pie chart with an open center."""
+
+
+@dataclass(frozen=True)
+class Hexbin(PlotOptions):
+    """Count points in hexagonal bins with a radius in display pixels."""
+
+    source: object
+    x: Field | str
+    y: Field | str
+    radius: float = 10
+    name: str | None = None
+    selection: Selection | None = None
+    title: str | None = None
+    width: int | Literal["auto"] | None = None
+    height: int | None = None
+    workspace: str | None = None
+    margins: dict[str, int] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        if not number(self.radius) or self.radius <= 0:
+            raise ValueError("Hexbin radius must be positive and finite")
+        out = _plot(self.source, "hexbin", [_axis(self.x), _axis(self.y)], self.name, self.selection,
+                    _events(self.selection, "click"), self.width, self.height)
+        out["color"] = "@transform"
+        out["transform"] = {"preset": "binning-hex", "options": {"radius": self.radius}}
+        return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+@dataclass(frozen=True)
 class Heatmatrix(PlotOptions):
     """A grid of cells over two columns, colored by how many features (or what ``reducer`` of ``value``) fall in each."""
 
@@ -793,7 +964,7 @@ class Heatmatrix(PlotOptions):
     name: str | None = None
     selection: Selection | None = None
     title: str | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
@@ -830,7 +1001,7 @@ class EventSeries(PlotOptions):
     name: str | None = None
     selection: Selection | None = None
     title: str | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None
@@ -866,7 +1037,7 @@ class Timeseries(PlotOptions):
     name: str | None = None
     selection: Selection | None = None
     title: str | None = None
-    width: int | None = None
+    width: int | Literal["auto"] | None = None
     height: int | None = None
     workspace: str | None = None
     margins: dict[str, int] | None = None

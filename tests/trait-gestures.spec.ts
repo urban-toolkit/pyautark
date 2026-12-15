@@ -181,6 +181,24 @@ test('map parameters stay local to a map and release controls on a new spec', as
     expect(await old.getAttribute('aria-valuetext')).toBe('0%');
 });
 
+test('removing a tooltip preserves linked plot hover', async ({ page }) => {
+    const linked = {
+        ...SPEC,
+        plot: { id: 'people', dataRef: 'zones', mark: 'scatter', axis: ['population', 'population'], events: ['hover'], mapRef: 'zones' },
+    };
+    const info = await page.evaluate(s => window.runWidget(s, 0, { feature_tooltip: { zones: { name: 'Zone' } } }), linked);
+    expect(info.error).toBeNull();
+    await page.evaluate(() => window.setTrait(0, 'feature_tooltip', {}));
+    const { x, y } = await at(page, WEST);
+    await page.mouse.move(x, y);
+    await expect.poll(() => page.evaluate(() => {
+        const grammar = (document.querySelector('#w0 > div') as any).__autarkGrammar;
+        return [...grammar._plotRegistry.get('people')._plot._hoverFeatureIds];
+    })).toEqual([0]);
+    expect(await tooltip(page)).toBeNull();
+    expect(await page.evaluate(() => window.writes)).toEqual([]);
+});
+
 test('feature_tooltip: hovering a feature shows its listed properties, under their labels, in order', async ({ page }) => {
     await render(page, { feature_tooltip: { zones: { name: 'Zone', population: 'People' } } });
     await hover(page, WEST);

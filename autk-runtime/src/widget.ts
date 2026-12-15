@@ -45,7 +45,14 @@ interface RenderContext {
 type Positions = Record<string, number[]>;
 
 /** The parts of the grammar the runtime leaves on its container: the map layer that draws a table. */
-type GrammarHost = HTMLElement & { __autarkGrammar?: { mapLayer(table: string): unknown } };
+type GrammarHost = HTMLElement & {
+  __autarkGrammar?: {
+    mapLayer(table: string): unknown;
+    highlightOnMap?(table: string, ids: number[], index: number): void;
+    maps?: readonly RuntimeMap[];
+    setHidden?(table: string, ids: number[]): void;
+  };
+};
 
 /**
  * The parts of an autk-map the runtime uses: picking, hiding and the tooltip. The runtime does not depend on autk-map
@@ -56,6 +63,7 @@ interface RuntimeMap {
   updateRenderInfo(layerId: string, info: { isClick?: boolean; isHover?: boolean }): void;
   setSelection?(layerId: string, ids: number[]): void;
   setSkipped?(layerId: string, ids: number[]): void;
+  readonly activeHoverLayer?: { layerInfo: { id: string } } | null;
   setTooltip?(layerId: string, provider: ((id: number) => HTMLElement | null) | null): void;
   layerManager: { searchByLayerId(layerId: string): { highlightedIds: number[] } | null };
 }
@@ -146,7 +154,7 @@ function tooltipProvider(spec: UrbanSpec, table: string, fields: Record<string, 
 /**
  * Sets, on the layer that draws each table, the tooltip `fields` ask for, and removes one for a table that had it and no
  * longer does. autk-map shows a layer's tooltip only while the layer is the hovered one, so hover is switched on with
- * the tooltip and off without it. Returns the tables it set, for the next call.
+ * the tooltip and restored to the previous layer on removal. Returns the tables it set, for the next call.
  */
 function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipFields, previous: ReadonlySet<string>): Set<string> {
   const applied = new Set<string>();
@@ -158,7 +166,18 @@ function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipF
       return applied;
     }
     const provider = table in fields ? tooltipProvider(spec, table, fields[table]) : null;
-    layer.map.updateRenderInfo(layer.layerId, { isHover: provider !== null });
+    const { map, layerId } = layer;
+    if (provider) {
+      if (!hoverBeforeTooltip.has(map)) hoverBeforeTooltip.set(map, map.activeHoverLayer?.layerInfo.id);
+      map.updateRenderInfo(layerId, { isHover: true });
+    } else if (map.activeHoverLayer?.layerInfo.id === layerId && hoverBeforeTooltip.has(map)) {
+      const restore = hoverBeforeTooltip.get(map);
+      hoverBeforeTooltip.delete(map);
+      if (restore !== layerId) {
+        map.updateRenderInfo(layerId, { isHover: false });
+        if (restore !== undefined) map.updateRenderInfo(restore, { isHover: true });
+      }
+    }
     layer.map.setTooltip(layer.layerId, provider);
     if (provider) applied.add(table);
   }
