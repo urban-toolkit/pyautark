@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from typing import Any, Literal, Mapping, Sequence
 
@@ -106,6 +107,77 @@ def wkt(column: str, coordinate_format: str | None = None) -> WktGeometry:
 
 
 @dataclass(frozen=True)
+class Workspace(Serializable):
+    """How a workspace stores its tables: the CRS it holds them in and the grid their coordinates are rounded to.
+
+    ``coordinate_format`` is an EPSG string such as ``"EPSG:4326"``; ``precision_grid`` is in that CRS's units (autk-db's
+    default is ``EPSG:3395``, World Mercator in meters, on a ``0.01`` grid). Without ``name`` it sets the default
+    workspace; with one, the workspace that sources, passes, maps and plots name as their ``workspace``.
+    """
+
+    coordinate_format: str
+    precision_grid: float
+    name: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.coordinate_format:
+            raise ValueError("Workspace coordinate_format must not be empty")
+        if not self.precision_grid > 0:
+            raise ValueError(f"Workspace precision_grid must be greater than 0, got {self.precision_grid!r}")
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"coordinateFormat": self.coordinate_format, "precisionGrid": self.precision_grid}
+        if self.name is not None:
+            out["name"] = self.name
+        return out
+
+
+_TAG_SET_NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
+_TAG_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_:.-]{0,254}$")
+
+
+@dataclass(frozen=True)
+class TagSet(Serializable):
+    """OpenStreetMap features chosen by their tags, loaded as a table of their own: ``<osm name>_<name>_<type>``.
+
+    ``tags`` lists the tags, any one of which puts a feature in the set: ``"amenity"`` (the key, any value),
+    ``"amenity=cafe"`` or ``("amenity", "cafe")``. ``type`` is the geometry the table holds.
+    """
+
+    name: str
+    type: Literal["points", "polylines", "polygons"]
+    tags: Sequence[str | tuple[str, str]]
+
+    def __post_init__(self) -> None:
+        if not _TAG_SET_NAME.match(self.name):
+            raise ValueError(
+                f"TagSet name {self.name!r}: a lowercase letter, then up to 31 lowercase letters, digits or '_'"
+            )
+        if self.type not in ("points", "polylines", "polygons"):
+            raise ValueError(f"TagSet type must be points, polylines or polygons, got {self.type!r}")
+        if not 1 <= len(self.tags) <= 64:
+            raise ValueError("TagSet takes from 1 to 64 tags")
+        self.filters()
+
+    def filters(self) -> list[dict[str, str]]:
+        out = []
+        for tag in self.tags:
+            if isinstance(tag, str):
+                key, _, value_ = tag.partition("=")
+            else:
+                key, value_ = tag
+            if not _TAG_KEY.match(key):
+                raise ValueError(f"TagSet {self.name!r}: {key!r} is not an OSM tag key")
+            if len(value_) > 255:
+                raise ValueError(f"TagSet {self.name!r}: the value of {key!r} is longer than 255 characters")
+            out.append({"key": key, "value": value_} if value_ else {"key": key})
+        return out
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"name": self.name, "type": self.type, "tags": self.filters()}
+
+
+@dataclass(frozen=True)
 class OSM(Serializable):
     """OpenStreetMap layers for a named area or a box, from Overpass or from a PBF extract.
 
@@ -122,10 +194,20 @@ class OSM(Serializable):
     source: Literal["overpass", "pbf"] | None = None
     pbf_file_url: str | None = None
     workspace: str | None = None
+    #: Features chosen by their tags, one table per set from Overpass or the local PBF.
+    tag_sets: list[TagSet] | None = None
+    #: Ask Overpass again instead of reading the answer the browser cached (for 24 hours).
+    force_refresh: bool | None = None
 
     def __post_init__(self) -> None:
-        if not self.layers:
-            raise ValueError("OSM requires at least one layer")
+        if not self.layers and not self.tag_sets:
+            raise ValueError("OSM requires at least one layer or tag set")
+        if self.tag_sets:
+            if len(self.tag_sets) > 8:
+                raise ValueError("OSM takes at most 8 tag sets")
+            names = [tag_set.name for tag_set in self.tag_sets]
+            if len(set(names)) != len(names):
+                raise ValueError("No two tag sets of an OSM source may share a name")
         if self.bbox is not None:
             if self.area is not None or self.geocode_area is not None or self.areas is not None:
                 raise ValueError("OSM takes either bbox or area, not both")
@@ -141,6 +223,13 @@ class OSM(Serializable):
     def layer_source(self, layer: OsmLayer) -> str:
         return f"{self.name}_{layer}"
 
+    def tag_set_source(self, name: str) -> str:
+        """The table of the tag set ``name``: ``<osm name>_<set name>_<type>``."""
+        for tag_set in self.tag_sets or []:
+            if tag_set.name == name:
+                return f"{self.name}_{tag_set.name}_{tag_set.type}"
+        raise KeyError(f"OSM {self.name!r} has no tag set {name!r}")
+
     def to_dict(self) -> dict[str, Any]:
         if self.bbox is not None:
             query_area: dict[str, Any] = {"bbox": list(self.bbox)}
@@ -153,8 +242,13 @@ class OSM(Serializable):
             "type": "osm",
             "outputTableName": self.name,
             "queryArea": query_area,
-            "autoLoadLayers": {"layers": list(self.layers)},
         }
+        if self.layers:
+            out["autoLoadLayers"] = {"layers": list(self.layers)}
+        if self.tag_sets:
+            out["tagSets"] = [tag_set.to_dict() for tag_set in self.tag_sets]
+        if self.force_refresh is not None:
+            out["forceRefresh"] = self.force_refresh
         if self.pbf_file_url:
             out["pbfFileUrl"] = self.pbf_file_url
         if self.workspace is not None:

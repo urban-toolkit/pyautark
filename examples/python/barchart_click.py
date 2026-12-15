@@ -24,11 +24,12 @@ spec = ak.Spec(
     metadata=ak.Metadata(title="Bar Chart Click"),
     data=[neighborhoods],
     views=[
-        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods").style(color="#9ecae9")]),
+        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods")]),
         ak.Barchart(
             neighborhoods,
             x="ntaname",
             y="shape_area",
+            hover=True,
             selection=picked,
             title="Area of each neighborhood",
             width=760,

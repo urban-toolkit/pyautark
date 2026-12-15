@@ -25,18 +25,29 @@ function duckdbAssets() {
   };
 }
 
-/** The schema of the published autk-grammar this package depends on. */
-const publishedSchema = resolve(__dirname, '../node_modules/@urban-toolkit/autk-grammar/build/autk-grammar-schema.json');
+/** Read the schema from the same package as the engine. */
+const installedSchema = resolve(__dirname, '../node_modules/@urban-toolkit/autk-grammar/build/autk-grammar-schema.json');
 
 /**
  * Emits the UrbanSpec schema of the autk-grammar this bundle is built from, so that the schema pyautark validates
  * against always matches the engine it ships.
  */
-function grammarSchema(schema) {
+function grammarSchema() {
+  let schema;
   return {
     name: 'grammar-schema',
+    buildStart() {
+      // Check before Vite empties the Python package's static directory. The local
+      // grammar and the incompatible npm release both identify themselves as 5.7.3.
+      schema = readFileSync(installedSchema);
+      const definitions = JSON.parse(schema.toString()).definitions;
+      if (!definitions?.CameraSpec?.properties?.fitBounds || !definitions?.MapLayerSpec?.properties?.pointSizeUnits) {
+        this.error('Incompatible autk-grammar. Install the parity build before rebuilding the widget. ' +
+          'See README.md, Testing an unreleased grammar.');
+      }
+    },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'urbanspec.json', source: readFileSync(schema) });
+      this.emitFile({ type: 'asset', fileName: 'urbanspec.json', source: schema });
     },
   };
 }
@@ -47,12 +58,10 @@ function grammarSchema(schema) {
  * The bundle is still a single ESM entry file, but DuckDB sidecar assets are
  * emitted next to it in python/pyautark/static/ for hosts that can resolve
  * sibling files relative to import.meta.url, with the grammar's schema (urbanspec.json).
- *
- * @param schema The schema of the grammar the bundle is built from: the published one, unless a build names another.
  */
-export function widgetConfig(schema = publishedSchema) {
+export function widgetConfig() {
   return defineConfig({
-    plugins: [glsl(), duckdbAssets(), grammarSchema(schema)],
+    plugins: [glsl(), duckdbAssets(), grammarSchema()],
     build: {
       lib: {
         entry: resolve(__dirname, 'src/widget.ts'),

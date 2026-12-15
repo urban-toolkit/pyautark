@@ -24,10 +24,11 @@ spec = ak.Spec(
     metadata=ak.Metadata(title="Parallel Coordinates"),
     data=[neighborhoods],
     views=[
-        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods").style(color="#9ecae9")]),
+        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods")]),
         ak.ParallelCoordinates(
             neighborhoods,
             ["shape_area", "shape_leng", "cdta2020"],
+            hover=True,
             selection=brush,
             title="Neighborhood characteristics",
             width=760,

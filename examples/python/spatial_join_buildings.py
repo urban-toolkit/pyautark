@@ -31,7 +31,7 @@ spec = ak.Spec(
     ],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=13, pitch=45),
+            camera=ak.Camera(zoom=15, pitch=45),
             layers=[
                 ak.Layer("mnt_surface", id="surface"),
                 ak.Layer("mnt_roads", id="roads").style(color="#999999"),

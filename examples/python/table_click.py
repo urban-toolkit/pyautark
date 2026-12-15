@@ -24,11 +24,13 @@ spec = ak.Spec(
     metadata=ak.Metadata(title="Table Click"),
     data=[neighborhoods],
     views=[
-        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods").style(color="#9ecae9")]),
+        ak.Map(layers=[ak.Layer(neighborhoods, id="neighborhoods")]),
         ak.Table(
             neighborhoods,
-            columns=["ntaname", "boroname", "shape_area"],
-            sort={"column": "shape_area", "direction": "desc"},
+            columns=["ntaname", "shape_area", "shape_leng"],
+            axis_labels=["Neighborhood", "Area", "Perimeter"],
+            column_formats={"shape_area": ",.0f", "shape_leng": ",.0f"},
+            hover=True,
             selection=picked,
         ),
     ],

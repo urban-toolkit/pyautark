@@ -45,7 +45,14 @@ interface RenderContext {
 type Positions = Record<string, number[]>;
 
 /** The parts of the grammar the runtime leaves on its container: the map layer that draws a table. */
-type GrammarHost = HTMLElement & { __autarkGrammar?: { mapLayer(table: string): unknown } };
+type GrammarHost = HTMLElement & {
+  __autarkGrammar?: {
+    mapLayer(table: string): unknown;
+    highlightOnMap?(table: string, ids: number[], index: number): void;
+    maps?: readonly RuntimeMap[];
+    setHidden?(table: string, ids: number[]): void;
+  };
+};
 
 /**
  * The parts of an autk-map the runtime uses: picking, hiding and the tooltip. The runtime does not depend on autk-map
@@ -56,6 +63,7 @@ interface RuntimeMap {
   updateRenderInfo(layerId: string, info: { isClick?: boolean; isHover?: boolean }): void;
   setSelection?(layerId: string, ids: number[]): void;
   setSkipped?(layerId: string, ids: number[]): void;
+  readonly activeHoverLayer?: { layerInfo: { id: string } } | null;
   setTooltip?(layerId: string, provider: ((id: number) => HTMLElement | null) | null): void;
   layerManager: { searchByLayerId(layerId: string): { highlightedIds: number[] } | null };
 }
@@ -77,13 +85,18 @@ function layerOf(container: GrammarHost, table: string): LayerHandle | undefined
  * Highlights on each table's layer exactly the features `picked` lists (and clears the layer when it lists none),
  * leaving a layer alone when it already shows them, so the change that picking itself makes is not answered again.
  */
-function applyPicked(container: GrammarHost, picked: Positions): void {
+function applyPicked(container: GrammarHost, picked: Positions, spec: UrbanSpec): void {
+  const maps = Array.isArray(spec.map) ? spec.map : [spec.map];
   for (const [table, ids] of Object.entries(picked)) {
     const layer = layerOf(container, table);
     if (!layer) continue;
     const shown = layer.map.layerManager.searchByLayerId(layer.layerId)?.highlightedIds ?? [];
     if (sameIds(shown, ids)) continue;
-    layer.map.setSelection?.(layer.layerId, ids);
+    const grammar = container.__autarkGrammar;
+    const index = grammar?.maps?.indexOf(layer.map) ?? -1;
+    if (grammar?.highlightOnMap && maps[index]?.buildingAnalysis?.buildings === layer.layerId)
+      grammar.highlightOnMap(table, ids, index);
+    else layer.map.setSelection?.(layer.layerId, ids);
   }
 }
 
@@ -100,11 +113,16 @@ function applyHidden(container: GrammarHost, hidden: Positions, previous: Readon
       console.warn('autk-map has no setSkipped, so the "hidden" trait cannot hide features');
       return applied;
     }
-    layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
+    const grammar = container.__autarkGrammar;
+    if (grammar?.setHidden) grammar.setHidden(table, hidden[table] ?? []);
+    else layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
     if (table in hidden) applied.add(table);
   }
   return applied;
 }
+
+// Restore any grammar hover link when the widget removes its tooltip.
+const hoverBeforeTooltip = new WeakMap<RuntimeMap, string | undefined>();
 
 type TooltipFields = Record<string, Record<string, string>>;
 
@@ -146,7 +164,7 @@ function tooltipProvider(spec: UrbanSpec, table: string, fields: Record<string, 
 /**
  * Sets, on the layer that draws each table, the tooltip `fields` ask for, and removes one for a table that had it and no
  * longer does. autk-map shows a layer's tooltip only while the layer is the hovered one, so hover is switched on with
- * the tooltip and off without it. Returns the tables it set, for the next call.
+ * the tooltip and restored to the previous layer on removal. Returns the tables it set, for the next call.
  */
 function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipFields, previous: ReadonlySet<string>): Set<string> {
   const applied = new Set<string>();
@@ -158,7 +176,18 @@ function applyTooltips(container: GrammarHost, spec: UrbanSpec, fields: TooltipF
       return applied;
     }
     const provider = table in fields ? tooltipProvider(spec, table, fields[table]) : null;
-    layer.map.updateRenderInfo(layer.layerId, { isHover: provider !== null });
+    const { map, layerId } = layer;
+    if (provider) {
+      if (!hoverBeforeTooltip.has(map)) hoverBeforeTooltip.set(map, map.activeHoverLayer?.layerInfo.id);
+      map.updateRenderInfo(layerId, { isHover: true });
+    } else if (map.activeHoverLayer?.layerInfo.id === layerId && hoverBeforeTooltip.has(map)) {
+      const restore = hoverBeforeTooltip.get(map);
+      hoverBeforeTooltip.delete(map);
+      if (restore !== layerId) {
+        map.updateRenderInfo(layerId, { isHover: false });
+        if (restore !== undefined) map.updateRenderInfo(restore, { isHover: true });
+      }
+    }
     layer.map.setTooltip(layer.layerId, provider);
     if (provider) applied.add(table);
   }
@@ -232,7 +261,7 @@ async function render({ model, el }: RenderContext) {
       stopGrammar = stop;
       hiddenTables = applyHidden(container as GrammarHost, currentHidden(), new Set());
       wirePicks();
-      applyPicked(container as GrammarHost, currentPicked());
+      applyPicked(container as GrammarHost, currentPicked(), spec);
       tooltipTables = applyTooltips(container as GrammarHost, spec, currentTooltip(), new Set());
     } catch (error) {
       if (current === generation) {
@@ -248,7 +277,7 @@ async function render({ model, el }: RenderContext) {
     hiddenTables = applyHidden(container as GrammarHost, currentHidden(), hiddenTables);
   };
   const onPickChange = () => wirePicks();
-  const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked());
+  const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked(), model.get('spec') as UrbanSpec);
   const onTooltipChange = () => {
     tooltipTables = applyTooltips(container as GrammarHost, model.get('spec') as UrbanSpec, currentTooltip(), tooltipTables);
   };

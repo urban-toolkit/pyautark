@@ -42,7 +42,7 @@ spec = ak.Spec(
     ],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=12),
+            camera=ak.Camera(zoom=15),
             layers=[
                 ak.Layer("neighborhoods", id="neighborhoods_layer")
                 .encode(

@@ -62,7 +62,7 @@ spec = ak.Spec(
     data=[edges, nodes],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=13),
+            camera=ak.Camera(zoom=15.5),
             layers=[
                 ak.Layer("street_edges", id="edges").style(
                     color="#3949ab", width=6, opacity=0.9
