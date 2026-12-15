@@ -60,6 +60,7 @@ from .views import (
     TerrainTiles,
     Timeseries,
     TransferFunction,
+    filter,
 )
 
 __all__ = [
@@ -100,6 +101,7 @@ __all__ = [
     "Histogram",
     "JSON",
     "Layer",
+    "filter",
     "Layout",
     "Link",
     "Map",

@@ -120,6 +120,17 @@ Two more traits work on a drawn map without rebuilding it:
   never HTML, a time as ISO 8601. It switches hover on for the table's
   layer, which also highlights the feature under the pointer; a map hovers one layer at a time, and hovering does not pick.
   Format a value in Python first (a column holding `"0.90 ha"`) if it needs units.
+- `w.filters = {table: [ak.filter(column, min=..., max=..., one_of=[...]), ...]}` hides the features of a table whose
+  rows fail any of the conditions, with those `hidden` names. The browser evaluates them in its database, so a slider
+  can drive them without sending the data again:
+
+  ```python
+  slider = ipywidgets.FloatRangeSlider(min=0, max=360, value=(0, 360), description="heading")
+  slider.observe(lambda change: setattr(w, "filters", {"frames": [ak.filter("heading_deg", min=change.new[0], max=change.new[1])]}), names="value")
+  ```
+
+  `Layer.where(column, min=..., max=..., one_of=[...])` writes the same conditions into the spec, which the trait
+  replaces for that table.
 
 DataFrames can be passed directly as inline data:
 

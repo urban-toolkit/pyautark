@@ -19,6 +19,12 @@
  * Picking a feature again takes it out, and a double click away from every feature clears them; setting `picked` from the
  * kernel highlights exactly those features (an empty list clears them), and it is applied again after a new `spec`.
  *
+ * The `filters` trait hides, on the layer that draws each table, the features whose rows fail its filters:
+ * `{ [table]: [{ column, min?, max?, oneOf? }, ...] }`, every filter of which a row must pass, as a layer's `filter` gives
+ * them. The grammar evaluates them in its database, so changing the trait, as a slider does, hides other features
+ * without reloading the layer. They hide features with those `hidden` names, and take the place of the layer's own
+ * `filter` and `skippedComps`, as `hidden` does.
+ *
  * The `feature_tooltip` trait shows a tooltip beside the pointer for the features of a table: `{ [table]: { [field]: label } }`
  * lists the properties to show, in order, under the labels given. The values come from the inline GeoJSON of that table
  * in the `spec` (feature `i` of the table is the `i`th feature drawn), else from the table itself, which the grammar
@@ -54,6 +60,7 @@ type GrammarHost = HTMLElement & {
     maps?: readonly RuntimeMap[];
     setHidden?(table: string, ids: number[]): void;
     rowValues?(table: string, columns: readonly string[]): Promise<Array<Record<string, unknown> | undefined>>;
+    filteredOut?(table: string, filters: readonly unknown[]): Promise<number[]>;
   };
 };
 
@@ -104,28 +111,54 @@ function applyPicked(container: GrammarHost, picked: Positions, spec: UrbanSpec)
 }
 
 /**
- * Hides, on the layer that draws each table, exactly the features listed, and shows the rest. A table that was hidden
- * before and is no longer listed is shown again. Returns the tables it listed, for the next call.
+ * Hides, on the layer that draws each table, exactly the features listed in `hidden` or `filtered`, and shows the rest.
+ * A table that was hidden before and is no longer listed is shown again. Returns the tables it listed, for the next call.
  */
-function applyHidden(container: GrammarHost, hidden: Positions, previous: ReadonlySet<string>): Set<string> {
+function applyHidden(container: GrammarHost, hidden: Positions, filtered: Positions, previous: ReadonlySet<string>): Set<string> {
   const applied = new Set<string>();
-  for (const table of new Set([...previous, ...Object.keys(hidden)])) {
+  for (const table of new Set([...previous, ...Object.keys(hidden), ...Object.keys(filtered)])) {
     const layer = layerOf(container, table);
     if (!layer) continue; // the table is not drawn, so there is nothing to hide
     if (typeof layer.map.setSkipped !== 'function') {
-      console.warn('autk-map has no setSkipped, so the "hidden" trait cannot hide features');
+      console.warn('autk-map has no setSkipped, so the "hidden" and "filters" traits cannot hide features');
       return applied;
     }
+    const both = filtered[table]?.length ? [...new Set([...(hidden[table] ?? []), ...filtered[table]])].sort((a, b) => a - b) : hidden[table] ?? [];
+    // The grammar's setHidden keeps the rows a plot's filter link hides; without it, the map's own skipped rows.
     const grammar = container.__autarkGrammar;
-    if (grammar?.setHidden) grammar.setHidden(table, hidden[table] ?? []);
-    else layer.map.setSkipped(layer.layerId, hidden[table] ?? []);
-    if (table in hidden) applied.add(table);
+    if (grammar?.setHidden) grammar.setHidden(table, both);
+    else layer.map.setSkipped(layer.layerId, both);
+    if (table in hidden || table in filtered) applied.add(table);
   }
   return applied;
 }
 
 // Restore any grammar hover link when the widget removes its tooltip.
 const hoverBeforeTooltip = new WeakMap<RuntimeMap, string | undefined>();
+
+type Filters = Record<string, unknown[]>;
+
+/**
+ * The positions each table's filters hide, which the grammar evaluates in its database (`filteredOut`). A table whose
+ * filters cannot be evaluated, as one no data source loads, hides nothing, with a warning.
+ */
+async function filteredPositions(container: GrammarHost, filters: Filters): Promise<Positions> {
+  const grammar = container.__autarkGrammar;
+  const positions: Positions = {};
+  for (const [table, list] of Object.entries(filters)) {
+    if (!layerOf(container, table)) continue;
+    if (typeof grammar?.filteredOut !== 'function') {
+      console.warn('this grammar cannot evaluate filters, so the "filters" trait hides nothing');
+      return positions;
+    }
+    try {
+      positions[table] = await grammar.filteredOut(table, list ?? []);
+    } catch (error) {
+      console.warn(`filters: the filters of "${table}" cannot be evaluated, so they hide nothing: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return positions;
+}
 
 type TooltipFields = Record<string, Record<string, string>>;
 
@@ -237,6 +270,8 @@ async function render({ model, el }: RenderContext) {
   let stopGrammar: (() => void) | undefined;
   const wiredPicks = new WeakMap<object, Set<string>>();   // per map: the tables whose picks are already forwarded
   let hiddenTables: ReadonlySet<string> = new Set();
+  let filtered: Positions = {};
+  let filterCall = 0;
   let tooltipTables: ReadonlySet<string> = new Set();
   let tooltipCall = 0;
 
@@ -251,6 +286,16 @@ async function render({ model, el }: RenderContext) {
   const currentPickTables = () => (model.get('pick') as string[] | undefined) ?? [];
   const currentPicked = () => (model.get('picked') as Positions | undefined) ?? {};
   const currentTooltip = () => (model.get('feature_tooltip') as TooltipFields | undefined) ?? {};
+  const currentFilters = () => (model.get('filters') as Filters | undefined) ?? {};
+
+  /** Evaluates the `filters` trait and hides what it hides with `hidden`; a later call supersedes one still evaluating. */
+  const applyFilters = async () => {
+    const call = ++filterCall;
+    const positions = await filteredPositions(container as GrammarHost, currentFilters());
+    if (call !== filterCall) return;
+    filtered = positions;
+    hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, hiddenTables);
+  };
 
   /** Turns picking on for the listed tables and forwards what is picked to the `picked` trait. */
   const wirePicks = () => {
@@ -292,7 +337,9 @@ async function render({ model, el }: RenderContext) {
         return;
       }
       stopGrammar = stop;
-      hiddenTables = applyHidden(container as GrammarHost, currentHidden(), new Set());
+      filtered = {};
+      hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, new Set());
+      await applyFilters();
       wirePicks();
       applyPicked(container as GrammarHost, currentPicked(), spec);
       tooltipTables = new Set();
@@ -308,7 +355,10 @@ async function render({ model, el }: RenderContext) {
     void execute();
   };
   const onHiddenChange = () => {
-    hiddenTables = applyHidden(container as GrammarHost, currentHidden(), hiddenTables);
+    hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, hiddenTables);
+  };
+  const onFiltersChange = () => {
+    void applyFilters();
   };
   const onPickChange = () => wirePicks();
   const onPickedChange = () => applyPicked(container as GrammarHost, currentPicked(), model.get('spec') as UrbanSpec);
@@ -325,6 +375,7 @@ async function render({ model, el }: RenderContext) {
   model.on('change:pick', onPickChange);
   model.on('change:picked', onPickedChange);
   model.on('change:feature_tooltip', onTooltipChange);
+  model.on('change:filters', onFiltersChange);
   await execute();
 
   return () => {
@@ -334,6 +385,7 @@ async function render({ model, el }: RenderContext) {
     model.off('change:pick', onPickChange);
     model.off('change:picked', onPickedChange);
     model.off('change:feature_tooltip', onTooltipChange);
+    model.off('change:filters', onFiltersChange);
     stopGrammar?.();
   };
 }

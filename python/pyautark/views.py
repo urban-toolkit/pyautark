@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import datetime as _dt
 from dataclasses import dataclass, field as dataclass_field, replace
 from typing import Any, Literal
 
@@ -210,6 +211,8 @@ class Layer(Serializable):
     rgb_palette: dict[str, str] | None = None
     #: The heading and spread of the wedges of a points layer, as :meth:`wedges` sets them.
     wedge: dict[str, Any] | None = None
+    #: Conditions on the columns of the layer's table, as :meth:`where` adds them.
+    filters: tuple[dict[str, Any], ...] = ()
 
     def __post_init__(self) -> None:
         where = f"layer {self.id or ref_name(self.source)}"
@@ -263,6 +266,25 @@ class Layer(Serializable):
         elif spread is not None:
             wedge["spreadBy"] = _axis(spread)
         return replace(self, wedge=wedge)
+
+    def where(
+        self,
+        column: Field | str,
+        *,
+        min: Any = None,
+        max: Any = None,
+        one_of: Any = None,
+    ) -> "Layer":
+        """Draw only the rows whose ``column`` is at least ``min``, at most ``max`` and one of ``one_of``.
+
+        Each call adds a condition, all of which a row must pass; a row without a value fails. Numbers compare as
+        numbers; a time column takes a ``datetime``, a ``date`` or ISO 8601 text. The browser evaluates the conditions
+        in its database, and the widget's ``filters`` trait can change them without reloading the layer.
+
+        @example
+        ak.Layer(frames).where("captured_at", min="2016-06-28T14:00:00Z").where("camera_slot", one_of=[3])
+        """
+        return replace(self, filters=(*self.filters, filter(column, min=min, max=max, one_of=one_of)))
 
     def style(self, **values: Any) -> "Layer":
         merged = dict(self.style_values or {})
@@ -372,6 +394,8 @@ class Layer(Serializable):
             drop(where, "style.strokeWidth has no UrbanSpec equivalent (autk-map draws no border width)")
         if self.wedge:
             out.update(self.wedge)
+        if self.filters:
+            out["filter"] = [dict(f) for f in self.filters]
         return out
 
 
@@ -1209,6 +1233,37 @@ class Timeseries(PlotOptions):
         }
         out["transform"] = {"preset": "reduce-series", **({"options": options} if options else {})}
         return self._options(_extras(out, self.title, self.margins, self.workspace))
+
+
+def _filter_value(value: Any, name: str) -> Any:
+    """A filter value as UrbanSpec takes it: a number, text, or a time as ISO 8601 text."""
+    if hasattr(value, "item") and not isinstance(value, (str, bytes)):
+        value = value.item()  # a numpy scalar
+    if isinstance(value, (_dt.datetime, _dt.date)):
+        return value.isoformat()
+    if isinstance(value, bool) or isinstance(value, (int, float, str)):
+        return value
+    raise TypeError(f"filter {name} must be a number, text, a date or a datetime, not {type(value).__name__}")
+
+
+def filter(column: Field | str, *, min: Any = None, max: Any = None, one_of: Any = None) -> dict[str, Any]:  # noqa: A001
+    """A condition on a column, for :meth:`Layer.where` and the widget's ``filters`` trait.
+
+    A row passes when its value is at least ``min``, at most ``max`` and one of ``one_of``, of those given.
+
+    @example
+    widget.filters = {"frames": [ak.filter("captured_at", min=start, max=end)]}
+    """
+    out: dict[str, Any] = {"column": _axis(column)}
+    if min is not None:
+        out["min"] = _filter_value(min, "min")
+    if max is not None:
+        out["max"] = _filter_value(max, "max")
+    if one_of is not None:
+        out["oneOf"] = [_filter_value(v, "one_of") for v in one_of]
+    if len(out) == 1:
+        raise ValueError(f"filter on {out['column']!r} needs min, max or one_of")
+    return out
 
 
 def _axis(axis: Field | str) -> str:

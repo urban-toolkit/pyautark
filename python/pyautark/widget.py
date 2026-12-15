@@ -81,6 +81,12 @@ def _build_widget_class() -> type:
                 has no tooltip. It
                 switches hover on for that table's layer, which highlights the feature under the pointer; a map hovers
                 one layer at a time, and hovering does not pick (``pick`` does). A table left out has no tooltip.
+            filters: Conditions on the columns of a table, ``{table: [filter, ...]}``, each filter a dict
+                ``{"column": ..., "min": ..., "max": ..., "oneOf": [...]}`` (see :func:`pyautark.filter`): the layer
+                hides the features whose rows fail any of them, with those ``hidden`` names. The browser evaluates them
+                in its database, so changing the trait, as a slider observer does, filters without reloading the
+                data. They take the place of the layer's own filters (:meth:`Layer.where`), as ``hidden`` takes the
+                place of its hidden features.
         """
 
         _esm = _WIDGET_ESM
@@ -92,6 +98,7 @@ def _build_widget_class() -> type:
         picked = traitlets.Dict({}).tag(sync=True)
         # Not `tooltip`: ipywidgets' DOMWidget has a string trait of that name, and its view fails on a dict.
         feature_tooltip = traitlets.Dict({}).tag(sync=True)
+        filters = traitlets.Dict({}).tag(sync=True)
 
         @traitlets.observe("feature_tooltip", "spec")
         def _warn_on_tooltips_without_values(self, change: dict[str, Any]) -> None:
