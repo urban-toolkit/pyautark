@@ -215,6 +215,8 @@ class Layer(Serializable):
     filters: tuple[dict[str, Any], ...] = ()
     #: The picture shown for a picked feature, as :meth:`image` sets it.
     picture: dict[str, Any] | None = None
+    #: How the layer draws cells of counts below a zoom, as :meth:`aggregate` sets it.
+    cells: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         where = f"layer {self.id or ref_name(self.source)}"
@@ -313,6 +315,52 @@ class Layer(Serializable):
         if caption is not None:
             picture["caption"] = caption
         return replace(self, picture=picture, pick=True)
+
+    def aggregate(
+        self,
+        below_zoom: int | float | None = None,
+        *,
+        pixels: int | float | None = None,
+        colors: str | None = None,
+        opacity: int | float | None = None,
+    ) -> "Layer":
+        """Below a zoom, draw the counts of the layer's points per square cell in place of the points.
+
+        A city of overlapping points then reads as where they are dense; zoomed in, the points show again. The browser
+        counts them in its database, with the layer's conditions (:meth:`where`, the widget's ``filters``), and the
+        cells follow the zoom. Points layers only.
+
+        @param below_zoom: The web map zoom below which the cells show; 16 when omitted, about a city block a cell.
+        @param pixels: The side of a cell on screen, in pixels, from 4 to 512; 24 when omitted.
+        @param colors: A continuous color scheme, such as ``"interpolateViridis"``; ``"interpolateYlOrRd"`` when omitted.
+        @param opacity: The cells' opacity, above 0 and up to 1; 0.8 when omitted.
+        @returns The layer with its cells.
+        @example
+        ak.Layer(frames).wedges("heading_deg").aggregate(below_zoom=15)
+        """
+        cells: dict[str, Any] = {}
+        for name, value, low, high, low_open in (
+            ("below_zoom", below_zoom, 0, 24, True),
+            ("pixels", pixels, 4, 512, False),
+            ("opacity", opacity, 0, 1, True),
+        ):
+            if value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{name} must be a number, not {type(value).__name__}")
+            if (value <= low if low_open else value < low) or value > high:
+                raise ValueError(f"{name} must be {'above' if low_open else 'at least'} {low} and up to {high}, not {value}")
+        if below_zoom is not None:
+            cells["belowZoom"] = below_zoom
+        if pixels is not None:
+            cells["pixels"] = pixels
+        if colors is not None:
+            if not isinstance(colors, str) or not colors.startswith("interpolate"):
+                raise ValueError(f"colors must be a continuous scheme, an 'interpolate...' name, not {colors!r}")
+            cells["colorMapInterpolator"] = colors
+        if opacity is not None:
+            cells["opacity"] = opacity
+        return replace(self, cells=cells)
 
     def style(self, **values: Any) -> "Layer":
         merged = dict(self.style_values or {})
@@ -424,6 +472,8 @@ class Layer(Serializable):
             out.update(self.wedge)
         if self.filters:
             out["filter"] = [dict(f) for f in self.filters]
+        if self.cells is not None:
+            out["aggregate"] = dict(self.cells)
         if self.picture:
             out["isPick"] = True
             out["image"] = dict(self.picture)

@@ -23,7 +23,8 @@
  * `{ [table]: [{ column, min?, max?, oneOf? }, ...] }`, every filter of which a row must pass, as a layer's `filter` gives
  * them. The grammar evaluates them in its database, so changing the trait, as a slider does, hides other features
  * without reloading the layer. They hide features with those `hidden` names, and take the place of the layer's own
- * `filter` and `skippedComps`, as `hidden` does.
+ * `filter` and `skippedComps`, as `hidden` does. A layer that draws cells of counts below a zoom (pyautark's
+ * `Layer.aggregate`) counts them with the same filters.
  *
  * The `feature_tooltip` trait shows a tooltip beside the pointer for the features of a table: `{ [table]: { [field]: label } }`
  * lists the properties to show, in order, under the labels given. The values come from the inline GeoJSON of that table
@@ -73,6 +74,7 @@ type GrammarHost = HTMLElement & {
     setHidden?(table: string, ids: number[]): void;
     rowValues?(table: string, columns: readonly string[]): Promise<Array<Record<string, unknown> | undefined>>;
     filteredOut?(table: string, filters: readonly unknown[]): Promise<number[]>;
+    filterCells?(table: string, filters: readonly unknown[]): Promise<void>;
     mapLayers?(table: string, mapId?: string | number): unknown[];
     layerImages?(table: string, positions: readonly number[], mapId?: string | number): Promise<LayerImage[]>;
   };
@@ -384,6 +386,7 @@ async function render({ model, el }: RenderContext) {
   let hiddenTables: ReadonlySet<string> = new Set();
   let filtered: Positions = {};
   let filterCall = 0;
+  let cellFilterTables: ReadonlySet<string> = new Set();
   let tooltipTables: ReadonlySet<string> = new Set();
   let tooltipCall = 0;
   let pictureCall = 0;
@@ -430,10 +433,17 @@ async function render({ model, el }: RenderContext) {
   /** Evaluates the `filters` trait and hides what it hides with `hidden`; a later call supersedes one still evaluating. */
   const applyFilters = async () => {
     const call = ++filterCall;
-    const positions = await filteredPositions(container as GrammarHost, currentFilters());
+    const filters = currentFilters();
+    const positions = await filteredPositions(container as GrammarHost, filters);
     if (call !== filterCall) return;
     filtered = positions;
     hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, hiddenTables);
+    // A layer that draws cells of counts below a zoom counts them with the same filters; a table left out counts all.
+    const grammar = (container as GrammarHost).__autarkGrammar;
+    if (!grammar?.filterCells) return;
+    const tables = new Set(Object.keys(filters));
+    for (const table of new Set([...tables, ...cellFilterTables])) await grammar.filterCells(table, filters[table] ?? []);
+    if (call === filterCall) cellFilterTables = tables;
   };
 
   /** Turns picking on for the listed tables and forwards what is picked to the `picked` trait. */
@@ -479,6 +489,7 @@ async function render({ model, el }: RenderContext) {
       }
       stopGrammar = stop;
       filtered = {};
+      cellFilterTables = new Set();
       hiddenTables = applyHidden(container as GrammarHost, currentHidden(), filtered, new Set());
       await applyFilters();
       wirePicks();

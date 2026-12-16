@@ -154,6 +154,15 @@ a column for each its own, such as a camera's field of view; 60 degrees when omi
 ak.Layer(frames).encode(color="camera_slot").wedges("heading_deg", spread=90).style(size=8)
 ```
 
+`Layer.aggregate(below_zoom=None, pixels=None, colors=None, opacity=None)` draws, below a web map zoom (16 when
+omitted, about a city block a cell), the counts of a points layer's points per square cell in place of the points, and
+the points again when zoomed in. The browser counts them in its database with the layer's conditions (`Layer.where`,
+the widget's `filters`), and the cells, about `pixels` wide on screen (24 when omitted), follow the zoom:
+
+```python
+ak.Layer(frames).wedges("heading_deg").aggregate(below_zoom=16, pixels=24)
+```
+
 `Layer.image(url, caption=None)` shows, beside the map, the picture of each feature picked on the layer (a double
 click), such as a frame's photo, with its caption. Both are templates over the columns of the layer's table: `{name}`
 stands for the row's value in the column `name`. A template that is one placeholder (`"{image_url}"`) takes the value
