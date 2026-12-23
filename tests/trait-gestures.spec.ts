@@ -75,6 +75,20 @@ async function zonesLayer(page: Page, id = 'zones_layer'): Promise<{ highlighted
     }, id);
 }
 
+/**
+ * Sends a new spec and waits until the map it draws is up. The widget destroys the old grammar at once, and leaves it on
+ * its container until the new one has run, which takes longer on a busy machine.
+ */
+async function rebuild(page: Page, spec: unknown) {
+    const grammarOf = () => (document.querySelector('#w0 > div') as unknown as { __autarkGrammar: unknown }).__autarkGrammar;
+    const previous = await page.evaluateHandle(grammarOf);
+    await page.evaluate((s) => window.setTrait(0, 'spec', s), spec);
+    await page.waitForFunction((old) => {
+        const container = document.querySelector('#w0 > div') as unknown as { __autarkGrammar: unknown };
+        return container.__autarkGrammar !== old;
+    }, previous, { timeout: 60_000 });
+}
+
 const lastPicked = async (page: Page) => (await page.evaluate(() => window.writes)).at(-1)?.picked;
 
 test('pick: a double click on a feature reports it in `picked`, and a second one takes it out', async ({ page }) => {
@@ -123,8 +137,7 @@ test('hidden: a hidden feature cannot be picked', async ({ page }) => {
 
 test('hidden: a new spec rebuilds the map, and the trait is applied to it again', async ({ page }) => {
     await render(page, { hidden: { zones: [1] } });
-    await page.evaluate((spec) => window.setTrait(0, 'spec', { ...spec }), SPEC);
-    await page.waitForTimeout(2500);
+    await rebuild(page, SPEC);
     expect((await zonesLayer(page)).skipped).toEqual([1]);
 });
 
