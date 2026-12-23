@@ -1,6 +1,6 @@
-# Phase 11 coverage
+# Coverage of the Gallery, tutorial and Guide
 
-The [inventory](../../parity.csv) compares 39 Gallery examples, 50 tutorial figures and
+The [inventory](parity.csv) compares 39 Gallery examples, 50 tutorial figures and
 105 Guide components. Each row names one reference. An unknown cell means we have no
 measurement for that dimension. A matching handler, a valid schema and matching pixels
 answer different questions.

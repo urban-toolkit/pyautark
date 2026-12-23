@@ -1,7 +1,7 @@
 # Gallery parity benchmark
 
 Run from the pyautark root with the installed npm dependencies, a rebuilt widget, Chrome with WebGPU,
-Python 3.10+ with jsonschema and the widget extra for P11 and P12, and a local Autark repository containing the 5.0.0 release commit.
+Python 3.11+ with jsonschema and the widget extra for P11 and P12, and a local Autark repository containing the 5.0.0 release commit.
 
 ```sh
 make verify
@@ -43,8 +43,8 @@ internal database in the browser. Recheck that access when changing grammar vers
 
 ## Reading the results
 
-The benchmark contains 53 cases across 39 examples. A successful exit means the assertions below held. Remaining differences are recorded in `parity.csv`.
-Saving screenshots is optional. T04, P02 and P08 compare images automatically. See [Phase 11 coverage](phase11.md) for results across the Gallery, Tutorial and Guide. The taxi tests check fill visibility separately. The tests exercise the example logic without reproducing the surrounding Gallery page.
+The benchmark contains 53 cases across 39 examples. A successful exit means the assertions below held. Remaining differences are recorded in [parity.csv](parity.csv).
+Saving screenshots is optional. T04, P02 and P08 compare images automatically. See [coverage](coverage.md) for results across the Gallery, Tutorial and Guide. The taxi tests check fill visibility separately. The tests exercise the example logic without reproducing the surrounding Gallery page.
 
 D01, D02, D04, S01, A01–A03 and A05–A06 also compare camera distance within 0.1
 workspace units. The file imports allow 0.01 units of difference in projected bounds.

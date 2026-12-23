@@ -90,7 +90,7 @@ def main():
     parser.add_argument("site", type=Path)
     parser.add_argument("--builders", action="store_true", help="run pinned Python builder assignments (needs jsonschema)")
     args = parser.parse_args()
-    with (ROOT / "parity.csv").open(encoding="utf-8", newline="") as stream:
+    with (ROOT / "tests" / "parity" / "parity.csv").open(encoding="utf-8", newline="") as stream:
         actual = Counter((r["id"], r["surface"], r["source"], r["title"], r["origin"])
                          for r in csv.DictReader(stream) if r["surface"] != "gallery")
     snippets = {}
