@@ -41,7 +41,7 @@
       "description": "A bar chart. A transform, when given, must be `binning-1d`.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -122,7 +122,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -196,7 +196,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -217,7 +217,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -225,9 +226,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -245,7 +248,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -254,6 +258,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -271,7 +276,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -301,7 +307,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -328,13 +334,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -409,7 +417,7 @@
           "type": "number"
         },
         "urlTemplate": {
-          "description": "URL with `{z}`, `{x}` and `{y}` placeholders (`{reverseY}` for a source that counts rows from the south), and `{s}` for a subdomain.",
+          "description": "URL with `{z}`, `{x}` and `{y}` placeholders (`{reverseY}` for a source that counts rows from the south), and `{s}` for a subdomain. For a server that is asked for a box, such as a WMS server or an ArcGIS image service, `{bbox-epsg-3857}` names the tile by its edges, instead of these numbers or beside them: west, south, east and north in EPSG:3857 meters, separated by commas. Ask such a server for an image in EPSG:3857 of `tileSize` by `tileSize` pixels. The edges need an autk-map that knows them: 5.0.0 refuses them as an unknown placeholder.",
           "minLength": 1,
           "type": "string"
         }
@@ -421,13 +429,39 @@
       "type": "object"
     },
     "BasemapSpec": {
-      "description": "Web map tiles drawn under a map's layers, fetched as the camera moves.",
+      "description": "Web map tiles drawn under a map's layers, fetched as the camera moves. With `isPick`, people select them.",
+      "if": {
+        "required": [
+          "pickedComps"
+        ]
+      },
       "properties": {
+        "isPick": {
+          "description": "Let people select tiles of the basemap, as a layer's `isPick` lets them pick its features. Defaults to `false`. A double-click selects every tile of zoom `pickZoom` inside the tile the map draws under the pointer, or drops them when they are all selected. The map marks the selected tiles in its `highlightColor`. Each `map:picking` event has the basemap's `title` as its `layerId` and gives the number of every selected tile: `y * 2 ** pickZoom + x` for the tile in column `x` and row `y`, counted as in `pickedComps`. One layer of a map picks, and the basemap counts as the first: a layer that sets `isPick`, or that a link or a plot's `mapRef` makes pick, takes the picks from it. A run refuses it on a map with `terrain`, and, unless a layer picks instead, with an autk-map whose tiles cannot be selected, such as 5.0.0. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "type": "boolean"
+        },
         "opacity": {
           "description": "Opacity from 0 to 1. Defaults to 1.",
           "maximum": 1,
           "minimum": 0,
           "type": "number"
+        },
+        "pickZoom": {
+          "description": "Zoom of the tiles people select, a whole number from 0 to 26: each zoom splits the tiles of the one before into four. Defaults to the source's `maxZoom`, 19 for a preset, or to 26 for a source that goes past it. The map draws the tiles of whatever zoom suits its view, and a double-click on one takes every tile of `pickZoom` inside it, or, once the map is zoomed in past `pickZoom`, the one around it. A selection holds at most 1,048,576 tiles, as many as lie in a tile ten zooms coarser than `pickZoom`, so a double-click from farther out than that changes nothing. The number of a tile, `y * 2 ** pickZoom + x`, is counted at this zoom (see `pickedComps`). It has no effect where tiles cannot be selected: on a map with `terrain`, which refuses `isPick`, and in an autk-map such as 5.0.0. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "maximum": 26,
+          "minimum": 0,
+          "multipleOf": 1,
+          "type": "number"
+        },
+        "pickedComps": {
+          "description": "Tiles selected from the start, as if the user had selected them, by their numbers, at most 1,048,576. Defaults to none. At zoom `pickZoom` the world is `2 ** pickZoom` columns of tiles wide, counted from 0 at 180 degrees west, and as many rows high, counted from 0 in the north, as the `{x}` and `{y}` of a `urlTemplate` count them. The tile in column `x` and row `y` has the number `y * 2 ** pickZoom + x`, as in `map:picking` events. It needs `isPick: true` on the basemap, so it also needs a map without `terrain`, and an autk-map whose tiles can be selected, which those of 5.0.0 cannot. A run refuses it when a layer of the map picks instead, by its `isPick`, a link or a plot's `mapRef`. Read by the Autark adapter; the deck.gl adapter ignores it.",
+          "items": {
+            "description": "A tile of a basemap, by its number among the tiles of the basemap's `pickZoom`: `y * 2 ** pickZoom + x`, for the tile in column `x` and row `y`.",
+            "minimum": 0,
+            "multipleOf": 1,
+            "type": "number"
+          },
+          "type": "array"
         },
         "source": {
           "anyOf": [
@@ -438,10 +472,10 @@
               "$ref": "#/definitions/BasemapSource"
             }
           ],
-          "description": "Where the tiles come from: a preset (`esriWorldImagery` for satellite and aerial imagery, `openStreetMap`, and `osmLight` and `osmDark`, the OpenStreetMap tiles muted light or dark) or a source of your own. Each provider sets its own terms of use, and the attribution stays visible on the map. The Autark adapter refuses a source autk-map does not load, such as a `urlTemplate` without `{z}`, `{x}` and `{y}`."
+          "description": "Where the tiles come from: a preset (`esriWorldImagery` for satellite and aerial imagery, `openStreetMap`, and `osmLight` and `osmDark`, the OpenStreetMap tiles muted light or dark) or a source of your own. Each provider sets its own terms of use, and the attribution stays visible on the map. The Autark adapter refuses a source autk-map does not load, such as a `urlTemplate` that names its tiles neither by `{z}`, `{x}` and `{y}` nor by their edges, `{bbox-epsg-3857}`."
         },
         "title": {
-          "description": "Name of the basemap in the map's layer list, where it can be hidden and shown. It cannot be another layer's title or `dataRef` in that map. Defaults to `Basemap`.",
+          "description": "Name of the basemap in the map's layer list, where it can be hidden and shown, and in its `map:picking` events. It cannot be another layer's title or `dataRef` in that map. Defaults to `Basemap`.",
           "minLength": 1,
           "type": "string"
         }
@@ -449,6 +483,18 @@
       "required": [
         "source"
       ],
+      "then": {
+        "not": {
+          "properties": {
+            "isPick": {
+              "const": false
+            }
+          }
+        },
+        "required": [
+          "isPick"
+        ]
+      },
       "type": "object"
     },
     "BoundingBox": {
@@ -475,16 +521,17 @@
       "type": "object"
     },
     "BoxPlotSpec": {
+      "description": "A box plot: for each category of a column, a box of the quartiles of a column of numbers over its rows, with Tukey whiskers and the outliers past them. Rows whose number is not finite are skipped, and clicking a box selects its rows. It requires the `box-stats` transform. The deck.gl adapter draws an empty frame for it.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
           "type": "array"
         },
         "axis": {
-          "description": "Columns to plot, in axis order. At least one is required.",
+          "description": "`[group, value, '@transform']`: the column of categories, one box each, and the column of numbers.",
           "items": [
             {
               "type": "string"
@@ -568,7 +615,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -613,6 +660,7 @@
         },
         "mark": {
           "const": "boxplot",
+          "description": "Draws a box plot.",
           "type": "string"
         },
         "markColor": {
@@ -642,7 +690,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -663,7 +711,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -671,9 +720,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -691,7 +742,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -700,6 +752,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -717,7 +770,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -747,7 +801,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -774,13 +828,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -793,7 +849,8 @@
           "type": "object"
         },
         "transform": {
-          "$ref": "#/definitions/PlotTransformSpec%3C%22box-stats%22%3E"
+          "$ref": "#/definitions/PlotTransformSpec%3C%22box-stats%22%3E",
+          "description": "The quartiles of each box, `{ preset: 'box-stats' }`. `options.whisker` sets the whiskers' reach, in interquartile ranges from the box: 1.5 by default."
         },
         "width": {
           "anyOf": [
@@ -823,16 +880,17 @@
       "type": "object"
     },
     "BubblePlotSpec": {
+      "description": "A bubble chart: a scatterplot whose points are circles sized by a third column, one for each row. Radii run from 2 to 16 pixels on a square root scale of the size, from 0 to its largest value, and a size that is not a finite number of 0 or more draws at the smallest radius, 2 pixels. It takes no transform. The deck.gl adapter draws an empty frame for it.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
           "type": "array"
         },
         "axis": {
-          "description": "Columns to plot, in axis order. At least one is required.",
+          "description": "Columns of numbers, `[x, y, size]`: the x and y axes, and the size of the circles.",
           "items": {
             "type": "string"
           },
@@ -907,7 +965,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -952,6 +1010,7 @@
         },
         "mark": {
           "const": "bubble",
+          "description": "Draws a bubble chart.",
           "type": "string"
         },
         "markColor": {
@@ -981,7 +1040,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -1002,7 +1061,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -1010,9 +1070,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -1030,7 +1092,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -1039,6 +1102,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -1056,7 +1120,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -1086,7 +1151,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -1113,13 +1178,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -1162,10 +1229,12 @@
         {
           "properties": {
             "buildings": {
+              "description": "Layer ID of the buildings, a pickable `buildings` layer.",
               "type": "string"
             },
             "type": {
               "const": "summary",
+              "description": "Counts the picked buildings and summarizes their heights, read from OpenStreetMap tags: `height` or `building:height` in meters, else 3 m per level of `building:levels` or `levels`, the largest of the building and its parts. A building without them counts 20 m in the average. A hover shows each building's name and height.",
               "type": "string"
             }
           },
@@ -1178,10 +1247,12 @@
         {
           "properties": {
             "buildings": {
+              "description": "Layer ID of the buildings, a pickable `buildings` layer.",
               "type": "string"
             },
             "type": {
               "const": "visibility",
+              "description": "Renders the map's buildings, with autk-compute, from a vertical line of viewpoints through the picked building, about one each 3.4 m of its height with 36 directions each, and colors every other building by the share of the samples that see it.",
               "type": "string"
             }
           },
@@ -1194,16 +1265,20 @@
         {
           "properties": {
             "buildings": {
+              "description": "Layer ID of the buildings, a pickable `buildings` layer.",
               "type": "string"
             },
             "parks": {
+              "description": "Layer ID of a `parks` layer, whose features the windows see as parks.",
               "type": "string"
             },
             "type": {
               "const": "viewScore",
+              "description": "Scores the windows of the picked building, on 10 floors, by what each sees with autk-compute: 0.2 times its share of water, plus 0.35 times its share of parks, plus 0.45 times its share of sky. The windows are drawn in place of the building, as the layer `selected_building_windows`, colored by score.",
               "type": "string"
             },
             "water": {
+              "description": "Layer ID of a `water` layer, whose features the windows see as water.",
               "type": "string"
             }
           },
@@ -1216,7 +1291,7 @@
           "type": "object"
         }
       ],
-      "description": "Run an Autark render pass when a building is picked. Keys name drawn layer IDs."
+      "description": "What the map measures of the buildings the user picks, by double-click, on a buildings layer with `isPick: true`. The result shows in the map's element of the grammar's `controls` target, and `getBuildingAnalysis` returns it. Keys name drawn layer IDs, a layer's `title`, else its `dataRef`. Read by the Autark adapter only."
     },
     "CameraMotionStep": {
       "description": "One step of a camera tour. `amount` is in the unit of the camera field of the same name: `zoom` levels, each of which halves the eye's distance (zooming out when negative); `pitch` degrees of tilt, away from straight down when positive; `bearing` degrees of heading, clockwise when positive. `roll` turns the view around its line of sight, by `amount` degrees: when positive, the direction at the top of the view turns clockwise, so a roll of a view that looks straight down turns its heading as `bearing` does, and a roll of a tilted view banks it.",
@@ -1269,7 +1344,7 @@
       "type": "object"
     },
     "CameraRoute": {
-      "description": "A route on a flat map. Distances are in workspace units, coordinates in WGS84 degrees.",
+      "description": "A route on a flat map. Distances are in workspace units, coordinates in WGS84 degrees. Once the map is drawn, the camera drives along `path` at `eyeHeight` above z = 0, turns at its end toward the middle of the overview, and rises to the overview, looking north at its middle. The route is the map's tour in `grammar.tours`: its `replay()` plays it again, and a drag, scroll or key press on the map stops it. A run refuses a route on a map with `terrain`, in a CRS autk-core does not support, or without a layer.",
       "properties": {
         "bbox": {
           "description": "Overview bounds, defaulting to the map's fitted bounds.",
@@ -1308,18 +1383,22 @@
           "type": "array"
         },
         "driveSeconds": {
+          "description": "Seconds the drive along `path` takes, easing in and out. Defaults to 42.",
           "exclusiveMinimum": 0,
           "type": "number"
         },
         "eyeHeight": {
+          "description": "Height of the eye above z = 0 during the drive and the turn, in workspace units: the eye looks at a point 3 units higher. Defaults to 12.",
           "exclusiveMinimum": 0,
           "type": "number"
         },
         "lookAhead": {
+          "description": "How far ahead the eye looks during the drive, in workspace units. Its heading follows the path over the same distance, which smooths the path's bends. Defaults to 45.",
           "exclusiveMinimum": 0,
           "type": "number"
         },
         "path": {
+          "description": "The street to drive, as two or more `[longitude, latitude]` points in degrees (WGS84), in driving order. A point equal to the one before it is skipped, and a path without any length is refused.",
           "items": {
             "items": [
               {
@@ -1345,10 +1424,12 @@
           "type": "array"
         },
         "riseSeconds": {
+          "description": "Seconds the rise from the street to the overview takes, after the turn. Defaults to 20.",
           "exclusiveMinimum": 0,
           "type": "number"
         },
         "turnSeconds": {
+          "description": "Seconds the turn at the end of `path` takes, from the path's heading to the middle of the overview. Defaults to 8.",
           "exclusiveMinimum": 0,
           "type": "number"
         }
@@ -1868,9 +1949,10 @@
       "type": "object"
     },
     "DensityPlotSpec": {
+      "description": "A density chart: the distribution of a column of numbers as a curve that integrates to 1, a kernel density estimate with the Epanechnikov kernel. With a column of groups first in `axis`, one curve for each group. It requires the `density` transform. The deck.gl adapter draws an empty frame for it.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -1910,7 +1992,7 @@
               "type": "array"
             }
           ],
-          "description": "Columns to plot, in axis order. At least one is required."
+          "description": "`[value, '@transform']`, for a column of numbers, or `[group, value, '@transform']`, for one curve per group."
         },
         "axisLabels": {
           "description": "Titles of the plot's axes, in the order of `axis`, in place of the column names: the x and y axes' titles of a scatter plot, a bar chart, a line chart and a heat matrix, each axis's title of parallel coordinates, and a table's column headers. An axis without a title keeps its column's name, and an axis that holds a transform's output, `@transform`, is titled `value`. A run refuses more titles than `axis` has columns, two titles alike, and, on a table, a title that a column without one keeps, since both headers would then sort by one column. Read by the Autark adapter; the deck.gl adapter ignores it.",
@@ -1979,7 +2061,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -2024,6 +2106,7 @@
         },
         "mark": {
           "const": "density",
+          "description": "Draws a density chart.",
           "type": "string"
         },
         "markColor": {
@@ -2053,7 +2136,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -2074,7 +2157,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -2082,9 +2166,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -2102,7 +2188,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -2111,6 +2198,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -2128,7 +2216,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -2158,7 +2247,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -2185,13 +2274,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -2204,14 +2295,18 @@
           "type": "object"
         },
         "transform": {
+          "description": "The kernel density estimate the curves draw.",
           "properties": {
             "options": {
+              "description": "How the curves are estimated.",
               "properties": {
                 "bandwidth": {
+                  "description": "Width of the kernel, in the units of the column of numbers: each row adds to the curve within one bandwidth of its value. Defaults to Silverman's rule for the Epanechnikov kernel.",
                   "exclusiveMinimum": 0,
                   "type": "number"
                 },
                 "points": {
+                  "description": "Points along each curve, a whole number of at least 2. Defaults to 48.",
                   "minimum": 2,
                   "multipleOf": 1,
                   "type": "number"
@@ -2221,6 +2316,7 @@
             },
             "preset": {
               "const": "density",
+              "description": "Always `density`.",
               "type": "string"
             }
           },
@@ -2286,10 +2382,12 @@
       "description": "Endpoint columns in longitude, latitude order. The limit applies only to drawn pairs.",
       "properties": {
         "dataRef": {
+          "description": "Name of the table of trips, as produced by a data source. The run reads its endpoint columns once; run the spec again after changing its rows.",
           "minLength": 1,
           "type": "string"
         },
         "destination": {
+          "description": "Columns of each trip's destination, `[longitude, latitude]`, numbers in degrees (WGS84).",
           "items": {
             "type": "string"
           },
@@ -2298,11 +2396,13 @@
           "type": "array"
         },
         "limit": {
+          "description": "Most matching trips drawn as points, the first in table order: a whole number of at least 1. Defaults to 2500. `getFlowRows` lists every match.",
           "minimum": 1,
           "multipleOf": 1,
           "type": "number"
         },
         "origin": {
+          "description": "Columns of each trip's origin, `[longitude, latitude]`, numbers in degrees (WGS84).",
           "items": {
             "type": "string"
           },
@@ -2314,14 +2414,17 @@
           "description": "Trip columns for the linked pickup-hour and duration charts and average fare in USD.",
           "properties": {
             "durationSeconds": {
+              "description": "Column of each trip's duration in seconds, 0 or more. The second chart counts the trips in bins of 5 minutes, the last for 30 minutes and more. A run refuses a table with a trip of another duration.",
               "minLength": 1,
               "type": "string"
             },
             "fareUsd": {
+              "description": "Column of each trip's fare in US dollars, a number. The summary line gives the average fare of the matching trips. A run refuses a table with a trip of another fare.",
               "minLength": 1,
               "type": "string"
             },
             "hour": {
+              "description": "Column of each trip's pickup hour in local time, a whole number from 0 to 23. The first chart counts the trips of each hour, and brushing it filters the duration chart, the summary line and the trips the map draws. A run refuses a table with a trip of another hour.",
               "minLength": 1,
               "type": "string"
             }
@@ -2955,7 +3058,7 @@
       "description": "A heat matrix over a `binning-2d` transform, which it requires.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -3036,7 +3139,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -3110,7 +3213,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -3131,7 +3234,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -3139,9 +3243,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -3159,7 +3265,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -3168,6 +3275,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -3185,7 +3293,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -3215,7 +3324,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -3242,13 +3351,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -3296,17 +3407,17 @@
       "type": "string"
     },
     "HexbinPlotSpec": {
-      "description": "Spatial bins in plot pixels.",
+      "description": "A hexbin chart: the rows binned into hexagons by two columns of numbers, on the x and y axes, each hexagon colored by the count of its rows, or by another reducer of a column. The hexagons are regular in the plot's pixels. It requires the `binning-hex` transform. The deck.gl adapter draws an empty frame for it.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
           "type": "array"
         },
         "axis": {
-          "description": "Columns to plot, in axis order. At least one is required.",
+          "description": "`[x, y]`: the columns of numbers the rows are binned by.",
           "items": {
             "type": "string"
           },
@@ -3381,7 +3492,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -3426,6 +3537,7 @@
         },
         "mark": {
           "const": "hexbin",
+          "description": "Draws a hexbin chart.",
           "type": "string"
         },
         "markColor": {
@@ -3455,7 +3567,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -3476,7 +3588,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -3484,9 +3597,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -3504,7 +3619,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -3513,6 +3629,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -3530,7 +3647,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -3560,7 +3678,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -3587,13 +3705,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -3606,7 +3726,8 @@
           "type": "object"
         },
         "transform": {
-          "$ref": "#/definitions/PlotTransformSpec%3C%22binning-hex%22%3E"
+          "$ref": "#/definitions/PlotTransformSpec%3C%22binning-hex%22%3E",
+          "description": "The hexagons, `{ preset: 'binning-hex' }`. Its `options` take `radius`, the hexagons' radius in pixels, 14 by default, and `reducer`: `count`, the default, or `sum`, `avg`, `min` or `max` of the column `value`."
         },
         "width": {
           "anyOf": [
@@ -3882,7 +4003,7 @@
       "description": "A line chart over a `reduce-series` or `binning-events` transform, which it requires.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -3963,7 +4084,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -4040,7 +4161,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -4061,7 +4182,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -4069,9 +4191,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -4089,7 +4213,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -4098,6 +4223,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -4115,7 +4241,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -4145,7 +4272,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -4172,13 +4299,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -4439,7 +4568,7 @@
           "type": "string"
         },
         "rgbBands": {
-          "description": "Three raster bands in red, green, blue order, by ID or label. Replaces getFnv. For class images, pair colorMapDomain with colorMapCategoryColors to decode the original pixels.",
+          "description": "Three raster bands in red, green, blue order, by ID or label. Replaces getFnv. For class images, pair colorMapDomain with colorMapCategoryColors to decode the original pixels: the layer then draws each class in its color, and its legend lists the classes. Load a class image with `resampleMethod: 'nearest'` on its `geotiff` source: a raster of more cells than `maxRasterCells` is downsampled, bilinearly by default, which blends neighboring classes into colors that match none of them. Without the categories the layer is a true color image, which has no color scale, so a run refuses `legend` and `isColorMap: true` on it.",
           "items": {
             "type": "string"
           },
@@ -4604,18 +4733,22 @@
         {
           "properties": {
             "layer": {
+              "description": "Layer the control sets, by its `title`, else its `dataRef`.",
               "minLength": 1,
               "type": "string"
             },
             "name": {
+              "description": "Label of the control, unique among the map's controls.",
               "minLength": 1,
               "type": "string"
             },
             "target": {
               "const": "opacity",
+              "description": "A slider of the layer's opacity, from 0, transparent, to 1, opaque.",
               "type": "string"
             },
             "value": {
+              "description": "Opacity the layer starts with, from 0 to 1.",
               "maximum": 1,
               "minimum": 0,
               "type": "number"
@@ -4632,18 +4765,22 @@
         {
           "properties": {
             "layer": {
+              "description": "Layer the control sets, by its `title`, else its `dataRef`.",
               "minLength": 1,
               "type": "string"
             },
             "name": {
+              "description": "Label of the control, unique among the map's controls.",
               "minLength": 1,
               "type": "string"
             },
             "target": {
               "const": "showBorders",
+              "description": "A checkbox that shows or hides the borders of the layer's polygons.",
               "type": "string"
             },
             "value": {
+              "description": "Whether the layer starts with its borders shown.",
               "type": "boolean"
             }
           },
@@ -4658,14 +4795,17 @@
         {
           "properties": {
             "name": {
+              "description": "Label of the control, unique among the map's controls.",
               "minLength": 1,
               "type": "string"
             },
             "target": {
               "const": "style",
+              "description": "A menu of autk-map's styles, which colors the whole map, as the map's `style` names one.",
               "type": "string"
             },
             "value": {
+              "description": "Style the map starts with.",
               "enum": [
                 "google",
                 "apple",
@@ -4684,7 +4824,7 @@
           "type": "object"
         }
       ],
-      "description": "A named control. Its initial value overrides the static setting for its target."
+      "description": "A named control. Its initial value overrides the static setting for its target. The controls of a map show in its element of the grammar's `controls` target, and a run without that target applies their values alone. A map takes one control for each target and layer."
     },
     "MapSpec": {
       "description": "A map view.",
@@ -4694,16 +4834,19 @@
           "description": "Web map tiles drawn under the layers. autk-map places them from the map's origin, which the first layer of a table sets, else the raster terrain or an explicit camera center and zoom. autk-map draws them in the CRS of the map's workspace, as it draws the layers, each tile projected into it, so a run also refuses a basemap on a map whose workspace is in a CRS autk-core does not know, such as `EPSG:2263`. Read by the Autark adapter; the deck.gl adapter ignores it."
         },
         "buildingAnalysis": {
-          "$ref": "#/definitions/BuildingAnalysisSpec"
+          "$ref": "#/definitions/BuildingAnalysisSpec",
+          "description": "What the map measures of the buildings the user picks. Read by the Autark adapter only."
         },
         "camera": {
           "$ref": "#/definitions/CameraSpec",
           "description": "Where the map looks from."
         },
         "flowData": {
-          "$ref": "#/definitions/FlowDataSpec"
+          "$ref": "#/definitions/FlowDataSpec",
+          "description": "Trips of a table, drawn as points at the origins and destinations of the trips the `regions` and `flows` match, in two layers of the map, `flow-origins` and `flow-destinations`, which no other layer may take. Without regions or flows it draws no points, and `getFlowRows` returns `undefined`; with them, `getFlowRows` lists every matching row, past `limit` too. A run refuses it in a CRS autk-core does not support. Read by the Autark adapter only."
         },
         "flows": {
+          "description": "Directed flows between `regions`, each drawn as an arrow. With `flowData`, a trip matches when its origin lies in a flow's `from` region and its destination in its `to` region. A run refuses them in a CRS autk-core does not support. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/NamedFlowSpec"
           },
@@ -4711,7 +4854,7 @@
         },
         "highlightColor": {
           "$ref": "#/definitions/HexColor",
-          "description": "The color of the features the map draws as picked, by the user, a layer's `pickedComps`, a link or a call such as `highlightOnMap`, `#rrggbb`. Each map has its own; autk-map's is `#5dade2`. Read by the Autark adapter; the deck.gl adapter ignores it."
+          "description": "The color of the features the map draws as picked, by the user, a layer's `pickedComps`, a link or a call such as `highlightOnMap`, `#rrggbb`, and of the selected tiles of its basemap. Each map has its own; autk-map's is `#5dade2`. Read by the Autark adapter; the deck.gl adapter ignores it."
         },
         "id": {
           "description": "Name of the map, which a link in `links` uses as its `target`. Unique among the ids of the maps and plots.",
@@ -4737,6 +4880,7 @@
           "type": "array"
         },
         "regions": {
+          "description": "Named regions drawn over the map, each a named selection of autk-map. With `flowData` and no `flows`, a trip matches when either of its ends lies in a region, on its boundary included. With `showUi: { selection: true }` the user can move, add and delete them, and `flowData` follows. A run refuses them in a CRS autk-core does not support. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/NamedRegionSpec"
           },
@@ -4951,6 +5095,7 @@
       "description": "A directed link between named regions with two arrow anchors.",
       "properties": {
         "a": {
+          "description": "Tail of the arrow, as `[longitude, latitude]` in degrees (WGS84). It places the arrow only: trips match by their regions.",
           "items": {
             "type": "number"
           },
@@ -4959,6 +5104,7 @@
           "type": "array"
         },
         "b": {
+          "description": "Head of the arrow, as `[longitude, latitude]` in degrees (WGS84).",
           "items": {
             "type": "number"
           },
@@ -4967,16 +5113,20 @@
           "type": "array"
         },
         "color": {
-          "$ref": "#/definitions/HexColor"
+          "$ref": "#/definitions/HexColor",
+          "description": "Color of the flow's named selection in autk-map, `#rrggbb`. autk-map draws every flow's arrow in `#0f172a`, whatever this color is."
         },
         "from": {
+          "description": "`name` of the region the flow leaves, where a matching trip starts.",
           "type": "string"
         },
         "name": {
+          "description": "Name of the flow, unique among the names of the map's `regions` and `flows`.",
           "minLength": 1,
           "type": "string"
         },
         "to": {
+          "description": "`name` of the region the flow enters, where a matching trip ends.",
           "type": "string"
         }
       },
@@ -4994,13 +5144,16 @@
       "description": "A closed polygon in longitude, latitude order.",
       "properties": {
         "color": {
-          "$ref": "#/definitions/HexColor"
+          "$ref": "#/definitions/HexColor",
+          "description": "Color the region is filled with, at 24% opacity, `#rrggbb`."
         },
         "name": {
+          "description": "Name of the region, unique among the names of the map's `regions` and `flows`. A flow names its regions by it.",
           "minLength": 1,
           "type": "string"
         },
         "ring": {
+          "description": "Outline of the region, as `[longitude, latitude]` points in degrees (WGS84), at least four, the last equal to the first.",
           "items": {
             "items": {
               "type": "number"
@@ -5241,7 +5394,7 @@
       "description": "Parallel coordinates over the plotted columns.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -5322,7 +5475,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -5396,7 +5549,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -5417,7 +5570,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -5425,9 +5579,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -5445,7 +5601,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -5454,6 +5611,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -5471,7 +5629,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -5501,7 +5660,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -5528,13 +5687,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -5580,20 +5741,25 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "line",
+              "description": "A line across the plot, at `x` on the x axis.",
               "type": "string"
             },
             "x": {
+              "description": "Where on the x axis: a number on an axis of numbers, a category on an axis of categories.",
               "type": [
                 "number",
                 "string"
@@ -5610,20 +5776,25 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "line",
+              "description": "A line across the plot, at `y` on the y axis.",
               "type": "string"
             },
             "y": {
+              "description": "Where on the y axis: a number on an axis of numbers, a category on an axis of categories.",
               "type": [
                 "number",
                 "string"
@@ -5640,21 +5811,26 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "fit": {
               "const": "linear",
+              "description": "`linear`: the least squares line.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "line",
+              "description": "A line fit to the points the plot draws, on x and y axes of numbers, as a scatterplot or bubble chart has.",
               "type": "string"
             }
           },
@@ -5668,26 +5844,32 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "point",
+              "description": "A point at `x` and `y`.",
               "type": "string"
             },
             "x": {
+              "description": "Where on the x axis: a number on an axis of numbers, a category on an axis of categories.",
               "type": [
                 "number",
                 "string"
               ]
             },
             "y": {
+              "description": "Where on the y axis: a number on an axis of numbers, a category on an axis of categories.",
               "type": [
                 "number",
                 "string"
@@ -5705,23 +5887,29 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "series": {
+              "description": "Value of the plot's `series` column that names the series.",
               "type": "string"
             },
             "type": {
               "const": "point",
+              "description": "A point on the mark of a series, at the category `x`, on a plot with `series`.",
               "type": "string"
             },
             "x": {
+              "description": "Category on the x axis.",
               "type": "string"
             }
           },
@@ -5736,20 +5924,25 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "band",
+              "description": "A band across the plot, between two values of the x axis.",
               "type": "string"
             },
             "x": {
+              "description": "Ends of the band on the x axis: numbers on an axis of numbers, categories on an axis of categories.",
               "items": {
                 "type": [
                   "number",
@@ -5771,20 +5964,25 @@
         {
           "properties": {
             "color": {
+              "description": "CSS color of the mark and its label. Defaults to the series' color for a point on a series, else `#45566f`.",
               "type": "string"
             },
             "id": {
+              "description": "Name of the mark, unique among the plot's annotations.",
               "minLength": 1,
               "type": "string"
             },
             "label": {
+              "description": "Text drawn by the mark, at a font size of 11 pixels, in its color.",
               "type": "string"
             },
             "type": {
               "const": "band",
+              "description": "A band across the plot, between two values of the y axis.",
               "type": "string"
             },
             "y": {
+              "description": "Ends of the band on the y axis: numbers on an axis of numbers, categories on an axis of categories.",
               "items": {
                 "type": [
                   "number",
@@ -5803,7 +6001,8 @@
           ],
           "type": "object"
         }
-      ]
+      ],
+      "description": "A reference mark drawn with a plot: a line, a point or a band at values of its axes. It adds no data, selects nothing, and leaves the axes' domains as they are."
     },
     "PlotEvent": {
       "description": "Interaction a plot emits.",
@@ -5821,9 +6020,11 @@
         {
           "properties": {
             "attribute": {
+              "description": "Column to test, by name. A dot path reads a value nested in a column.",
               "type": "string"
             },
             "op": {
+              "description": "`==` keeps the rows whose value is `value`, `!=` those whose value is not, both compared as strings.",
               "enum": [
                 "==",
                 "!="
@@ -5831,6 +6032,7 @@
               "type": "string"
             },
             "value": {
+              "description": "Value to compare with.",
               "type": [
                 "number",
                 "string"
@@ -5847,9 +6049,11 @@
         {
           "properties": {
             "attribute": {
+              "description": "Column to test, by name. A dot path reads a value nested in a column.",
               "type": "string"
             },
             "op": {
+              "description": "Compares numbers: a row whose value is not a finite number fails.",
               "enum": [
                 ">",
                 ">=",
@@ -5859,6 +6063,7 @@
               "type": "string"
             },
             "value": {
+              "description": "Number to compare with.",
               "type": "number"
             }
           },
@@ -5872,9 +6077,11 @@
         {
           "properties": {
             "attribute": {
+              "description": "Column to test, by name. A dot path reads a value nested in a column.",
               "type": "string"
             },
             "op": {
+              "description": "`in` keeps the rows whose value is in `value`, `not-in` those whose value is not, compared as strings.",
               "enum": [
                 "in",
                 "not-in"
@@ -5882,6 +6089,7 @@
               "type": "string"
             },
             "value": {
+              "description": "Values to look for the row's value among.",
               "items": {
                 "type": [
                   "number",
@@ -5898,7 +6106,8 @@
           ],
           "type": "object"
         }
-      ]
+      ],
+      "description": "A condition on a column of the plot's table: the plot draws only the rows that meet it, tested before its transform."
     },
     "PlotSpec": {
       "allOf": [
@@ -5988,6 +6197,7 @@
             "properties": {
               "mark": {
                 "const": "hexbin",
+                "description": "Draws a hexbin chart.",
                 "type": "string"
               }
             }
@@ -6001,6 +6211,7 @@
             "properties": {
               "mark": {
                 "const": "boxplot",
+                "description": "Draws a box plot.",
                 "type": "string"
               }
             }
@@ -6014,6 +6225,7 @@
             "properties": {
               "mark": {
                 "const": "bubble",
+                "description": "Draws a bubble chart.",
                 "type": "string"
               }
             }
@@ -6027,6 +6239,7 @@
             "properties": {
               "mark": {
                 "const": "density",
+                "description": "Draws a density chart.",
                 "type": "string"
               }
             }
@@ -6039,6 +6252,7 @@
           "if": {
             "properties": {
               "mark": {
+                "description": "`pie`, or `donut`, a pie around a hole of 55% of its radius.",
                 "enum": [
                   "pie",
                   "donut"
@@ -6532,7 +6746,7 @@
       "description": "A scatterplot of two or more columns.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -6613,7 +6827,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -6687,7 +6901,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -6708,7 +6922,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -6716,9 +6931,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -6736,7 +6953,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -6745,6 +6963,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -6762,7 +6981,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -6792,7 +7012,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -6819,13 +7039,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -6867,16 +7089,17 @@
       "type": "object"
     },
     "SlicePlotSpec": {
+      "description": "A pie or donut chart: one slice for each category of a column, sized by the count of its rows, or by the sum of a column over them. It requires the `binning-1d` transform. The deck.gl adapter draws an empty frame for it.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
           "type": "array"
         },
         "axis": {
-          "description": "Columns to plot, in axis order. At least one is required.",
+          "description": "`[category, '@transform']`: the column whose categories the slices are.",
           "items": [
             {
               "type": "string"
@@ -6957,7 +7180,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -7001,6 +7224,7 @@
           "type": "object"
         },
         "mark": {
+          "description": "`pie`, or `donut`, a pie around a hole of 55% of its radius.",
           "enum": [
             "pie",
             "donut"
@@ -7034,7 +7258,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -7055,7 +7279,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -7063,9 +7288,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -7083,7 +7310,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -7092,6 +7320,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -7109,7 +7338,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -7139,7 +7369,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -7166,13 +7396,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -7185,6 +7417,7 @@
           "type": "object"
         },
         "transform": {
+          "description": "The binning that sizes the slices.",
           "properties": {
             "options": {
               "anyOf": [
@@ -7192,6 +7425,7 @@
                   "properties": {
                     "reducer": {
                       "const": "count",
+                      "description": "`count`, the default: each slice is sized by the count of its rows.",
                       "type": "string"
                     }
                   },
@@ -7201,9 +7435,11 @@
                   "properties": {
                     "reducer": {
                       "const": "sum",
+                      "description": "`sum`: each slice is sized by the sum of `value` over its rows.",
                       "type": "string"
                     },
                     "value": {
+                      "description": "Column of numbers that `sum` adds up.",
                       "type": "string"
                     }
                   },
@@ -7213,10 +7449,12 @@
                   ],
                   "type": "object"
                 }
-              ]
+              ],
+              "description": "How each slice is sized. Defaults to the count of its rows."
             },
             "preset": {
               "const": "binning-1d",
+              "description": "Always `binning-1d`.",
               "type": "string"
             }
           },
@@ -7297,7 +7535,7 @@
       "description": "A table. A transform, when given, must be `sort`.",
       "properties": {
         "annotations": {
-          "description": "Reference marks drawn over the finished chart.",
+          "description": "Reference marks drawn over the finished chart. Bar, scatter, bubble and line charts only. Read by the Autark adapter only.",
           "items": {
             "$ref": "#/definitions/PlotAnnotation"
           },
@@ -7387,7 +7625,7 @@
               "type": "array"
             }
           ],
-          "description": "All conditions must hold before the transform runs."
+          "description": "All conditions must hold before the transform runs. Read by the Autark adapter only."
         },
         "height": {
           "description": "Height of the plot in pixels, above 0. autk-plot draws a plot without a height 500 pixels tall. A run refuses a height that is a number of 0 or less, as the schema does, and no other value: of the others the schema refuses, one that JavaScript reads as false, such as `null` or `NaN`, draws the plot 500 pixels tall, and any other goes to autk-plot as it is. autk-plot draws in the height less the plot's top and bottom `margins`, 80 and 50 pixels by default, so a plot needs a height above those, above 130 pixels by default: a run takes a smaller height above 0, which leaves the plot no room to draw in.",
@@ -7461,7 +7699,7 @@
           "type": "boolean"
         },
         "scales": {
-          "description": "Increasing numeric bounds or ordered category keys.",
+          "description": "Domains of the plot's axes, in place of those its rows give: increasing numeric bounds or ordered category keys. Read by the Autark adapter only.",
           "properties": {
             "dimensions": {
               "additionalProperties": {
@@ -7482,7 +7720,8 @@
                         },
                         "type": "array"
                       }
-                    ]
+                    ],
+                    "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                   }
                 },
                 "required": [
@@ -7490,9 +7729,11 @@
                 ],
                 "type": "object"
               },
+              "description": "Domains of the axes of parallel coordinates, keyed by their columns.",
               "type": "object"
             },
             "x": {
+              "description": "Domain of the x axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -7510,7 +7751,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -7519,6 +7761,7 @@
               "type": "object"
             },
             "y": {
+              "description": "Domain of the y axis.",
               "properties": {
                 "domain": {
                   "anyOf": [
@@ -7536,7 +7779,8 @@
                       },
                       "type": "array"
                     }
-                  ]
+                  ],
+                  "description": "Two increasing finite numbers, the ends of an axis of numbers, or the categories of an axis of categories, each once, in the order the axis draws them."
                 }
               },
               "required": [
@@ -7566,7 +7810,7 @@
           "type": "array"
         },
         "series": {
-          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales.",
+          "description": "Column grouping a scatter, bubble, bar or reduce-series line chart on shared scales. Read by the Autark adapter only.",
           "type": "string"
         },
         "tickFormats": {
@@ -7593,13 +7837,15 @@
           "type": "string"
         },
         "topK": {
-          "description": "Rank bars or slices by value after transformation.",
+          "description": "Rank bars or slices by value after transformation, and keep the `k` of highest value. Bar, pie and donut charts only, and not with `series`. Read by the Autark adapter only.",
           "properties": {
             "k": {
+              "description": "How many bars or slices to keep: those of highest value, the value the plot draws them by. At least 1.",
               "minimum": 1,
               "type": "number"
             },
             "others": {
+              "description": "Gathers the bars or slices past `k` into one more, instead of dropping them: `true` labels it `Others`, and a string labels it with the string. Defaults to `false`.",
               "type": [
                 "boolean",
                 "string"
@@ -7675,6 +7921,7 @@
       "properties": {
         "tileSource": {
           "const": "awsTerrarium",
+          "description": "The elevation tiles that raise the ground, fetched as the camera moves: `awsTerrarium`, the Terrarium PNG tiles of AWS's open elevation data (Mapzen), zoom levels 0 to 15, heights in meters. A run refuses them in a CRS autk-core does not support or that is not projected in meters, and on a map with neither a layer nor a `camera` with both `center` and `zoom`, which place the tiles. The `camera` is set before the tiles load, and follows their ground as they load. Read by the Autark adapter only.",
           "type": "string"
         }
       },

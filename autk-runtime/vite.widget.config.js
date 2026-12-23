@@ -37,13 +37,12 @@ function grammarSchema() {
   return {
     name: 'grammar-schema',
     buildStart() {
-      // Check before Vite empties the Python package's static directory. The local
-      // grammar and the incompatible npm release both identify themselves as 5.7.3.
+      // Check before Vite empties the Python package's static directory:
+      // pyautark needs a grammar of 5.7.4 or later.
       schema = readFileSync(installedSchema);
       const definitions = JSON.parse(schema.toString()).definitions;
       if (!definitions?.CameraSpec?.properties?.fitBounds || !definitions?.MapLayerSpec?.properties?.pointSizeUnits) {
-        this.error('Incompatible autk-grammar. Install the parity build before rebuilding the widget. ' +
-          'See README.md, Testing an unreleased grammar.');
+        this.error('Incompatible autk-grammar. Run npm ci in the repository root to install the pinned version, then rebuild the widget.');
       }
     },
     generateBundle() {

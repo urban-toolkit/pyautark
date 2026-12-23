@@ -28,7 +28,7 @@ class PackagedSchemaTests(unittest.TestCase):
             self.skipTest("npm dependencies not installed")
         self.assertEqual(json.loads((installed / "package.json").read_text(encoding="utf-8"))["version"], pinned)
         self.assertEqual((installed / "build" / "autk-grammar-schema.json").read_bytes(), _default_schema_path().read_bytes(),
-                         "install the matching grammar first (README.md, Testing an unreleased grammar), then rebuild the widget")
+                         "run npm ci, then rebuild the widget (cd autk-runtime && npm run build)")
 
 
 if __name__ == "__main__":
