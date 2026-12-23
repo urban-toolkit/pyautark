@@ -24,7 +24,7 @@ spec = ak.Spec(
     data=[trees],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=13),
+            camera=ak.Camera(zoom=16),
             layers=[
                 ak.Layer(trees, id="trees_layer").style(
                     color="#27ae60", opacity=0.8

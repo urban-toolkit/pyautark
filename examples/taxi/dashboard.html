@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · NYC taxi trips</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 1180px; padding: 24px; color: #182f3b; background: #f4f7f8; font: 16px/1.4 system-ui,sans-serif }
+h1 { font-size: clamp(24px,4vw,36px); margin: 4px 0 18px; letter-spacing: -.03em }
+small { font-weight: 650; color: #126a82; letter-spacing: .06em }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 12px }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; max-width: 100% }
+select { min-height: 40px; font: inherit; border: 1px solid #a8bcc5; border-radius: 6px; background: white; color: inherit; padding: 6px }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px; margin-top: 18px }
+section { min-width: 0 }
+#map, #plots { background: white; border: 1px solid #dbe4e7; border-radius: 8px; overflow: hidden }
+#map { height: 402px }
+#status { font-weight: 600; color: #115972; overflow-wrap: anywhere }
+pre, [role=alert] { white-space: pre-wrap; color: #922b18 }
+@media(max-width: 900px) { main { grid-template-columns: minmax(0,1fr) } body { padding: 12px } }
+</style>
+</head>
+<body>
+<small>NYC TAXI TRIPS &nbsp; / &nbsp; JANUARY 2024</small>
+<h1>{{title}}</h1>
+<fieldset disabled aria-label="Route">
+<label id="pickupLabel">Pickup<select id="pickup"></select></label>
+<label>Drop-off<select id="destination"></select></label>
+<label id="roleLabel">Map sets<select id="role"><option value="destination">Drop-off</option><option value="pickup">Pickup</option></select></label>
+</fieldset>
+<main>
+<section>
+<div id="map" aria-label="Taxi zones"></div>
+<p>Double-click a blue zone or use the menus above. Gold marks the current route.</p>
+<p id="hint"></p>
+<p id="status" role="status">Loading trips…</p>
+<p id="error" role="alert"></p>
+</section>
+<section id="plots" aria-label="Trip comparisons">
+<div id="chart"></div>
+<div id="bars"></div>
+</section>
+</main>
+<footer>Source · NYC Taxi and Limousine Commission, January 2024 yellow taxi trips and taxi zones via Autark Gallery 5.0.0</footer>
+<script type="module">
+const runtime = {{runtime}};
+const data = {{routes}};
+{{script}}
+</script>
+</body>
+</html>

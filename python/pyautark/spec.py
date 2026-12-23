@@ -7,9 +7,11 @@ from typing import Any
 
 from ._serialise import Serializable, ref_name, to_plain
 from .display import open_window, to_embedded_html
+from .data import Workspace
 from .links import Link
+from .selections import Selection
 from .transforms import Compute
-from .views import Barchart, EventSeries, Heatmatrix, Histogram, Layer, Map, ParallelCoordinates, Scatterplot, Table, Timeseries
+from .views import Barchart, Boxplot, Bubble, Density, Pie, EventSeries, Heatmatrix, Hexbin, Histogram, Layer, Map, ParallelCoordinates, Scatterplot, Table, Timeseries
 
 SCHEMA_URL = "https://autarkjs.org/schema/autk-grammar/v1.json"
 
@@ -26,18 +28,28 @@ class Metadata(Serializable):
 
 @dataclass(frozen=True)
 class AutarkSpec(Serializable):
-    """A visualization, built from Python objects and serialized as an UrbanSpec (autk-grammar)."""
+    """A visualization, built from Python objects and serialized as an UrbanSpec (autk-grammar).
 
-    views: list[Serializable]
+    ``views`` may be left out of a spec that only loads and transforms tables (the widget then draws nothing).
+    ``workspaces`` sets how each workspace stores its tables: see :class:`~pyautark.Workspace`.
+    """
+
+    views: list[Serializable] | None = None
     data: list[Serializable] | None = None
     transforms: list[Serializable] | None = None
     links: list[Link] | None = None
     layout: Serializable | None = None
     metadata: Metadata | dict[str, Any] | None = None
+    workspaces: list[Workspace] | None = None
 
     def __post_init__(self) -> None:
-        if not self.views:
-            raise ValueError("AutarkSpec requires at least one view")
+        if not self.views and not self.data:
+            raise ValueError("AutarkSpec requires at least one view, or data to load")
+        names = [workspace.name for workspace in self.workspaces or []]
+        repeated = sorted({str(name) for name in names if names.count(name) > 1})
+        if repeated:
+            which = "the default workspace" if repeated[0] == "None" else f"workspace {repeated[0]!r}"
+            raise ValueError(f"Two Workspace entries set {which}; give each workspace one")
 
     @property
     def title(self) -> str | None:
@@ -45,26 +57,17 @@ class AutarkSpec(Serializable):
         return meta.get("title") if isinstance(meta, dict) else getattr(meta, "title", None)
 
     def to_dict(self) -> dict[str, Any]:
-        data = [item.to_dict() for item in self.data or []]
-        compute: list[dict[str, Any]] = []
-        written: set[str] = set()  # tables a compute pass wrote; joins and heatmaps run before any pass
-        for transform in self.transforms or []:
-            if isinstance(transform, Compute):
-                compute.append(transform.to_dict())
-                if transform.output:
-                    written.add(transform.output)
-            else:
-                late = written.intersection(transform.inputs())  # type: ignore[attr-defined]
-                if late:
-                    raise ValueError(
-                        f"{type(transform).__name__} reads {sorted(late)}, written by a compute pass; "
-                        "UrbanSpec runs joins and heatmaps before compute passes"
-                    )
-                data.append(transform.to_dict())
+        transforms = list(self.transforms or [])
+        passes = [item for item in transforms if isinstance(item, Compute)]
+        sources = [*(self.data or []), *(item for item in transforms if not isinstance(item, Compute))]
+        _check_phases(sources, passes)
+        data = [item.to_dict() for item in sources]
+        compute = [item.to_dict() for item in passes]
 
-        maps = [view for view in self.views if isinstance(view, Map)]
-        plots = [view for view in self.views if not isinstance(view, Map)]
-        unknown = [view for view in plots if not isinstance(view, (Barchart, EventSeries, Heatmatrix, Histogram, ParallelCoordinates, Scatterplot, Table, Timeseries))]
+        views = list(self.views or [])
+        maps = [view for view in views if isinstance(view, Map)]
+        plots = [view for view in views if not isinstance(view, Map)]
+        unknown = [view for view in plots if not isinstance(view, (Barchart, Boxplot, Bubble, Density, Pie, EventSeries, Heatmatrix, Hexbin, Histogram, ParallelCoordinates, Scatterplot, Table, Timeseries))]
         if unknown:
             raise TypeError(f"Unknown view: {type(unknown[0]).__name__}")
 
@@ -75,9 +78,12 @@ class AutarkSpec(Serializable):
             raise ValueError(f"Two maps are named {repeated[0]!r}; give each map its own name")
         plot_dicts = [view.to_dict() for view in plots]
         self._check_plot_names(plot_dicts)
+        _check_page_colors(plot_dicts)
         links = self._links(maps, map_dicts, plots, plot_dicts)
 
         out: dict[str, Any] = {"$schema": SCHEMA_URL}
+        if self.workspaces:
+            out["workspaces"] = [workspace.to_dict() for workspace in self.workspaces]
         for key, value in (("data", data), ("compute", compute)):
             if value:
                 out[key] = value
@@ -110,7 +116,7 @@ class AutarkSpec(Serializable):
         plots: list[Any],
         plot_dicts: list[dict[str, Any]],
     ) -> list[dict[str, str]]:
-        """Resolves each link to the plot that owns the selection and the map that draws the layer."""
+        """Resolves each link to the plot that owns the selection and its target plot or map layer."""
         if not self.links:
             return []
         plot_ids = {
@@ -121,6 +127,8 @@ class AutarkSpec(Serializable):
         # A map a link points at needs an id; unnamed maps get map1, map2, ... by position, skipping the names other
         # maps already have, so a generated id never collides with an explicit one.
         taken = {map_dict["id"] for map_dict in map_dicts if "id" in map_dict}
+        plot_keys = {p.get("id", p["dataRef"]): p for p in plot_dicts}
+        taken.update(plot_keys)
         for index, map_dict in enumerate(map_dicts, start=1):
             if "id" not in map_dict:
                 number = index
@@ -138,14 +146,44 @@ class AutarkSpec(Serializable):
 
         out = []
         for link in self.links:
-            action = link.action or "highlight"
-            if action != "highlight":
-                raise NotImplementedError(f"Link action {action!r}: UrbanSpec links by highlighting only")
+            action = "highlight" if link.action is None else link.action
+            if action not in ("highlight", "filter"):
+                raise NotImplementedError(f"Unknown link action {action!r}")
             selection = ref_name(link.selection)
             if selection not in plot_ids:
                 raise ValueError(f"Link refers to selection {selection!r}, which no view declares")
+            source = plot_keys[plot_ids[selection]]
+            extra = {"action": action} if action == "filter" else {}
+            target = next((key for key, view in zip(plot_keys, plots) if view is link.target), None)
+            if isinstance(link.target, Selection):
+                target = link.target.name
+            elif isinstance(link.target, str) and link.target in plot_keys and not any(
+                entry[3] == link.target for entry in layers
+            ):
+                target = link.target
+            if target is not None:
+                if target not in plot_keys or target == plot_ids[selection]:
+                    raise ValueError(f"Invalid plot link target {target!r}")
+                other = plot_keys[target]
+                if (source["dataRef"] != other["dataRef"] or source.get("workspace", "autk") != other.get("workspace", "autk")
+                        or bool(source.get("osmElements")) != bool(other.get("osmElements"))):
+                    raise ValueError("Linked plots must use the same table, workspace and osm_elements setting")
+                out.append({"source": plot_ids[selection], "target": target, **extra})
+                continue
             map_id, layer_key = _link_target(link.target, layers)
-            out.append({"source": plot_ids[selection], "target": map_id, "layer": layer_key})
+            plot = next(plot for plot in plots if plot.selection is not None and plot.selection.name == selection)
+            layer = next(entry[2] for entry in layers if entry[1] == map_id and entry[3] == layer_key)
+            if action == "filter":
+                view = next(view for view, name, _, _ in layers if name == map_id)
+                if (source["dataRef"] != ref_name(layer.source)
+                        or source.get("workspace", "autk") != (view.workspace or "autk")):
+                    raise ValueError("A filter must target a layer of the same table and workspace")
+            elif plot.selected is not None and layer.picked:
+                raise ValueError(
+                    f"Layer {layer_key!r} sets picked and the plot of {selection!r}, linked to it, sets selected; "
+                    "both say what the two show at first, so set one of them"
+                )
+            out.append({"source": plot_ids[selection], "target": map_id, "layer": layer_key, **extra})
         return out
 
     def to_json(self, *, indent: int | None = 2) -> str:
@@ -221,6 +259,43 @@ class AutarkSpec(Serializable):
             return self.widget()._repr_mimebundle_(include=include, exclude=exclude)
         except RuntimeError:
             return None
+
+
+def _check_phases(sources: list[Any], passes: list[Compute]) -> None:
+    """Checks the order UrbanSpec runs things in: sources, then compute passes, then sources with ``after='compute'``.
+
+    A source of the first phase cannot read a table a pass creates. A source after compute reads what autk-db holds,
+    so a table whose last pass wrote it without ``write_back`` would be read without that pass's result.
+    """
+    created = {item.output for item in passes if item.output}
+    last_pass: dict[str, Compute] = {}
+    for item in passes:
+        last_pass[item.writes] = item
+    for source in sources:
+        inputs = source.inputs() if callable(getattr(source, "inputs", None)) else []
+        name = type(source).__name__
+        if getattr(source, "after", None) is None:
+            late = created.intersection(inputs)
+            if late:
+                raise ValueError(
+                    f"{name} reads {sorted(late)}, made by a compute pass, but runs before the passes; "
+                    "give it after='compute' and the pass write_back=True"
+                )
+        else:
+            unsaved = sorted(table for table in inputs if table in last_pass and not last_pass[table].write_back)
+            if unsaved:
+                raise ValueError(
+                    f"{name} runs after compute and reads {unsaved}, which a compute pass writes without "
+                    "write_back=True, so autk-db does not hold the pass's result"
+                )
+
+
+def _check_page_colors(plot_dicts: list[dict[str, Any]]) -> None:
+    """autk-plot keeps one mark color and one highlight color for the page, so the plots that set one must agree."""
+    for key, name in (("markColor", "mark_color"), ("highlightColor", "highlight_color")):
+        colors = sorted({plot[key] for plot in plot_dicts if key in plot})
+        if len(colors) > 1:
+            raise ValueError(f"Plots set different {name}s ({', '.join(colors)}); autk-plot keeps one for the page")
 
 
 def _link_target(target: object, layers: list[tuple[Map, str, Layer, str]]) -> tuple[str, str]:

@@ -64,6 +64,23 @@ async function colorAt(page: Page, x: number, y: number): Promise<[number, numbe
 const leans = (color: [number, number, number], channel: number) =>
     color[channel] > 120 && color.every((value, i) => i === channel || value < color[channel] - 60);
 
+for (const hide of ['menu', 'legend']) {
+    test(`map controls hide only the ${hide}`, async ({ page }) => {
+        await render(page, {
+            data: [ZONES],
+            map: {
+                showUi: { [hide]: false },
+                layerRefs: [{
+                    dataRef: 'zones', title: 'zones_layer', getFnv: 'name', isColorMap: true,
+                    colorMapDomain: ['West', 'East'], colorMapCategoryColors: ['#ff0000', '#00ff00'],
+                }],
+            },
+        });
+        await expect(page.locator('#w0 [id*="autkMapUi"]')).toBeVisible({ visible: hide !== 'menu' });
+        await expect(page.locator('#w0 [id*="autkMapLegend"]')).toBeVisible({ visible: hide !== 'legend' });
+    });
+}
+
 test('colorMapCategoryColors gives each category its own color', async ({ page }) => {
     await render(page, {
         data: [ZONES],

@@ -40,7 +40,7 @@ spec = ak.Spec(
     transforms=[sky],
     views=[
         ak.Map(
-            camera=ak.Camera(zoom=13, pitch=45),
+            camera=ak.Camera(zoom=16, pitch=45),
             layers=[
                 ak.Layer("mnt_buildings", id="buildings").style(color="#bbbbbb", opacity=0.35),
                 ak.Layer("sky", id="sky exposure")

@@ -37,15 +37,43 @@ Autark provides a client-side platform for implementing urban visual analytics s
 
 ## Dependency model
 
-This repository does **not** vendor the Autark source packages. It consumes the published npm packages instead.
+The widget is built from published packages: `autk-runtime/package.json` pins `@urban-toolkit/autk` 5.0.0
+and `@urban-toolkit/autk-grammar` 5.7.5, and `npm ci` installs them. The build copies the grammar's
+schema next to the widget, so `spec.validate()` always matches the engine.
 
-`@urban-toolkit/autk-grammar` is the published package too (pinned to `5.7.0`, which runs on Autark 5, here `5.0.0-rc.3`; 5.0.0 was the first release with what pyautark needs: layout, camera, ids and links, a list of plot targets, `geotiff`, render compute, `outputTableName` on compute passes, `pointSize`, workspaces, `wgslFunction` and `dataRef` naming). The widget build writes its `build/autk-grammar-schema.json` next to the bundle as `python/pyautark/static/urbanspec.json`, so the schema `spec.validate()` uses always comes from the same grammar as the engine the package ships.
+### Testing an unreleased grammar
 
-Current target package version:
+To try grammar changes before they are on npm, build a local package from an autk-grammar checkout.
+The helper includes any uncommitted changes and leaves the checkout and its dependencies untouched.
+Do not merge a widget built this way.
 
-```bash
-npm install @urban-toolkit/autk@5.0.0-rc.3
+```sh
+python3 scripts/build_local_grammar.py ../autk-grammar
 ```
+
+Keep the printed review directory. To replay it with any grammar checkout containing
+the base commit, substitute its path for `build/grammar-EXAMPLE` below. Only replay
+trusted patches because the build runs npm scripts.
+
+```sh
+review=build/grammar-EXAMPLE
+python3 scripts/build_local_grammar.py ../autk-grammar --replay "$review"
+npm ci
+npm install --workspace @urban-toolkit/autk-runtime --no-save --ignore-scripts "$review"/*.tgz
+make verify
+make test-python
+npm test
+npm run test:parity
+```
+
+The last command also requires the [reference checkout](tests/parity/README.md).
+The adapter tarball used for review has SHA-256
+`24dbf419f4a822e2ed70681a03e6b40b442fdc7c1957d7844f385284739ee3ca`.
+Each build records archive, engine and schema checksums in `sha256.json`.
+The widget build copies the installed schema to `python/pyautark/static/urbanspec.json`
+for Python validation. Before release, pin a published grammar containing these changes,
+refresh the lockfile and rebuild both artifacts from a clean install. The ordinary
+published-pin CI job remains blocked until then.
 
 ## Python API
 
@@ -103,12 +131,12 @@ What the grammar has no field for is reported with a `UserWarning` and left out 
 - Data sources for GeoJSON, CSV (latitude/longitude or WKT), OpenStreetMap (place or `bbox`, Overpass or PBF), JSON, and GeoTIFF
 - Spatial operations including spatial joins and heatmaps
 - Compute transforms: GPGPU (WGSL per feature) and render-based analysis such as sky exposure
-- Interactive maps and plots (histograms, bar charts, scatterplots, tables, parallel coordinates, heat matrices, time series)
+- Interactive maps and plots (histograms, bar charts, box plots, scatterplots, hexbins, tables, parallel coordinates, heat matrices, time series)
 - Jupyter integration via bundled widget rendering
 - Native window display via pywebview
 - Selection state observable back in Python
 - pandas and GeoPandas helpers
-- Standalone HTML export
+- Standalone HTML export, including [interactive taxi dashboards](python/README.md#standalone-taxi-dashboards)
 
 ## Installation
 

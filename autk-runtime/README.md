@@ -8,13 +8,6 @@ one `div` per plot, arranged by the spec's `layout`), runs the spec, and reports
 is the anywidget entry: it reads the `spec` and `height` traits, and writes the `selections` trait
 (`{ [plotId]: featureIds }`).
 
-```bash
-npm install
-npm run build   # writes python/pyautark/static/autark-widget.js and the DuckDB assets
-```
-
-The same bundle is used by `spec.widget()`, `spec.save_html()` and `spec.window()`.
-
-`@urban-toolkit/autk-grammar` is the published npm package, pinned to one version (`5.7.0`). The build also
-writes that version's `build/autk-grammar-schema.json` to `python/pyautark/static/urbanspec.json`, the schema
-`spec.validate()` uses; to upgrade the grammar, change the pin and rebuild.
+After `npm ci` in the repository root, `npm run build` here writes the widget, DuckDB assets
+and the installed grammar's schema to `python/pyautark/static/`. Python uses that schema
+for `spec.validate()`. The same bundle serves `spec.widget()`, `spec.save_html()` and `spec.window()`.

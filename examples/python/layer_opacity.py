@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layer opacity — OpenStreetMap layers with the neighborhoods drawn over them at 75% opacity (gallery: layer-opacity).
+"""Layer opacity — Adjust buildings, neighborhood fill and borders (gallery: layer-opacity).
 
 The OSM extract comes first because the first source sets the extent of the workspace; the neighborhoods are cut to it.
 """
@@ -31,9 +31,15 @@ spec = ak.Spec(
     views=[
         ak.Map(
             camera=ak.Camera(pitch=40),
+            params=[
+                ak.MapParam("Style", "style", "google"),
+                ak.MapParam("Buildings", "opacity", 0.75, layer="buildings"),
+                ak.MapParam("Neighborhoods", "opacity", 0.30, layer="neighborhoods"),
+                ak.MapParam("Show borders", "showBorders", True, layer="neighborhoods"),
+            ],
             layers=[
                 *(ak.Layer(osm.layer_source(layer), id=layer) for layer in osm.layers),
-                ak.Layer(neighborhoods, id="neighborhoods").style(color="#e45756", opacity=0.75),
+                ak.Layer(neighborhoods, id="neighborhoods").style(color="#e45756", stroke="#193675"),
             ],
         )
     ],
