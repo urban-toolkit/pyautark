@@ -10,7 +10,8 @@ publishes them to PyPI and creates the GitHub Release with that version's sectio
    `@urban-toolkit/autk` is the version that grammar depends on, which may be a release candidate.
 2. **Bundle.** Rebuild it from those and commit the result: `cd autk-runtime && npm run build`. The wheel carries the
    committed files in `python/pyautark/static/`; the release does not rebuild them.
-3. **Version.** Set it in `python/pyproject.toml`.
+3. **Version.** Set it in `python/pyproject.toml`. A pre-release is `0.3.0a1`, `0.3.0b1` or `0.3.0rc1`: pip installs it
+   only with `--pre` or an exact version, and the workflow marks its GitHub Release as a pre-release.
 4. **Changelog.** Give the version's heading in `CHANGELOG.md` its date, `## 0.2.0 (2026-12-15)`. The release refuses
    a heading still marked unreleased.
 5. **CI.** Merge to `main` and wait for the CI workflow to pass there.

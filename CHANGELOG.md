@@ -3,7 +3,10 @@
 Notable changes to pyautark, newest first. Versions follow [Semantic Versioning](https://semver.org/); while the
 version is below 1.0, a minor release may change the API.
 
-## Unreleased
+## 0.3.0a1 (2026-12-23)
+
+An alpha of 0.3.0, on Autark `5.0.0` and autk-grammar `5.7.5`. New names may still change before the final release.
+Install it with `pip install --pre pyautark`; without `--pre`, pip installs 0.2.0.
 
 ### Added
 
