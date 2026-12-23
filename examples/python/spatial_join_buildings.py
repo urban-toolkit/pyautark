@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spatial join within a distance on buildings — noise complaints within 1 km of each building (gallery: spatial-join-buildings).
+"""Spatial join within a distance on buildings — noise complaints within 1 km of each building (Autark Gallery: spatial-join-buildings).
 """
 from __future__ import annotations
 

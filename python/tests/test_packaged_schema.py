@@ -1,4 +1,4 @@
-"""The schema spec.validate() reads ships inside the package and comes from the grammar the widget is built with."""
+"""The schema and the licenses ship inside the package, and come from the grammar the widget is built with."""
 
 from __future__ import annotations
 
@@ -29,6 +29,20 @@ class PackagedSchemaTests(unittest.TestCase):
         self.assertEqual(json.loads((installed / "package.json").read_text(encoding="utf-8"))["version"], pinned)
         self.assertEqual((installed / "build" / "autk-grammar-schema.json").read_bytes(), _default_schema_path().read_bytes(),
                          "run npm ci, then rebuild the widget (cd autk-runtime && npm run build)")
+
+
+class PackagedLicenseTests(unittest.TestCase):
+    def test_the_package_license_is_the_repository_license(self) -> None:
+        self.assertEqual((REPO / "python" / "LICENSE").read_bytes(), (REPO / "LICENSE").read_bytes())
+
+    def test_the_bundle_licenses_are_those_of_the_pinned_grammar(self) -> None:
+        runtime = json.loads((REPO / "autk-runtime" / "package.json").read_text(encoding="utf-8"))
+        pinned = runtime["dependencies"]["@urban-toolkit/autk-grammar"]
+        notices = _default_schema_path().with_name("THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
+        self.assertIn(f"@urban-toolkit/autk-grammar {pinned} ", notices, "rebuild the widget: make build")
+
+    def test_the_package_reports_its_version(self) -> None:
+        self.assertRegex(pyautark.__version__, r"^\d")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two workspaces — two areas of OpenStreetMap, each in its own workspace and drawn in its own map (gallery: osm-layers-api-workspaces).
+"""Two workspaces — two areas of OpenStreetMap, each in its own workspace and drawn in its own map (Autark Gallery: osm-layers-api-workspaces).
 
 A workspace is an isolated set of tables with its own extent. In one workspace the first source sets the extent and the
 second area would be cut to it, so each area gets a workspace of its own; both hold a table called `osm_roads`.

@@ -8,7 +8,7 @@ DIMENSIONS = ("api", "execution", "data", "visual", "interaction")
 
 
 def main() -> None:
-    with (ROOT / "parity.csv").open(encoding="utf-8", newline="") as file:
+    with (ROOT / "tests" / "parity" / "parity.csv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     counts = Counter((row["surface"], row["origin"]) for row in rows)
     expected = {

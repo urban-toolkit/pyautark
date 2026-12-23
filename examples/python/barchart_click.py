@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bar chart + map — one bar per neighborhood, linked to the map by click (gallery: barchart-click)."""
+"""Bar chart + map — one bar per neighborhood, linked to the map by click (Autark Gallery: barchart-click)."""
 from __future__ import annotations
 
 import sys

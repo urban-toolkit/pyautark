@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Events over time — noise complaints within 200 m of each road, as a line chart of events per day (gallery: temporal-events-click).
+"""Events over time — noise complaints within 200 m of each road, as a line chart of events per day (Autark Gallery: temporal-events-click).
 
 The join collects the complaint dates of each road; the line chart buckets them by day.
 """

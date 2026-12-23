@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Scatter plot + map — click a neighborhood on the map or a dot in the plot and the other highlights it
-(gallery: scatterplot-click). The file is in World Mercator meters, so its CRS is declared.
+(Autark Gallery: scatterplot-click). The file is in World Mercator meters, so its CRS is declared.
 """
 from __future__ import annotations
 

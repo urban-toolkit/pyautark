@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: pyautark
+message: If you use pyautark in research, please cite the Autark paper.
+type: software
+license: MIT
+repository-code: https://github.com/urban-toolkit/pyautark
+url: https://autarkjs.org/
+authors:
+  - name: The Autark team
+preferred-citation:
+  type: article
+  title: "Autark: A Serverless Toolkit for Prototyping Urban Visual Analytics Systems"
+  authors:
+    - family-names: Alexandre
+      given-names: Lucas
+    - family-names: Rulff
+      given-names: João
+    - family-names: Souza
+      given-names: Talisson
+    - family-names: Moreira
+      given-names: Gustavo
+    - family-names: de Oliveira
+      given-names: Daniel
+    - family-names: Silva
+      given-names: Claudio
+    - family-names: Miranda
+      given-names: Fabio
+    - family-names: Lage
+      given-names: Marcos
+  year: 2026
+  journal: arXiv preprint
+  url: https://arxiv.org/abs/2604.20759
+  identifiers:
+    - type: other
+      value: "arXiv:2604.20759"
+      description: arXiv identifier

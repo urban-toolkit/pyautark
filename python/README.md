@@ -1,4 +1,4 @@
-# Autark Python API
+# pyautark
 
 Declarative Python API for creating urban visual analytics views. You describe the data, the tables derived from it, the maps and the plots with Python objects. Each object writes its part of an **UrbanSpec**, the JSON specification of [autk-grammar](https://github.com/urban-toolkit/autk-grammar), and a bundled browser runtime runs that spec with the Autark modules.
 
@@ -43,7 +43,7 @@ spec.validate()
 spec.widget()
 
 # Open the same bundled runtime in a native window from a Python script
-# (requires: pip install -e ".[desktop]")
+# (requires pyautark[desktop])
 spec.window(height="760px")
 ```
 
@@ -69,7 +69,7 @@ pip install "pyautark[validation]"  # Optional: JSON Schema validation
 pip install "pyautark[desktop]"     # Optional: native window (pywebview)
 ```
 
-Python 3.10 or later. To work on pyautark itself, install it from a clone of the
+Python 3.11 or later. To work on pyautark itself, install it from a clone of the
 [repository](https://github.com/urban-toolkit/pyautark):
 
 ```bash
@@ -79,7 +79,8 @@ pip install -e ".[dev]"
 
 Package builds use Hatch and `hatch-jupyter-builder` to run
 `npm run build:widget` in `autk-runtime` and include
-`autark/static/autark-widget.js` automatically.
+`pyautark/static/autark-widget.js` automatically. The repository commits that build, so installing from a clone
+needs no Node.
 
 ### Displaying specs in Jupyter
 
@@ -205,7 +206,7 @@ in meters on the ground. Mercator maps convert that radius at the latitude of th
 
 ## Bubble, density, pie and donut charts
 
-The [four-chart example](../examples/python/chart_families.py) summarizes parks.
+The [four-chart example](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/chart_families.py) summarizes parks.
 Each bubble represents a park, with tree count controlling size. The density curve estimates
 the distribution of park areas. Pie slices count parks and donut slices sum visits.
 
@@ -216,15 +217,15 @@ ak.Pie(parks, "district")
 ak.Donut(parks, "district", "visits")
 ```
 
-For [linked tables](../examples/python/table_click.py), pass
+For [linked tables](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/table_click.py), pass
 `column_formats={"shape_area": ",.0f"}` to `ak.Table` to round displayed values and group
 thousands. Use the original column name even when changing the header with `axis_labels`.
-For [roads](../examples/python/temporal_events_click.py), `ak.Layer(roads, width_scale=2.5)`
+For [roads](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/temporal_events_click.py), `ak.Layer(roads, width_scale=2.5)`
 multiplies each road's native width. Use it alone, without `width` or `width_by`.
 
 ## Grouping, ranking and annotations
 
-In [plot_options.py](../examples/python/plot_options.py), the first chart groups stores by city
+In [plot_options.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/plot_options.py), the first chart groups stores by city
 and explicitly orders the days. The second removes zero sales before ranking stores.
 
 ```python
@@ -241,7 +242,7 @@ Membership filters accept lists or tuples for `value`. Tuples serialize as JSON 
 For annotation colors, supply six hex digits after `#`, for example `"color": "#384859"`.
 Grouping cannot be combined with `color` or `top_k` on the same plot.
 
-[noise_series.py](../examples/python/noise_series.py) links a time series to a hexbin chart.
+[noise_series.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/noise_series.py) links a time series to a hexbin chart.
 It reads hourly observations with `series="hourly"`, separates weekdays and weekends with
 `group_by="group"` and marks the overnight period, mean and weekend peak with a band, line and point.
 For a scatterplot, use `annotations=[{"id": "trend", "type": "line", "fit": "linear"}]`
@@ -251,32 +252,33 @@ to fit a regression line.
 
 Combine
 `pbf_file_url` with `tag_sets=[ak.TagSet("cafes", "points", ["amenity=cafe"])]`.
-Use `osm.tag_set_source("cafes")` to name the layer. See [Monaco](../examples/python/monaco_pbf.py).
+Use `osm.tag_set_source("cafes")` to name the layer. See [Monaco](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/monaco_pbf.py).
 
 Use `ak.Layer(image, rgb_bands=("band_1", "band_2", "band_3"))` for a true-color image.
 To decode classes, set `resample_method="nearest"` on the GeoTIFF and add a dictionary of class
 names to distinct source colors such as `rgb_palette={"Water": "#0000ff", "Park": "#00aa00"}`.
-[Lisbon](../examples/python/lisbon_raster.py) demonstrates both modes and a scalar population grid.
+[Lisbon](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/lisbon_raster.py) demonstrates both modes and a scalar population grid.
 
 ## District and taxi examples
 
 Use
 `ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=ak.point("districts"), hover=True)`
-to compare areas by district. [The complete example](../examples/python/boxplot_district.py)
+to compare areas by district. [The complete example](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/boxplot_district.py)
 links each box to neighborhoods on the map.
 
-[Airport trips](../examples/python/airport_trips.py) compares median durations by pickup hour and
+[Airport trips](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/airport_trips.py) compares median durations by pickup hour and
 15-minute duration shares for two airports. The last bin includes trips lasting 120 minutes or more.
-[Taxi cohorts](../examples/python/taxi_cohorts.py) uses a shared table for weekday and weekend plots
+[Taxi cohorts](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/taxi_cohorts.py) uses a shared table for weekday and weekend plots
 so clicking an hour highlights trips in both. Both scripts open on the Gallery’s default routes.
 Use `airport_spec(destination=162)` or `route_spec(pickup=87, destination=230)` to switch routes
 by numeric TLC zone ID. The bundled CSV covers all 35 Gallery routes.
 
-For interactive maps and route controls, open [taxi_routes.ipynb](../examples/jupyter/taxi_routes.ipynb)
-with the widget dependencies installed and run the cells in order. The notebook uses the local
-grammar build, a live Python kernel and WebGPU for the maps. Double-click a selectable zone or
+For interactive maps and route controls, open [taxi_routes.ipynb](https://github.com/urban-toolkit/pyautark/blob/main/examples/jupyter/taxi_routes.ipynb)
+with the widget dependencies installed and run the cells in order. The notebook uses the
+widget, a live Python kernel and WebGPU for the maps. Double-click a selectable zone or
 use the dropdowns. Brush the airport timeline to recompute duration shares from the trips in the
 selected hours. Clearing the brush restores all trips. Changing the route clears the selection.
+
 ### Standalone taxi dashboards
 
 From the repository root,
@@ -290,7 +292,7 @@ Open `dist/taxi/taxi-airports.html` or `dist/taxi/taxi-cohorts.html` in a WebGPU
 The pages embed the chart data, map boundaries and widget bundle. They need network access for
 DuckDB runtime assets. No Jupyter kernel or local web server is required after generation.
 
-The [taxi exporter](../examples/taxi/export.py) builds specs for the available routes and includes
+The [taxi exporter](https://github.com/urban-toolkit/pyautark/blob/main/examples/taxi/export.py) builds specs for the available routes and includes
 browser handlers for these particular dashboards. The ordinary `ak.to_embedded_html` function
 continues to export one spec without Python widget observers.
 
@@ -318,12 +320,12 @@ Omit `action` to highlight. Pass the target plot, its selection, or its id. A la
 so pass the plot object to disambiguate. Direct plot links and filters require the same table and workspace.
 Each gesture travels one link. For two-way highlighting, add a link in each direction. Enable `hover=True`
 on the source to forward temporary highlights. Hover leaves filters unchanged. See
-[two_linked_plots.py](../examples/python/two_linked_plots.py) for a scatterplot and clickable histogram.
+[two_linked_plots.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/two_linked_plots.py) for a scatterplot and clickable histogram.
 
 ## Live map controls
 
 Add controls to a map
-as in [layer_opacity.py](../examples/python/layer_opacity.py).
+as in [layer_opacity.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/layer_opacity.py).
 
 ```python
 view = ak.Map(
@@ -342,6 +344,123 @@ Use the layer id or, when omitted, the source table name. Style affects the whol
 takes precedence over a static setting. Edits stay in the browser, preserving the map's camera and
 selection without writing to Python. Replacing the spec restores the new spec's initial settings.
 The same controls work in exported HTML with inline data or accessible absolute URLs.
+
+## Building analysis
+
+The [Lower Manhattan example](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/building_analysis.py) uses a bundled OSM extract.
+Double-click a building to run the analysis, then double-click empty
+space to clear it. The map requires WebGPU. Pass the names of the displayed layers, using the
+layer ID when set and the table name otherwise.
+
+```python
+analysis = ak.BuildingAnalysis("view_score", "city", "parks", "water")
+view = ak.Map(
+    [ak.Layer("parks"), ak.Layer("water"), ak.Layer("city", pick=True)],
+    building_analysis=analysis,
+)
+```
+
+The selected building is excluded from the rendered scene. The window mesh uses ten floors
+and scores each window by its view of water (20%), parks (35%) and sky (45%). The summary
+reports the mean across windows. Use `ak.BuildingAnalysis("visibility", "city")` to color
+surrounding buildings by their average visible share from vertical viewpoints instead.
+A later pick supersedes an earlier one. Results stay in the browser.
+
+To inspect heights across a selection, use `ak.BuildingAnalysis("summary", "city")`
+with a pickable buildings layer. Hover to see its name, height and source. Double-click to
+toggle buildings, or use **Clear selection**. The panel reports the share with height data,
+the tallest tagged building and the average display height. The calculation includes building
+parts, estimates three meters per floor when only levels are available, and uses a 20 m display
+height when no tags are available. Try `building_spec("summary")` in the example above.
+
+## Named regions and flows
+
+The [Manhattan example](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/manhattan_flows.py) uses four illustrative trips offline.
+Set `show_ui={"selection": True}` to enable the map editor.
+
+- `ak.NamedRegion(name, ring, color)` takes a closed ring of longitude and latitude pairs in degrees.
+- `ak.NamedFlow(name, origin, destination, a, b, color)` links two regions by name. The coordinates
+  `a` and `b` anchor the arrow. Use a distinct name for each region and flow.
+- `ak.FlowData(trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"))` reads the
+  endpoint columns once when the map loads. Pass it as `flow_data` alongside `regions` and `flows` on `ak.Map`.
+
+With arrows present, trips must follow at least one arrow from origin to destination. Remove all arrows
+to show trips with either endpoint in a region. Boundary points count. Clear the regions to remove the
+point layers. The map draws up to `limit` matching pairs (2,500 by default). Rebuild the map if the
+source changes. Editing happens in the browser and leaves the Python spec unchanged.
+
+To link a pickup-hour chart and a duration chart to the map, supply the names of the local hour
+(0–23), elapsed seconds and US dollar fare columns in the same table.
+
+```python
+flow_data = ak.FlowData(
+    trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"),
+    trip_summary=ak.TripSummary("hour", "duration_sec", "fare_usd"),
+)
+```
+
+The bars show all trips and highlight the share matching your selection. Drag across pickup hours
+to narrow the map points, duration highlights and averages. The display limit applies only to
+point pairs. Click outside the brush to restore the spatial selection. Moving a region resets
+the brush and moves its attached arrows. Without a region or flow, brushing filters the duration
+chart and averages across the full table and leaves the map without trip points.
+
+## Basemaps and camera routes
+
+A center and zoom let you open a map without any data tables.
+Omit `terrain` for imagery alone. Use `ak.TerrainTiles()` to stream AWS Terrarium elevation
+with imagery or vector layers. These providers require network access.
+
+```python
+import pyautark as ak
+
+view = ak.Map(
+    camera=ak.Camera(center=(-43.1, -22.9), zoom=13),
+    basemap="esriWorldImagery",
+    terrain=ak.TerrainTiles(),
+)
+spec = ak.Spec(views=[view])
+```
+
+A flat map can follow a route.
+Pass the resulting camera to `ak.Map(layers, camera=camera)` on a Lower Manhattan map.
+
+```python
+camera = ak.Camera(route=ak.CameraRoute(
+    path=[(-74.0169951, 40.704975), (-74.0164673, 40.7063299), (-74.015177, 40.7099828)],
+    bbox=(-74.019, 40.700, -74.003, 40.714),
+    drive_seconds=12, turn_seconds=3, rise_seconds=5,
+))
+```
+
+Use longitude and latitude in degrees. The optional overview bounds run west, south, east, north.
+The camera drives, turns and rises over 42, 8 and 20 seconds by default. `eye_height` and `look_ahead`
+default to 12 and 45 workspace units. The route sets the whole view, so omit other camera fields.
+Dragging, scrolling or using the keyboard on the map stops playback. Select **Replay** to restart.
+
+`Map(basemap=...)` draws web map tiles under the layers, fetched as the camera moves: a preset (`"esriWorldImagery"` for
+satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
+`Basemap({"urlTemplate": ..., "attribution": ...})`. The first layer, raster terrain or camera sets the origin. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
+title, `Basemap` by default, must differ from the map's layers. Its attribution is shown on the map and must stay
+visible; each provider sets its own terms of use. Imagery is the provider's own, with its own capture dates, not the
+date of your data.
+
+## Network access
+
+Building a spec, validating it and writing JSON or HTML need no network. The browser bundle contacts other services
+only for what a spec asks for:
+
+| When | Service |
+|---|---|
+| An `OSM` source without `pbf_file_url` | The public [Overpass API](https://overpass-api.de/) (`overpass-api.de`). The browser caches each answer for 24 hours. |
+| `Map(basemap="openStreetMap")` and the other OSM presets | OpenStreetMap's tile server, under its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
+| `Map(basemap="esriWorldImagery")` | Esri's World Imagery tile service, under Esri's terms of use |
+| `ak.TerrainTiles()` | Terrarium elevation tiles on AWS Open Data |
+| A data source with a remote `url` | That URL |
+| Loading DuckDB-WASM | The copies packaged with pyautark where the page can read them (`spec.window()` serves them locally); otherwise the jsDelivr CDN, as in a standalone HTML file. |
+
+Each provider sets its own terms and attribution; a basemap's attribution is drawn on the map and must stay visible.
+For offline work, use local files (`pbf_file_url`, GeoJSON, CSV, GeoTIFF) or inline data, no basemap, and `spec.window()`.
 
 ## Example styles
 
@@ -396,12 +515,12 @@ or `--html`.
 
 ## Documentation
 
-- **[examples/](../examples/)** - Working examples
-  - [simple_geojson_map.py](../examples/python/simple_geojson_map.py) - Basic map
-  - [csv_points_map.py](../examples/python/csv_points_map.py) - CSV points + histogram
-  - [spatial_join.py](../examples/python/spatial_join.py) - Spatial join workflow
-  - [geopandas_workflow.py](../examples/python/geopandas_workflow.py) - GeoPandas workflow
-  - [specs/](../examples/specs/) - the same kind of views as UrbanSpec JSON files
+- **[examples/](https://github.com/urban-toolkit/pyautark/blob/main/examples/)** - Working examples
+  - [simple_geojson_map.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/simple_geojson_map.py) - Basic map
+  - [csv_points_map.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/csv_points_map.py) - CSV points + histogram
+  - [spatial_join.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/spatial_join.py) - Spatial join workflow
+  - [geopandas_workflow.py](https://github.com/urban-toolkit/pyautark/blob/main/examples/python/geopandas_workflow.py) - GeoPandas workflow
+  - [specs/](https://github.com/urban-toolkit/pyautark/tree/main/examples/specs) - the same kind of views as UrbanSpec JSON files
 - The **pyautark tutorial** (https://github.com/ctsilva/pyautark-tutorial): six notebooks, from data formats to GPU computing
 - The UrbanSpec itself: [autk-grammar](https://github.com/urban-toolkit/autk-grammar)
 
@@ -430,112 +549,11 @@ python -m unittest discover -s tests
 # Type check (pip install -e ".[dev]")
 python -m mypy
 
-# Validate examples
+# Validate an example that ends in ak.cli(spec)
 python ../examples/python/simple_geojson_map.py --validate
-python ../examples/python/csv_points_map.py --validate
-python ../examples/python/spatial_join.py --validate
 ```
 
 ## License
 
-MIT License
-
-### Building analysis
-
-The [Lower Manhattan example](../examples/python/building_analysis.py) uses a bundled OSM extract.
-Double-click a building to run the analysis, then double-click empty
-space to clear it. The map requires WebGPU. Pass the names of the displayed layers, using the
-layer ID when set and the table name otherwise.
-
-```python
-analysis = ak.BuildingAnalysis("view_score", "city", "parks", "water")
-view = ak.Map(
-    [ak.Layer("parks"), ak.Layer("water"), ak.Layer("city", pick=True)],
-    building_analysis=analysis,
-)
-```
-
-The selected building is excluded from the rendered scene. The window mesh uses ten floors
-and scores each window by its view of water (20%), parks (35%) and sky (45%). The summary
-reports the mean across windows. Use `ak.BuildingAnalysis("visibility", "city")` to color
-surrounding buildings by their average visible share from vertical viewpoints instead.
-A later pick supersedes an earlier one. Results stay in the browser.
-
-To inspect heights across a selection, use `ak.BuildingAnalysis("summary", "city")`
-with a pickable buildings layer. Hover to see its name, height and source. Double-click to
-toggle buildings, or use **Clear selection**. The panel reports the share with height data,
-the tallest tagged building and the average display height. The calculation includes building
-parts, estimates three meters per floor when only levels are available, and uses a 20 m display
-height when no tags are available. Try `building_spec("summary")` in the example above.
-
-### Named regions and flows
-
-The [Manhattan example](../examples/python/manhattan_flows.py) uses four illustrative trips offline.
-Set `show_ui={"selection": True}` to enable the map editor.
-
-- `ak.NamedRegion(name, ring, color)` takes a closed ring of longitude and latitude pairs in degrees.
-- `ak.NamedFlow(name, origin, destination, a, b, color)` links two regions by name. The coordinates
-  `a` and `b` anchor the arrow. Use a distinct name for each region and flow.
-- `ak.FlowData(trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"))` reads the
-  endpoint columns once when the map loads. Pass it as `flow_data` alongside `regions` and `flows` on `ak.Map`.
-
-With arrows present, trips must follow at least one arrow from origin to destination. Remove all arrows
-to show trips with either endpoint in a region. Boundary points count. Clear the regions to remove the
-point layers. The map draws up to `limit` matching pairs (2,500 by default). Rebuild the map if the
-source changes. Editing happens in the browser and leaves the Python spec unchanged.
-
-To link a pickup-hour chart and a duration chart to the map, supply the names of the local hour
-(0–23), elapsed seconds and US dollar fare columns in the same table.
-
-```python
-flow_data = ak.FlowData(
-    trips, ("pickup_lon", "pickup_lat"), ("dropoff_lon", "dropoff_lat"),
-    trip_summary=ak.TripSummary("hour", "duration_sec", "fare_usd"),
-)
-```
-
-The bars show all trips and highlight the share matching your selection. Drag across pickup hours
-to narrow the map points, duration highlights and averages. The display limit applies only to
-point pairs. Click outside the brush to restore the spatial selection. Moving a region resets
-the brush and moves its attached arrows. Without a region or flow, brushing filters the duration
-chart and averages across the full table and leaves the map without trip points.
-
-### Basemaps
-
-A center and zoom let you open a map without any data tables.
-Omit `terrain` for imagery alone. Use `ak.TerrainTiles()` to stream AWS Terrarium elevation
-with imagery or vector layers. These providers require network access.
-
-```python
-import pyautark as ak
-
-view = ak.Map(
-    camera=ak.Camera(center=(-43.1, -22.9), zoom=13),
-    basemap="esriWorldImagery",
-    terrain=ak.TerrainTiles(),
-)
-spec = ak.Spec(views=[view])
-```
-
-A flat map can follow a route.
-Pass the resulting camera to `ak.Map(layers, camera=camera)` on a Lower Manhattan map.
-
-```python
-camera = ak.Camera(route=ak.CameraRoute(
-    path=[(-74.0169951, 40.704975), (-74.0164673, 40.7063299), (-74.015177, 40.7099828)],
-    bbox=(-74.019, 40.700, -74.003, 40.714),
-    drive_seconds=12, turn_seconds=3, rise_seconds=5,
-))
-```
-
-Use longitude and latitude in degrees. The optional overview bounds run west, south, east, north.
-The camera drives, turns and rises over 42, 8 and 20 seconds by default. `eye_height` and `look_ahead`
-default to 12 and 45 workspace units. The route sets the whole view, so omit other camera fields.
-Dragging, scrolling or using the keyboard on the map stops playback. Select **Replay** to restart.
-
-`Map(basemap=...)` draws web map tiles under the layers, fetched as the camera moves: a preset (`"esriWorldImagery"` for
-satellite and aerial imagery, `"openStreetMap"`, `"osmLight"`, `"osmDark"`) or
-`Basemap({"urlTemplate": ..., "attribution": ...})`. The first layer, raster terrain or camera sets the origin. The basemap is a row of the layer list (`Basemap(title=...)`), where it can be hidden. Its
-title, `Basemap` by default, must differ from the map's layers. Its attribution is shown on the map and must stay
-visible; each provider sets its own terms of use. Imagery is the provider's own, with its own capture dates, not the
-date of your data.
+pyautark is licensed under the [MIT License](https://github.com/urban-toolkit/pyautark/blob/main/LICENSE). The browser bundle it ships is built from
+other open-source packages; their licenses are in `pyautark/static/THIRD_PARTY_LICENSES.txt` inside the package.

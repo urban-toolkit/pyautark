@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spatial join within a distance — noise complaints counted within 1 km of each road (gallery: spatial-join-near).
+"""Spatial join within a distance — noise complaints counted within 1 km of each road (Autark Gallery: spatial-join-near).
 
 The roads color by the number of complaints near them.
 """

@@ -1,5 +1,5 @@
 {
-    "name": "autark",
+    "name": "pyautark",
     "private": true,
     "scripts": {
         "lint": "eslint .",
@@ -7,11 +7,10 @@
         "test": "python3 tests/build_example_specs.py > /dev/null && playwright test",
         "test:parity": "node tests/parity/gallery.mjs",
         "test:ui": "python3 tests/build_example_specs.py > /dev/null && playwright test --ui",
-        "validate:specs": "ajv validate -s python/pyautark/static/urbanspec.json -d \"examples/specs/*.json\" --strict=false"
+        "validate:specs": "node scripts/validate_specs.mjs"
     },
     "workspaces": [
-        "autk-runtime",
-        "gallery"
+        "autk-runtime"
     ],
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -20,7 +19,6 @@
         "@typescript-eslint/eslint-plugin": "^8.58.1",
         "@typescript-eslint/parser": "^8.58.1",
         "ajv": "^8.20.0",
-        "ajv-cli": "^5.0.0",
         "eslint": "^10.1.0",
         "globals": "^17.4.0"
     }

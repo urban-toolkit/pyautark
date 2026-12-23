@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neighborhoods only — the smallest map: one projected GeoJSON file, one layer (gallery: standalone-geojson-vis).
+"""Neighborhoods only — the smallest map: one projected GeoJSON file, one layer (Autark Gallery: standalone-geojson-vis).
 
 The file is in World Mercator meters, so its CRS is declared.
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parallel coordinates + map — brush an axis to highlight the neighborhoods in that range (gallery: parallel-coordinates)."""
+"""Parallel coordinates + map — brush an axis to highlight the neighborhoods in that range (Autark Gallery: parallel-coordinates)."""
 from __future__ import annotations
 
 import sys

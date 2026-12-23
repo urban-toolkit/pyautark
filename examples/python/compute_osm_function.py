@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """GPGPU on OpenStreetMap roads — the number of lanes, with a minimum of one, computed per road and drawn as the color
-(gallery: compute-osm-function). The WGSL function runs once per road on the GPU.
+(Autark Gallery: compute-osm-function). The WGSL function runs once per road on the GPU.
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Histogram of a category + map — count neighborhoods by land use; brush bars to highlight them (gallery: histogram-brush-landuse)."""
+"""Histogram of a category + map — count neighborhoods by land use; brush bars to highlight them (Autark Gallery: histogram-brush-landuse)."""
 from __future__ import annotations
 
 import sys
