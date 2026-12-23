@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Neighborhoods and points of interest — a polygon layer and a point layer from two projected GeoJSON files
-(gallery: standalone-points-geojson-vis). Both files are in World Mercator meters, so their CRS is declared.
+(Autark Gallery: standalone-points-geojson-vis). Both files are in World Mercator meters, so their CRS is declared.
 """
 from __future__ import annotations
 

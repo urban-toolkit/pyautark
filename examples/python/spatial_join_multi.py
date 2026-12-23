@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Several spatial joins — noise and parking complaints counted per neighborhood, drawn side by side (gallery: spatial-join-multi).
+"""Several spatial joins — noise and parking complaints counted per neighborhood, drawn side by side (Autark Gallery: spatial-join-multi).
 
 Each join adds `sjoin.count.<table>` to the neighborhoods, so the two maps color the same layer by different counts.
 """

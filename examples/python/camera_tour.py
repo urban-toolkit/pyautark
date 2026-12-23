@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Camera tour — the map looks at Battery Park from a given point and pitch, then turns and tilts on its own once drawn
-(gallery: I03, navigate and animate the camera)."""
+(Autark Gallery: I03, navigate and animate the camera)."""
 from __future__ import annotations
 
 import sys

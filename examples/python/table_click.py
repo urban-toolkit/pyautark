@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Table + map — click a row or a neighborhood and the other highlights it (gallery: table-click)."""
+"""Table + map — click a row or a neighborhood and the other highlights it (Autark Gallery: table-click)."""
 from __future__ import annotations
 
 import sys

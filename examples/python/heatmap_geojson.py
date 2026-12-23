@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Heatmap — noise complaints on a 30 x 30 grid over the neighborhoods (gallery: heatmap-vis-geojson)."""
+"""Heatmap — noise complaints on a 30 x 30 grid over the neighborhoods (Autark Gallery: heatmap-vis-geojson)."""
 from __future__ import annotations
 
 import sys

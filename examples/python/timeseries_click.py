@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time series — a short synthetic series per neighborhood, averaged per year in a line chart (gallery: timeseries-click).
+"""Time series — a short synthetic series per neighborhood, averaged per year in a line chart (Autark Gallery: timeseries-click).
 
 Each feature gets a `series` property, a list of {timestamp, value} points; the chart reduces them across features.
 """

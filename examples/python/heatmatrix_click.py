@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Heat matrix + map — neighborhoods binned by area and land use; click a cell to highlight them (gallery: heatmatrix-click)."""
+"""Heat matrix + map — neighborhoods binned by area and land use; click a cell to highlight them (Autark Gallery: heatmatrix-click)."""
 from __future__ import annotations
 
 import sys

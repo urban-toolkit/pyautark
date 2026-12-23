@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render analysis — the share of sky each road segment sees, from GPU renders of the buildings around it
-(gallery: compute-render-osm-sky-exposure).
+(Autark Gallery: compute-render-osm-sky-exposure).
 
 Each road is a viewpoint. `Compute.render` draws the buildings from it in 8 directions and counts the pixels of each
 class; the background class is the sky. The result is a copy of the roads in a new table, `sky`.

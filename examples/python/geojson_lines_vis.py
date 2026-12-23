@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lines — Manhattan roads as a polylines layer (gallery: geojson-lines-vis)."""
+"""Lines — Manhattan roads as a polylines layer (Autark Gallery: geojson-lines-vis)."""
 from __future__ import annotations
 
 import sys

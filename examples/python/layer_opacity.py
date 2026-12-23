@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layer opacity — Adjust buildings, neighborhood fill and borders (gallery: layer-opacity).
+"""Layer opacity — Adjust buildings, neighborhood fill and borders (Autark Gallery: layer-opacity).
 
 The OSM extract comes first because the first source sets the extent of the workspace; the neighborhoods are cut to it.
 """
