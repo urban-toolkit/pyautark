@@ -9,12 +9,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
 
-    /* Emit declarations for published package */
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
+    /* Vite builds the bundle; tsc only checks types. */
+    "noEmit": true,
 
     /* Linting */
     "noUnusedLocals": true,
