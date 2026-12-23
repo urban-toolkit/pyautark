@@ -37,25 +37,18 @@ Autark provides a client-side platform for implementing urban visual analytics s
 
 ## Dependency model
 
-This branch uses the published Autark 5.0.0 packages and a **local, unreleased grammar**.
-The runtime manifest and lockfile pin `@urban-toolkit/autk-grammar` to npm 5.7.3.
-The local package has the same version string but different engine code and schema.
-An ordinary `npm ci` restores the published grammar. The widget build checks for camera fitting
-and planar point sizes before clearing its output directory, so that version fails early.
+The widget is built from published packages: `autk-runtime/package.json` pins `@urban-toolkit/autk` 5.0.0
+and `@urban-toolkit/autk-grammar` 5.7.5, and `npm ci` installs them. The build copies the grammar's
+schema next to the widget, so `spec.validate()` always matches the engine.
 
 ### Testing an unreleased grammar
 
-Use a clean autk-grammar checkout at commit
-`9487da9888e5aacc799ebfb25600204fa3da279c` on `feat/heatmap-smoothing`.
-This commit contains the local changes used for the bundled widget, including zoom.
-The build used Node 24.20.0 and npm 11.19.0. The grammar commit must be available
-locally until the changes are published.
-
-From the pyautark root, run the isolated build below. The helper includes any
-uncommitted grammar changes and leaves the checkout and its dependencies untouched.
+To try grammar changes before they are on npm, build a local package from an autk-grammar checkout.
+The helper includes any uncommitted changes and leaves the checkout and its dependencies untouched.
+Do not merge a widget built this way.
 
 ```sh
-python3 scripts/build_local_grammar.py ../autk-grammar-smoothing
+python3 scripts/build_local_grammar.py ../autk-grammar
 ```
 
 Keep the printed review directory. To replay it with any grammar checkout containing
@@ -64,7 +57,7 @@ trusted patches because the build runs npm scripts.
 
 ```sh
 review=build/grammar-EXAMPLE
-python3 scripts/build_local_grammar.py ../autk-grammar-smoothing --replay "$review"
+python3 scripts/build_local_grammar.py ../autk-grammar --replay "$review"
 npm ci
 npm install --workspace @urban-toolkit/autk-runtime --no-save --ignore-scripts "$review"/*.tgz
 make verify
@@ -210,8 +203,6 @@ make example-python EXAMPLE=osm_pbf.py
 This creates `.venv-python`, installs `./python[desktop]`, and runs `examples/python/<EXAMPLE>`.
 
 ### Lint, typecheck, verify, clean
-
-Install the [local grammar](#testing-an-unreleased-grammar) before running the build or typecheck.
 
 ```bash
 make lint

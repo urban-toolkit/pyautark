@@ -8,10 +8,6 @@ one `div` per plot, arranged by the spec's `layout`), runs the spec, and reports
 is the anywidget entry: it reads the `spec` and `height` traits, and writes the `selections` trait
 (`{ [plotId]: featureIds }`).
 
-Follow [Testing an unreleased grammar](../README.md#testing-an-unreleased-grammar) from
-the repository root. The checked-in npm pin (5.7.3) predates the local grammar used by this
-branch. The build refuses the published pin before replacing any assets.
-
-After installing the local grammar, `npm run build` here writes the widget, DuckDB assets
+After `npm ci` in the repository root, `npm run build` here writes the widget, DuckDB assets
 and the installed grammar's schema to `python/pyautark/static/`. Python uses that schema
 for `spec.validate()`. The same bundle serves `spec.widget()`, `spec.save_html()` and `spec.window()`.

@@ -12,19 +12,18 @@ The earlier phases below record the migration history. Phases 8–12 track curre
 
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
-| Gallery | All 39 examples passed in one benchmark run (53 cases including variants). | Repeat on the released grammar before merging. |
+| Gallery | All 39 examples passed in one benchmark run (53 cases including variants). | Passed again on published grammar 5.7.5 (2026-12-23). |
 | Fidelity | T04, P02 and P08 have automated visual comparisons against JS. D06 compares geometries and B03 compares raster values and RGBA buffers. | Other views and gestures remain unmeasured. |
 | Tutorial and Guide | Six notebooks ran in order. The [inventory](parity.csv) identifies 50 tutorial figures and 105 Guide components. | Resolve substitute exercises and unverified operations. Guide browser behavior remains open. |
-| Local builds | 135 Python tests and 93 offline widget browser tests passed. The grammar build passed schema and unit tests. | Run the full grammar browser suite and verify the release pin from a clean install. |
+| Release build | On published grammar 5.7.5, 135 Python tests and 93 offline widget browser tests passed. A clean `npm ci` reproduced the widget and schema byte for byte. | None. |
 
-**Next up** is coordinated review (Phase 10). Request a grammar release from Fabio and copy Marcos. Fabio will choose the version.
+**Next up** is the review and merge of pyautark PR #11 (Phase 10).
 Keep further feature expansion on hold.
 Visual fidelity, live controls and the remaining chart types are separate work.
 
-**Dependency status.** The Python branch uses the [local grammar build](README.md#testing-an-unreleased-grammar).
-A fresh `npm ci` restores 5.7.3. The widget build rejects that version before touching packaged files.
-[Grammar PR #53](https://github.com/urban-toolkit/autk-grammar/pull/53) and
-[draft pyautark PR #11](https://github.com/urban-toolkit/pyautark/pull/11) are open for review.
+**Dependency status.** The widget is built on published Autark 5.0.0 and autk-grammar 5.7.5.
+[Grammar PR #53](https://github.com/urban-toolkit/autk-grammar/pull/53) was merged and released.
+[pyautark PR #11](https://github.com/urban-toolkit/pyautark/pull/11) is open for review.
 See the [updated gap report in Portuguese](tests/parity/gap-report-pt.md).
 
 ## Phase 0 — Retire spec v0.1; run on UrbanSpec (autk-grammar)
@@ -388,9 +387,9 @@ assets with a build from the released grammar before merging.
 - [x] Open the **autk-grammar** PR first with schema, adapter, examples, tests and migration notes.
 - [x] Submit the **pyautark** changes in the review units above. Link the grammar PR and
       document how to reproduce the local build while its release is pending.
-- [ ] Coordinate the adapter release with Fabio, copying Marcos. The upstream publish workflow runs after
+- [x] Coordinate the adapter release with Fabio, copying Marcos. The upstream publish workflow runs after
       successful CI on a push to main and skips an already published version such as 5.7.3.
-- [ ] Before merging pyautark, pin the released grammar, refresh the lockfile, rebuild the bundled widget
+- [x] Before merging pyautark, pin the released grammar, refresh the lockfile, rebuild the bundled widget
       and schema together, and repeat verification from a clean install. Record any remaining limitations.
 
 ## Phase 11 — Measure linked views and tutorial coverage

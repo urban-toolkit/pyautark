@@ -2,7 +2,6 @@
 
 Run from the pyautark root with the installed npm dependencies, a rebuilt widget, Chrome with WebGPU,
 Python 3.10+ with jsonschema and the widget extra for P11 and P12, and a local Autark repository containing the 5.0.0 release commit.
-For the full benchmark, [install the local grammar build](../../README.md#testing-an-unreleased-grammar) before rebuilding.
 
 ```sh
 make verify

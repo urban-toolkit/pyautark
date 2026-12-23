@@ -95,7 +95,7 @@ w.selections  # {'latitude_brush': [0, 2]}
 w.observe(lambda change: print(change["new"]), names="selections")
 ```
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), add `hover=True` to a plot such as
+Add `hover=True` to a plot such as
 `ak.Scatterplot(areas, x="area", y="perimeter", selection=brush, hover=True)`. Link the brush to a map layer
 with `ak.Link(brush, target="neighborhoods")`. Moving over a point highlights its neighborhood and moving over
 a neighborhood highlights its point. Leaving clears the temporary highlight. The brush stays selected and
@@ -138,7 +138,7 @@ Python keeps its own words, and each builder writes the UrbanSpec fields:
 | a source's `url` / `values` | `geojsonFileUrl` / `geojsonObject` (`csvFileUrl`, `csvObject`, `jsonFileUrl`, ...) |
 | `ak.latlng(lat, lon)`, `ak.wkt(col)` | `geometryColumns` |
 | `OSM(area=..., layers=[...])`, `OSM(bbox=...)` | `queryArea`, `autoLoadLayers` |
-| `OSM(tag_sets=[ak.TagSet(name, type, ["amenity=cafe"])], force_refresh=True)` | `tagSets` (Overpass or local PBF with the local grammar build, tables `<osm>_<set>_<type>`, `osm.tag_set_source(name)`), `forceRefresh` |
+| `OSM(tag_sets=[ak.TagSet(name, type, ["amenity=cafe"])], force_refresh=True)` | `tagSets` (Overpass or local PBF, tables `<osm>_<set>_<type>`, `osm.tag_set_source(name)`), `forceRefresh` |
 | `Spec(workspaces=[ak.Workspace("EPSG:4326", 1e-7, name=None)])` | `workspaces[]`: `coordinateFormat`, `precisionGrid`, `name` |
 | a layer's source (name or object) | `dataRef` |
 | `Layer(id=...)` | `title` |
@@ -183,7 +183,7 @@ Rules worth knowing:
 - **A spec may have no views**: one that only loads and transforms tables.
 - **`picked` on a layer and `selected` on a plot linked by highlighting are refused together**: both say what the two show first.
 - **Plots share one mark color and one highlight color per page**: plots that set different ones are refused.
-- **Camera zoom** follows `AutkMap.setView` in the [local grammar build](../README.md#testing-an-unreleased-grammar).
+- **Camera zoom** follows `AutkMap.setView`.
   Use levels 0 through 30, including fractional levels. Each level doubles the scale. The map uses 256 CSS pixel
   tiles and takes the viewport height and field of view into account. To frame a flat map automatically,
   use `ak.Camera(fit_bounds=True)`. The map fits the first layer before applying pitch and bearing.
@@ -192,20 +192,20 @@ Rules worth knowing:
   The old workaround of zoom 26 now gives a close-up. For a Mercator map 600 CSS pixels high with the default
   field of view, adding about 3.5 to the old level preserves framing. Keep relative tour steps unchanged.
 - **`Compute.gpgpu` without `output` adds its result to the source table** (`properties.compute.<name>`); with `output`, it makes a new table and leaves the source as it was. `Compute.render` always makes a new table.
-- **Links highlight by default.** Use `action="filter"` to restrict the target to matching rows in the local grammar build.
+- **Links highlight by default.** Use `action="filter"` to restrict the target to matching rows.
 - **Give plots in a grid a `width` and `height`** (pixels) so they fit their cells.
 - **What the grammar has no field for is reported with a `UserWarning` and left out**, for example `strokeWidth`, or sizing or opacity driven by a field.
 - `metadata` (title, ...) is for the page that shows the spec and is not serialized.
 
 ## Point radius units
 
-With the local grammar build, `ak.Layer(stops, point_size_units="planar").style(size=450)`
+`ak.Layer(stops, point_size_units="planar").style(size=450)`
 passes a radius of 450 workspace units directly to autk-map. By default `size` is a radius
 in meters on the ground. Mercator maps convert that radius at the latitude of the layer's center.
 
 ## Bubble, density, pie and donut charts
 
-The [four-chart example](../examples/python/chart_families.py) uses the local grammar build.
+The [four-chart example](../examples/python/chart_families.py) summarizes parks.
 Each bubble represents a park, with tree count controlling size. The density curve estimates
 the distribution of park areas. Pie slices count parks and donut slices sum visits.
 
@@ -224,7 +224,6 @@ multiplies each road's native width. Use it alone, without `width` or `width_by`
 
 ## Grouping, ranking and annotations
 
-These examples use the [local grammar build](../README.md#testing-an-unreleased-grammar).
 In [plot_options.py](../examples/python/plot_options.py), the first chart groups stores by city
 and explicitly orders the days. The second removes zero sales before ranking stores.
 
@@ -250,7 +249,7 @@ to fit a regression line.
 
 ## Local PBF filters and RGB rasters
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), combine
+Combine
 `pbf_file_url` with `tag_sets=[ak.TagSet("cafes", "points", ["amenity=cafe"])]`.
 Use `osm.tag_set_source("cafes")` to name the layer. See [Monaco](../examples/python/monaco_pbf.py).
 
@@ -261,7 +260,7 @@ names to distinct source colors such as `rgb_palette={"Water": "#0000ff", "Park"
 
 ## District and taxi examples
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), use
+Use
 `ak.Boxplot(neighborhoods, "cdta2020", "shape_area", selection=ak.point("districts"), hover=True)`
 to compare areas by district. [The complete example](../examples/python/boxplot_district.py)
 links each box to neighborhoods on the map.
@@ -280,7 +279,7 @@ use the dropdowns. Brush the airport timeline to recompute duration shares from 
 selected hours. Clearing the brush restores all trips. Changing the route clears the selection.
 ### Standalone taxi dashboards
 
-From the repository root with the [local grammar build](../README.md#testing-an-unreleased-grammar),
+From the repository root,
 generate two pages with the same route menus, zone picking and linked plots.
 
 ```sh
@@ -297,7 +296,7 @@ continues to export one spec without Python widget observers.
 
 ## Linked plots and filters
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), a brush can filter a table and
+A brush can filter a table and
 a map together. Use a GeoJSON source with the fields shown below.
 
 ```python
@@ -323,7 +322,7 @@ on the source to forward temporary highlights. Hover leaves filters unchanged. S
 
 ## Live map controls
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), add controls to a map
+Add controls to a map
 as in [layer_opacity.py](../examples/python/layer_opacity.py).
 
 ```python
@@ -443,8 +442,8 @@ MIT License
 
 ### Building analysis
 
-The [Lower Manhattan example](../examples/python/building_analysis.py) uses a bundled OSM extract
-and the local grammar build. Double-click a building to run the analysis, then double-click empty
+The [Lower Manhattan example](../examples/python/building_analysis.py) uses a bundled OSM extract.
+Double-click a building to run the analysis, then double-click empty
 space to clear it. The map requires WebGPU. Pass the names of the displayed layers, using the
 layer ID when set and the table name otherwise.
 
@@ -472,7 +471,7 @@ height when no tags are available. Try `building_spec("summary")` in the example
 ### Named regions and flows
 
 The [Manhattan example](../examples/python/manhattan_flows.py) uses four illustrative trips offline.
-Use the local grammar build and set `show_ui={"selection": True}` to enable the map editor.
+Set `show_ui={"selection": True}` to enable the map editor.
 
 - `ak.NamedRegion(name, ring, color)` takes a closed ring of longitude and latitude pairs in degrees.
 - `ak.NamedFlow(name, origin, destination, a, b, color)` links two regions by name. The coordinates
@@ -503,7 +502,7 @@ chart and averages across the full table and leaves the map without trip points.
 
 ### Basemaps
 
-With the local grammar build, a center and zoom let you open a map without any data tables.
+A center and zoom let you open a map without any data tables.
 Omit `terrain` for imagery alone. Use `ak.TerrainTiles()` to stream AWS Terrarium elevation
 with imagery or vector layers. These providers require network access.
 
@@ -518,7 +517,7 @@ view = ak.Map(
 spec = ak.Spec(views=[view])
 ```
 
-With the [local grammar build](../README.md#testing-an-unreleased-grammar), a flat map can follow a route.
+A flat map can follow a route.
 Pass the resulting camera to `ak.Map(layers, camera=camera)` on a Lower Manhattan map.
 
 ```python
