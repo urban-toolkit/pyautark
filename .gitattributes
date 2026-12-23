@@ -1,0 +1,9 @@
+# The widget bundle, DuckDB's assets and the schema are build output (cd autk-runtime && npm run build),
+# committed so that a wheel can be built without Node. Hide them from diffs and language statistics.
+python/pyautark/static/** linguist-generated=true
+python/pyautark/static/*.wasm binary
+package-lock.json linguist-generated=true
+
+# Example data
+*.tif binary
+*.pbf binary
