@@ -3,6 +3,23 @@
 Notable changes to pyautark, newest first. Versions follow [Semantic Versioning](https://semver.org/); while the
 version is below 1.0, a minor release may change the API.
 
+## 0.3.0 (unreleased)
+
+### Added
+
+- `pyautark.__version__`.
+- The package is marked as typed (`py.typed`), so type checkers read its annotations.
+- Python 3.14 is tested and listed.
+
+### Changed
+
+- The wheel and the sdist carry the MIT license and `THIRD_PARTY_LICENSES.txt`, the licenses of the packages the
+  browser bundle is built from.
+- The `test` extra is gone; it was the same as `validation`.
+- The widget bundle is built with Vite 8 (it was Vite 5), from the same Autark `5.0.0` and autk-grammar `5.7.5`.
+- Python 3.11 is the oldest supported version. Python 3.10 reached its end of life in October 2026;
+  pyautark 0.2.0 remains the last stable release that installs on it.
+
 ## 0.3.0a1 (2026-12-23)
 
 An alpha of 0.3.0, on Autark `5.0.0` and autk-grammar `5.7.5`. New names may still change before the final release.
@@ -61,13 +78,19 @@ What autk-grammar 5.7.0 runs and pyautark did not expose (the gap report's secti
 - Examples: `workspace_crs`, `sql_tables`, `update_drop`, `write_back_sql`, `terrain_raster`, `camera_tour`,
   `picked_hidden`.
 
-### Changed
+### Breaking changes
 
-- A histogram with `ak.point()` now emits `click` instead of `brushX`. Use `ak.interval()` for range brushing.
-- Plot annotation colors require `#rrggbb`. Filter tuples serialize as lists.
+Code written for 0.2.0 needs these changes:
+
 - `Camera(zoom=...)` now matches `AutkMap.setView` at levels 0 through 30.
   Choose new zoom levels for existing views. For example, `simple_geojson_map` moved from 13 to 15.5
   and `workspace_crs` from 26 to 11.6. See the [camera notes](python/README.md#names-and-rules).
+- A histogram with `ak.point()` now emits `click` instead of `brushX`. Use `ak.interval()` for range brushing.
+- Plot annotation colors require `#rrggbb`.
+
+### Changed
+
+- Filter tuples serialize as lists.
 - `Aggregation(normalize=True)` is accepted on a `Heatmap` (it was refused).
 - A `Map(style={...})` is written to the spec instead of dropped with a warning.
 - A source that reads a compute pass's table is checked against every pass, wherever it is listed, and the error says

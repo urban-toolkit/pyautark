@@ -8,15 +8,19 @@ publishes them to PyPI and creates the GitHub Release with that version's sectio
 1. **Dependencies.** `autk-runtime/package.json` pins exact versions of `@urban-toolkit/autk` and
    `@urban-toolkit/autk-grammar` that are on npm (no checkout of a branch). The grammar is a released version, and
    `@urban-toolkit/autk` is the version that grammar depends on, which may be a release candidate.
-2. **Bundle.** Rebuild it from those and commit the result: `cd autk-runtime && npm run build`. The wheel carries the
-   committed files in `python/pyautark/static/`; the release does not rebuild them.
-3. **Version.** Set it in `python/pyproject.toml`. A pre-release is `0.3.0a1`, `0.3.0b1` or `0.3.0rc1`: pip installs it
+2. **Bundle.** Rebuild it from those and commit the result: `npm ci && make build`. The wheel carries the
+   committed files in `python/pyautark/static/`; the release does not rebuild them. The build also rewrites
+   `THIRD_PARTY_LICENSES.txt`, the licenses of the packages in the bundle, which the wheel must carry.
+3. **Version.** Set it in `python/pyproject.toml`, the only place that holds it. A pre-release is `0.3.0a1`, `0.3.0b1` or `0.3.0rc1`: pip installs it
    only with `--pre` or an exact version, and the workflow marks its GitHub Release as a pre-release.
 4. **Changelog.** Give the version's heading in `CHANGELOG.md` its date, `## 0.2.0 (2026-12-15)`. The release refuses
    a heading still marked unreleased.
 5. **CI.** Merge to `main` and wait for the CI workflow to pass there.
 6. **Browser tests.** They need WebGPU, so CI does not run them. Either start the "Browser tests" workflow on `main`
    (Actions, Run workflow; it uses the self-hosted GPU runner), or run `npm test` on a machine with Chrome.
+   `AUTARK_NETWORK=1 npm test` also draws the examples that query Overpass.
+7. **License.** `python/LICENSE` is a copy of `LICENSE`, because a package can only ship files from its own folder.
+   CI fails (`scripts/check_wheel.py`) when the two differ or the wheel lacks them.
 
 ## The tag
 
