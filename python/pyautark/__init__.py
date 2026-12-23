@@ -1,5 +1,7 @@
 """Python builders for Autark declarative specifications."""
 
+from importlib.metadata import PackageNotFoundError, version as _installed_version
+
 from ._cli import cli
 from .data import CSV, OSM, GeoJSON, GeoTIFF, JSON, TagSet, Workspace, latlng, wkt
 from .display import open_window, to_embedded_html
@@ -61,6 +63,11 @@ from .views import (
     Timeseries,
     TransferFunction,
 )
+
+try:
+    __version__ = _installed_version("pyautark")
+except PackageNotFoundError:  # imported from a source tree that is not installed
+    __version__ = "0+unknown"
 
 __all__ = [
     "Barchart",
