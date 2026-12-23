@@ -1,0 +1,24 @@
+version: 2
+updates:
+  # The workflows pin each action to a commit; this keeps those pins current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+
+  # Build and test tooling only. The Autark packages the widget is built from are pinned by hand, because a new
+  # version means a rebuilt bundle and a run of the browser tests (RELEASING.md).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    ignore:
+      - dependency-name: "@urban-toolkit/*"
+    groups:
+      tooling:
+        patterns: ["*"]
+        update-types: [minor, patch]
